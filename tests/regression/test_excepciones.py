@@ -1093,36 +1093,5 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         )
 
 
-class TestExcepcionesSimulacionTexto(unittest.TestCase):
-    """``simulacion_texto()`` rechaza un ``paso_tiempo`` incorrecto."""
-
-    def setUp(self) -> None:
-        """Crea un mundo con un plan de una acción."""
-        deposito = Localizacion("deposito")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        caja = Caja("caja1", deposito, COMIDA)
-        self.mundo = Mundo(
-            [CogerCaja(dron, brazo, caja, inicio_sim=0)],
-            localizaciones=[deposito],
-            drones=[dron],
-            cajas=[caja],
-            personas=[],
-            contenidos=[COMIDA],
-        )
-
-    def test_paso_tiempo_tiene_que_ser_un_int_o_un_float(self) -> None:
-        """Comprueba que un ``paso_tiempo`` de tipo incorrecto lanza ``TypeError``."""
-        for paso_tiempo in ("0.1", None, True):
-            with self.subTest(paso_tiempo=paso_tiempo), self.assertRaises(TypeError):
-                self.mundo.simulacion_texto(paso_tiempo)  # type: ignore[arg-type]
-
-    def test_paso_tiempo_tiene_que_ser_mayor_que_cero(self) -> None:
-        """Comprueba que un ``paso_tiempo`` de 0 o menos lanza ``ValueError``."""
-        for paso_tiempo in (0, -1, float("nan")):
-            with self.subTest(paso_tiempo=paso_tiempo), self.assertRaises(ValueError):
-                self.mundo.simulacion_texto(paso_tiempo)
-
-
 if __name__ == "__main__":
     unittest.main()

@@ -344,7 +344,7 @@ class PanelLateral:
         # Los pone _redimensionar(), a partir del tamaño de la ventana.
         self._rectangulo: pygame.Rect
         self._margen: int
-        self._paso_desplazamiento: int
+        self._desplazamiento_por_unidad_rueda: int
         self._ancho_barra: int
         self._fuente_texto: pygame.font.Font
         self._fuente_detalle: pygame.font.Font
@@ -372,7 +372,7 @@ class PanelLateral:
             ),
         )
         self._margen = int(12 * escala)
-        self._paso_desplazamiento = int(40 * escala)
+        self._desplazamiento_por_unidad_rueda = int(40 * escala)
         self._ancho_barra = int(10 * escala)
 
         ancho_panel = int(
@@ -476,7 +476,7 @@ class PanelLateral:
         ):
             # La rueda hacia arriba da un valor positivo, y sube la lista hacia
             # su principio.
-            self._desplazar(-evento.y * self._paso_desplazamiento)
+            self._desplazar(-evento.y * self._desplazamiento_por_unidad_rueda)
         return False
 
     def _accion_pulsada(self, evento: pygame.event.Event) -> Accion | None:

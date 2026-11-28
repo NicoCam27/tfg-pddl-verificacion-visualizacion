@@ -13,7 +13,7 @@ haga dos cosas a la vez, se comprueba al ejecutar, cuando empieza cada acción.
 
 Después, ``_avanzar_hasta()`` aplica en orden temporal los efectos ``at start`` y
 ``at end`` de cada acción hasta un instante dado (``_actualizar()`` lo usa para
-avanzar paso a paso), y ``_crear_informe()`` devuelve el informe con el veredicto
+avanzar tic a tic), y ``_crear_informe()`` devuelve el informe con el veredicto
 (ver ``InformeVerificacion``). Un plan clásico, sin tiempos, se simula igual: sus
 pasos se numeran desde 0, y el paso ``i`` es una acción con ``inicio_sim=i`` y
 ``duracion_sim=1``. ``_reiniciar()`` vuelve al estado capturado cuando se
@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import math
 import sys
 from typing import TYPE_CHECKING, assert_never
 
@@ -498,7 +499,7 @@ class Simulacion:
             raise ValueError(msg_objeto_no_mencionado)
 
     # ------------------------------------------------------------------
-    # Ejecución paso a paso
+    # Ejecución del plan
     # ------------------------------------------------------------------
 
     def _actualizar(self, dt: float) -> None:
@@ -524,22 +525,25 @@ class Simulacion:
         después de que una acción haya fallado.
 
         Lo llaman ``_actualizar()``, que antes comprueba que la simulación no está
-        en pausa, y ``Mundo.avanzar_hasta()`` y ``_saltar_a_accion()`` de la
-        ventana, que avanzan aunque lo esté. Por eso este método no mira la pausa.
+        en pausa, y ``Mundo.avanzar_hasta()``, ``_simulacion_texto()`` y
+        ``_saltar_a_accion()`` de la ventana, que avanzan aunque lo esté. Por eso
+        este método no mira la pausa.
         """
         if self._tiene_error:
             return
 
         # Un tic puede abarcar varios sucesos del plan (el inicio o el final de
-        # una acción): con un paso_tiempo grande, con el multiplicador de
-        # velocidad o con planes cuyos instantes están a milisegundos (sgplan40
-        # deja 0.01 entre acciones, optic-clp encadena acciones a 0.001). Si el
-        # tic se aplicara de una vez, una acción que empieza y termina dentro de
-        # él no terminaría hasta el tic siguiente, y otra que empezara más tarde
-        # en el mismo tic no vería sus efectos: el veredicto dependería del tamaño
-        # del paso. Por eso el tiempo avanza de suceso en suceso, en orden
-        # temporal y no en el orden en que se escribió el plan. tiempo_objetivo
-        # solo decide hasta dónde llega esta llamada, no el orden de los efectos.
+        # una acción): con un fps bajo o un fotograma que tarda más de lo normal,
+        # con el multiplicador de velocidad o con planes cuyos instantes están a
+        # milisegundos (sgplan40 deja 0.01 entre acciones, optic-clp encadena
+        # acciones a 0.001). Si el tic se aplicara de una vez, una acción que
+        # empieza y termina dentro de él no terminaría hasta el tic siguiente, y
+        # otra que empezara más tarde en el mismo tic no vería sus efectos: el
+        # veredicto dependería de la duración del tic. Por eso el tiempo avanza de
+        # suceso en suceso, en orden temporal. El orden en que se escribió el plan
+        # solo deshace los empates entre inicios del mismo instante, y no cambia el
+        # veredicto (ver _aplicar_suceso()). tiempo_objetivo decide hasta dónde
+        # llega esta llamada, no el orden de los efectos.
         while True:
             tiempo_suceso = self._tiempo_siguiente_suceso(tiempo_objetivo)
             if tiempo_suceso is None:
@@ -556,7 +560,7 @@ class Simulacion:
 
         # Si el plan ha terminado, el reloj se queda en el instante de su último
         # suceso y no avanza hasta el final del tic, que no tiene por qué ser un
-        # instante del plan: depende de paso_tiempo y del redondeo de las sumas.
+        # instante del plan: depende de dt y del redondeo de las sumas.
         if self._terminada:
             self._reproduciendo = False
             return
@@ -796,15 +800,11 @@ class Simulacion:
     # Uso en terminal, sin pygame
     # ------------------------------------------------------------------
 
-    def _simulacion_texto(self, paso_tiempo: float) -> InformeVerificacion:
+    def _simulacion_texto(self) -> InformeVerificacion:
         """Ejecuta el plan en la terminal, imprimiendo cada inicio y final.
 
         Si una acción falla, imprime también una línea ``NO INICIA`` o
         ``NO TERMINA`` con ella, en el instante en que falló, antes del error.
-
-        Args:
-            paso_tiempo: Los segundos simulados que avanza la simulación en cada
-                actualización, mayor que 0. El veredicto no depende de él.
 
         Returns:
             El ``InformeVerificacion`` de la ejecución. La ejecución siempre llega
@@ -813,9 +813,6 @@ class Simulacion:
             se aplicaron todas las acciones, e ``informe.es_valido`` si, además,
             se cumplen todos los objetivos al final (un plan sin objetivos es
             ``"EJECUTABLE"``, nunca ``"VÁLIDO"``).
-
-        Solo lo llama ``Mundo.simulacion_texto()``, que antes comprueba
-        ``paso_tiempo``. Por eso este método no lo comprueba.
         """
         # Los drones narran mediante logging, no con print(), para que la
         # biblioteca no diga nada cuando la usa otro código. _simulacion_texto()
@@ -835,13 +832,10 @@ class Simulacion:
         try:
             print(f"Simulación preparada: {len(self._acciones)} acciones")
 
-            # Cada actualización tiene que avanzar exactamente paso_tiempo, aunque
-            # una simulación visual anterior haya dejado otra velocidad.
-            self._velocidad = 1.0
-            self._reproducir()
-
-            while not self._terminada and not self._tiene_error:
-                self._actualizar(paso_tiempo)
+            # Sin ventana no hay fotogramas que animar, así que no hace falta
+            # avanzar por tics: la ejecución va de suceso en suceso, cada uno en su
+            # instante exacto, hasta que termina el plan o falla una acción.
+            self._avanzar_hasta(math.inf)
 
             if self._accion_fallida is not None:
                 # La acción que falla no se narra como INICIA ni como TERMINA,

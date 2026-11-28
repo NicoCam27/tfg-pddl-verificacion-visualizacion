@@ -1,10 +1,11 @@
 """Pruebas de propiedades con planes generados al azar por Hypothesis.
 
 Cada prueba comprueba algo que tiene que cumplirse con cualquier plan, no con
-uno concreto: que un plan válido por construcción da ``"VÁLIDO"``, que el
-informe no depende de ``paso_tiempo`` ni de cuántas veces se avance, y que
-``reiniciar()`` no cambia el resultado. Hypothesis prueba cada propiedad con
-muchos planes distintos.
+uno concreto: que la biblioteca da por ``"VÁLIDO"`` todo plan que el generador
+construye para que lo sea (se puede ejecutar entero y cumple sus objetivos), que
+el informe no depende de la duración de los tics de ``_actualizar()`` ni de
+cuántas veces se avance, y que ``reiniciar()`` no cambia el resultado.
+Hypothesis prueba cada propiedad con muchos planes distintos.
 
 El generador de este módulo no decide nada por sí mismo: cada decisión
 (cuántos drones hay, qué acción se añade, cuánto dura...) la saca del ``data``
@@ -22,9 +23,7 @@ construir un mundo para cada una, y todas parten del mismo estado inicial.
 
 from __future__ import annotations
 
-import contextlib
 import dataclasses
-import io
 import logging
 import math
 import unittest
@@ -73,9 +72,9 @@ DURACIONES = (0.5, 1.0, 1.5, 2.0)
 ESPERAS = (0.0, 0.0, 0.25, 1.0)
 CONTENIDOS = ("comida", "medicina", "agua")
 
-# Desde un paso más corto que cualquier acción hasta uno más largo que muchos
+# Desde un tic más corto que cualquier acción hasta uno más largo que muchos
 # planes enteros.
-PASOS_TIEMPO = (0.1, 0.7, 5.0)
+VALORES_DT = (0.1, 0.7, 5.0)
 
 # Cuántos planes ejecuta cada prueba. derandomize=True hace que sean siempre
 # los mismos, y deadline=None quita el límite de tiempo por plan, porque una
@@ -595,18 +594,21 @@ class TestPlanesAleatorios(unittest.TestCase):
 
     @AJUSTES
     @given(st.data())
-    def test_el_resultado_no_depende_del_paso(self, data: st.DataObject) -> None:
-        """Comprueba que cada plan da el mismo informe con cualquier ``paso_tiempo``."""
+    def test_el_resultado_no_depende_de_dt(self, data: st.DataObject) -> None:
+        """Comprueba que cada plan da el mismo informe con cualquier ``dt``."""
         elector = Elector(data)
         problema = alterar(generar_problema(elector), elector)
         esperado = datos_comparables(construir_mundo(problema).avanzar_hasta(math.inf))
 
-        for paso_tiempo in PASOS_TIEMPO:
-            with contextlib.redirect_stdout(io.StringIO()):
-                informe = construir_mundo(problema).simulacion_texto(paso_tiempo)
-            self.assertEqual(
-                datos_comparables(informe), esperado, f"paso {paso_tiempo}"
-            )
+        # Avanza como la simulación visual, que llama a _actualizar() en cada
+        # fotograma con el tiempo que ha pasado desde el anterior.
+        for dt in VALORES_DT:
+            mundo = construir_mundo(problema)
+            simulacion = mundo._simulacion
+            simulacion._reproducir()
+            while not simulacion._terminada and not simulacion._tiene_error:
+                simulacion._actualizar(dt)
+            self.assertEqual(datos_comparables(mundo.verificar()), esperado, f"dt {dt}")
 
     @AJUSTES
     @given(st.data())

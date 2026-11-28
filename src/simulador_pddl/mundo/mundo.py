@@ -136,7 +136,7 @@ class Mundo:
     # Uso en terminal, sin pygame
     # ------------------------------------------------------------------
 
-    def simulacion_texto(self, paso_tiempo: float = 0.1) -> InformeVerificacion:
+    def simulacion_texto(self) -> InformeVerificacion:
         """Ejecuta el plan en la terminal y devuelve su informe.
 
         Imprime cada inicio y final de acción, lo que narra cada dron y, al
@@ -152,25 +152,10 @@ class Mundo:
         vuelve a ejecutar el plan, solo da otra vez su informe. Para ejecutarlo de
         nuevo desde el principio, hay que llamar antes a ``reiniciar()``.
 
-        Args:
-            paso_tiempo: Los segundos simulados que avanza la simulación en cada
-                actualización. Opcional: 0.1 por defecto. El veredicto no depende
-                de él.
-
         Returns:
             El ``InformeVerificacion`` de la ejecución.
-
-        Raises:
-            TypeError: Si ``paso_tiempo`` no es un int o un float.
-            ValueError: Si ``paso_tiempo`` no es mayor que 0.
         """
-        if not validar_numero(paso_tiempo, "paso_tiempo") > 0:
-            msg_rango_paso_tiempo = (
-                f"'paso_tiempo' debe ser mayor que 0, se recibió {paso_tiempo!r}"
-            )
-            raise ValueError(msg_rango_paso_tiempo)
-
-        return self._simulacion._simulacion_texto(paso_tiempo)
+        return self._simulacion._simulacion_texto()
 
     def verificar(self) -> InformeVerificacion:
         """Devuelve el informe del plan en el estado actual, sin ejecutar nada.

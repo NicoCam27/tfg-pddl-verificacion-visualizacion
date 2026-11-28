@@ -47,10 +47,10 @@ AGUA = Contenido("agua")
 CONTENIDOS = (COMIDA, MEDICINA, AGUA)
 
 
-def ejecutar_plan(mundo: Mundo, paso_tiempo: float) -> InformeVerificacion:
+def ejecutar_plan(mundo: Mundo) -> InformeVerificacion:
     """Ejecuta el plan en modo texto, sin imprimir, y devuelve su informe."""
     with contextlib.redirect_stdout(io.StringIO()):
-        return mundo.simulacion_texto(paso_tiempo)
+        return mundo.simulacion_texto()
 
 
 class TestEntregarCajaAPersona(unittest.TestCase):
@@ -86,7 +86,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             contenidos=[COMIDA],
             objetivos=objetivos,
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(informe.veredicto, informe.VALIDO)
@@ -123,7 +123,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             personas=[persona],
             contenidos=[COMIDA],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertEqual(
@@ -158,7 +158,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             personas=[persona],
             contenidos=CONTENIDOS,
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertEqual(
             informe.error,
@@ -191,7 +191,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             personas=[persona],
             contenidos=[COMIDA],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertEqual(
             informe.error, "el brazo brazo no sujeta la caja caja1, está vacío"
@@ -225,7 +225,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             personas=[persona],
             contenidos=[COMIDA],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertEqual(informe.veredicto, informe.NO_EJECUTABLE)
         self.assertEqual(
@@ -269,7 +269,7 @@ class TestSoltar(unittest.TestCase):
             personas=[],
             contenidos=[COMIDA],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(caja.localizacion, localizacion1)
@@ -307,7 +307,7 @@ class TestSoltar(unittest.TestCase):
             personas=[],
             contenidos=[COMIDA],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn("caja1", informe.error or "")
@@ -370,7 +370,7 @@ class TestCogerCajaQueYaEsDelDron(unittest.TestCase):
             contenidos=[COMIDA],
             transportadores=[self.transportador],
         )
-        return ejecutar_plan(mundo, paso_tiempo=0.1)
+        return ejecutar_plan(mundo)
 
     def test_cogerla_mientras_la_coge_con_otro_brazo_falla_al_empezar(self) -> None:
         """Comprueba que coger una caja que ya se está cogiendo falla al empezar."""
@@ -474,7 +474,7 @@ class TestBrazoOcupado(unittest.TestCase):
             contenidos=[COMIDA],
             transportadores=[self.transportador],
         )
-        return ejecutar_plan(mundo, paso_tiempo=0.1)
+        return ejecutar_plan(mundo)
 
     def test_un_brazo_con_una_caja_no_puede_coger_otra(self) -> None:
         """Comprueba que un brazo no coge una segunda caja sin soltar la primera.
@@ -564,7 +564,7 @@ class TestIdaYVueltaTransportador(unittest.TestCase):
             contenidos=[COMIDA],
             transportadores=[transportador],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertIs(brazo.caja, caja)
@@ -624,7 +624,7 @@ class TestIdaYVueltaTransportador(unittest.TestCase):
             contenidos=[COMIDA, MEDICINA],
             transportadores=[transportador],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn("capacidad", informe.error or "")
@@ -657,7 +657,7 @@ class TestCajaQueNoEstaEnElBrazoNiEnElTransportador(unittest.TestCase):
             contenidos=[COMIDA],
             transportadores=[self.transportador],
         )
-        return ejecutar_plan(mundo, paso_tiempo=0.1)
+        return ejecutar_plan(mundo)
 
     def test_meterla_falla_porque_el_brazo_no_la_sujeta(self) -> None:
         """Comprueba que ``PonerCajaEnTransportador`` dice que el brazo está vacío."""
@@ -737,7 +737,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             contenidos=[],
             transportadores=[transportador],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertIsNone(transportador.propietario_actual)
@@ -825,7 +825,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             contenidos=[COMIDA],
             transportadores=[transportador],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn("transportador1", informe.error or "")
@@ -852,7 +852,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             contenidos=[],
             transportadores=[transportador],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn(
@@ -888,7 +888,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             contenidos=[],
             transportadores=[transportador],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn(
@@ -928,7 +928,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             contenidos=[],
             transportadores=[transportador],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn(
@@ -972,7 +972,7 @@ class TestMoverTransportadorDePrincipioAFin(unittest.TestCase):
             contenidos=[],
             transportadores=[transportador],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.05)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(dron.localizacion, localizacion1)
@@ -1013,7 +1013,7 @@ class TestMoverTransportadorDePrincipioAFin(unittest.TestCase):
             contenidos=[],
             transportadores=[transportador],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.05)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn(
@@ -1046,7 +1046,7 @@ class TestOrigenDeMover(unittest.TestCase):
             personas=[],
             contenidos=[],
         )
-        informe = ejecutar_plan(mundo, paso_tiempo=0.5)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn(
@@ -1080,7 +1080,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
             contenidos=[],
         )
         with self.assertLogs("simulador_pddl.objetos.dron", level="INFO") as registros:
-            informe = ejecutar_plan(mundo, paso_tiempo=0.5)
+            informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(
@@ -1118,7 +1118,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
             transportadores=[transportador],
         )
         with self.assertLogs("simulador_pddl.objetos.dron", level="INFO") as registros:
-            informe = ejecutar_plan(mundo, paso_tiempo=0.5)
+            informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(
@@ -1148,7 +1148,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
             contenidos=[COMIDA],
         )
         with self.assertLogs("simulador_pddl.objetos.dron", level="INFO") as registros:
-            informe = ejecutar_plan(mundo, paso_tiempo=0.5)
+            informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(
@@ -1189,7 +1189,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
             transportadores=transportadores,
         )
         with self.assertLogs("simulador_pddl.objetos.dron", level="INFO") as registros:
-            informe = ejecutar_plan(mundo, paso_tiempo=0.5)
+            informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(
@@ -1284,7 +1284,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn("transportador1", informe.error or "")
@@ -1326,7 +1326,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIs(informe.accion_fallida, acciones[3])
@@ -1370,7 +1370,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIs(informe.accion_fallida, acciones[3])
@@ -1415,7 +1415,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn("capacidad", informe.error or "")
@@ -1458,7 +1458,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(self.transportador.cajas_dentro, [self.caja2])
@@ -1499,7 +1499,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
         self.assertIsNone(self.brazo1.caja)
         self.assertEqual(self.caja1.estado, Caja.DISPONIBLE)
 
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(self.transportador.cajas_dentro, [self.caja1])
@@ -1549,7 +1549,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=1,
             ),
         ]
-        informe = ejecutar_plan(Mundo(coger, **self._objetos()), paso_tiempo=0.1)
+        informe = ejecutar_plan(Mundo(coger, **self._objetos()))
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertIs(self.transportador.propietario_actual, self.dron2)

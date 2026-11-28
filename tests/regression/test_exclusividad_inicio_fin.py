@@ -55,10 +55,10 @@ COMIDA = Contenido("comida")
 CONTENIDOS = (COMIDA,)
 
 
-def ejecutar_plan(mundo: Mundo, paso_tiempo: float) -> InformeVerificacion:
+def ejecutar_plan(mundo: Mundo) -> InformeVerificacion:
     """Ejecuta el plan en modo texto, sin imprimir, y devuelve su informe."""
     with contextlib.redirect_stdout(io.StringIO()):
-        return mundo.simulacion_texto(paso_tiempo)
+        return mundo.simulacion_texto()
 
 
 class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
@@ -113,7 +113,7 @@ class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.05)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIsNotNone(informe.error)
@@ -149,7 +149,7 @@ class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.05)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
 
@@ -178,7 +178,7 @@ class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(self.caja6.localizacion, self.deposito)
@@ -236,7 +236,7 @@ class TestExclusividadDeTransportadorEntreDrones(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.05)
+        informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
         self.assertIn("transportador1", informe.error or "")
@@ -274,7 +274,7 @@ class TestSolapamientoDentroDeUnDron(unittest.TestCase):
         ``mensaje`` como error.
         """
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertEqual(informe.veredicto, informe.NO_EJECUTABLE)
         self.assertEqual(informe.error, mensaje)
@@ -365,7 +365,7 @@ class TestSolapamientoDentroDeUnDron(unittest.TestCase):
             ),
         ]
         mundo = Mundo(acciones, **self._objetos())
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertIs(self.izquierda.caja, self.caja_a)
@@ -481,7 +481,7 @@ class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):
         self.assertIsNone(transportador.brazo_actual)
 
         # El mismo plan se vuelve a ejecutar desde el principio.
-        informe = ejecutar_plan(mundo, paso_tiempo=0.1)
+        informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(transportador.localizacion, localizacion1)
@@ -559,7 +559,7 @@ class TestInicioSimultaneoDeDescargaYCarga(unittest.TestCase):
             contenidos=CONTENIDOS,
             transportadores=[transportador],
         )
-        return ejecutar_plan(mundo, paso_tiempo=0.5)
+        return ejecutar_plan(mundo)
 
     def test_descargar_y_cargar_a_la_vez_un_transportador_lleno_falla_siempre(
         self,

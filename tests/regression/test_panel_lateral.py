@@ -836,14 +836,16 @@ class TestPanelLateral(unittest.TestCase):
         lateral = self.panel_con_lista_larga()
         maximo = lateral._desplazamiento_maximo
 
-        def rueda(pasos: int, posicion: tuple[int, int]) -> None:
-            evento = pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=pasos)
+        def rueda(unidades: int, posicion: tuple[int, int]) -> None:
+            evento = pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=unidades)
             with mock.patch("pygame.mouse.get_pos", return_value=posicion):
                 self.assertFalse(lateral._gestionar_evento(evento))
 
         dentro = lateral._zona_lista.center
         rueda(-1, dentro)
-        self.assertEqual(lateral._desplazamiento, lateral._paso_desplazamiento)
+        self.assertEqual(
+            lateral._desplazamiento, lateral._desplazamiento_por_unidad_rueda
+        )
         rueda(-100, dentro)
         self.assertEqual(lateral._desplazamiento, maximo)
         rueda(100, dentro)
