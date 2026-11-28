@@ -522,8 +522,8 @@ class PanelLateral:
         """
         mando = self._mando_lista
         recorrido = self._barra_lista.height - mando.height
-        # Dónde quedaría el borde de arriba del mando con su centro en ``y``, como
-        # fracción de su recorrido: 0 arriba del todo y 1 abajo del todo.
+        # Dónde quedaría el borde de arriba del mando con su centro en la coordenada y,
+        # como fracción de su recorrido: 0 arriba del todo y 1 abajo del todo.
         fraccion = (y - self._barra_lista.y - mando.height / 2) / recorrido
         # Un clic cerca de un extremo de la barra, o un arrastre fuera de ella, da
         # una fracción menor que 0 o mayor que 1, y se lleva al extremo más cercano.

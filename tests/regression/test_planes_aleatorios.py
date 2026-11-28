@@ -77,8 +77,8 @@ CONTENIDOS = ("comida", "medicina", "agua")
 # planes enteros.
 PASOS_TIEMPO = (0.1, 0.7, 5.0)
 
-# Cuántos planes ejecuta cada prueba. ``derandomize=True`` hace que sean siempre
-# los mismos, y ``deadline=None`` quita el límite de tiempo por plan, porque una
+# Cuántos planes ejecuta cada prueba. derandomize=True hace que sean siempre
+# los mismos, y deadline=None quita el límite de tiempo por plan, porque una
 # simulación larga no es un error.
 AJUSTES = settings(max_examples=200, deadline=None, derandomize=True)
 
@@ -255,7 +255,7 @@ def generar_problema(elector: Elector) -> Problema:
             continue
 
         # Primero el tipo y después la acción concreta: si no, los tipos con muchas
-        # variantes (``Mover`` tiene una por destino) dejarían poco sitio a los
+        # variantes (Mover tiene una por destino) dejarían poco sitio a los
         # demás.
         tipo = elector.elegir(sorted({opcion[0] for opcion in opciones}))
         _, argumentos, usados = elector.elegir(
