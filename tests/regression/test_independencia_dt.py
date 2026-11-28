@@ -52,7 +52,7 @@ def ejecutar_plan(mundo: Mundo, dt: float) -> InformeVerificacion:
     simulacion._reproducir()
     while not simulacion._terminada and not simulacion._tiene_error:
         simulacion._actualizar(dt)
-    return mundo.verificar()
+    return mundo._simulacion._crear_informe()
 
 
 # Cada ejecución necesita objetos nuevos: la simulación trabaja sobre las mismas

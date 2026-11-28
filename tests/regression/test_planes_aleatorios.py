@@ -608,7 +608,11 @@ class TestPlanesAleatorios(unittest.TestCase):
             simulacion._reproducir()
             while not simulacion._terminada and not simulacion._tiene_error:
                 simulacion._actualizar(dt)
-            self.assertEqual(datos_comparables(mundo.verificar()), esperado, f"dt {dt}")
+            self.assertEqual(
+                datos_comparables(mundo._simulacion._crear_informe()),
+                esperado,
+                f"dt {dt}",
+            )
 
     @AJUSTES
     @given(st.data())

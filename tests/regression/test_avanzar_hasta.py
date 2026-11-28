@@ -1,10 +1,11 @@
-"""Pruebas de ``Mundo.avanzar_hasta()``.
+"""Pruebas de ``Mundo.avanzar_hasta()`` y de ``Mundo.verificar()``.
 
-El método ejecuta el plan hasta un instante, sin imprimir nada, y devuelve el
-informe de ese punto. Las pruebas comprueban dónde se detiene (a mitad de una
-acción, en el instante en que empieza una, al terminar el plan o al fallar una
-acción), que ejecutar por partes da lo mismo que ejecutar de una vez, que se
-puede seguir después con ``simulacion_texto()`` y qué argumentos rechaza.
+``avanzar_hasta()`` ejecuta el plan hasta un instante, sin imprimir nada, y
+devuelve el informe de ese punto. Las pruebas comprueban dónde se detiene (a
+mitad de una acción, en el instante en que empieza una, al terminar el plan o al
+fallar una acción), que ejecutar por partes da lo mismo que ejecutar de una vez,
+que se puede seguir después con ``simulacion_texto()`` y qué argumentos rechaza.
+``verificar()`` ejecuta el plan hasta el final, también sin imprimir nada.
 """
 
 from __future__ import annotations
@@ -36,8 +37,11 @@ COMIDA = Contenido("comida")
 CONTENIDOS = (COMIDA,)
 
 
-class TestAvanzarHasta(unittest.TestCase):
-    """``avanzar_hasta()`` ejecuta el plan hasta el instante pedido."""
+class BasePlanDeEntrega(unittest.TestCase):
+    """Base de las pruebas del módulo: un plan que lleva una caja a una persona.
+
+    No tiene pruebas propias: las clases que heredan de ella comparten el plan.
+    """
 
     def setUp(self) -> None:
         """Silencia el registro y crea un plan que lleva una caja a una persona.
@@ -84,6 +88,10 @@ class TestAvanzarHasta(unittest.TestCase):
             informe.acciones_terminadas,
             informe.veredicto,
         )
+
+
+class TestAvanzarHasta(BasePlanDeEntrega):
+    """``avanzar_hasta()`` ejecuta el plan hasta el instante pedido."""
 
     def test_a_mitad_del_plan_el_informe_es_incompleto(self) -> None:
         """Comprueba que a mitad de una acción el plan queda sin terminar."""
@@ -135,7 +143,7 @@ class TestAvanzarHasta(unittest.TestCase):
                 self.assertEqual(mundo._simulacion._tiempo_simulacion, 4)
 
     def test_no_imprime_nada(self) -> None:
-        """Comprueba que no escribe nada en la salida estándar."""
+        """Comprueba que no imprime nada."""
         salida = io.StringIO()
         with contextlib.redirect_stdout(salida):
             self.mundo.avanzar_hasta(2)
@@ -198,6 +206,46 @@ class TestAvanzarHasta(unittest.TestCase):
         with self.assertRaises(ValueError) as contexto:
             self.mundo.avanzar_hasta(1)
         self.assertIn("reiniciar()", str(contexto.exception))
+
+
+class TestVerificar(BasePlanDeEntrega):
+    """``verificar()`` ejecuta el plan entero, sin imprimir nada."""
+
+    def test_ejecuta_el_plan_hasta_el_final(self) -> None:
+        """Comprueba que un mundo recién construido se ejecuta entero.
+
+        El reloj se queda en el último suceso del plan, t=4.
+        """
+        informe = self.mundo.verificar()
+
+        self.assertEqual(informe.veredicto, InformeVerificacion.VALIDO)
+        self.assertEqual(self.mundo._simulacion._tiempo_simulacion, 4)
+
+    def test_sigue_desde_donde_se_dejo_el_plan(self) -> None:
+        """Comprueba que después de ``avanzar_hasta()`` sigue hasta el final."""
+        self.mundo.avanzar_hasta(2)
+        informe = self.mundo.verificar()
+
+        de_una_vez = self._resumir(self._crear_mundo().verificar())
+
+        self.assertEqual(self._resumir(informe), de_una_vez)
+
+    def test_una_segunda_llamada_no_vuelve_a_ejecutar_el_plan(self) -> None:
+        """Comprueba que una segunda llamada da el mismo informe, sin ejecutar nada."""
+        primero = self.mundo.verificar()
+        segundo = self.mundo.verificar()
+
+        self.assertEqual(segundo.veredicto, primero.veredicto)
+        self.assertEqual(segundo.acciones_terminadas, primero.acciones_terminadas)
+        self.assertTrue(self.persona.posee)
+
+    def test_verificar_no_imprime_nada(self) -> None:
+        """Comprueba que no imprime nada."""
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            self.mundo.verificar()
+
+        self.assertEqual(salida.getvalue(), "")
 
 
 if __name__ == "__main__":

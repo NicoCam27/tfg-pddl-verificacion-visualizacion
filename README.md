@@ -265,8 +265,9 @@ Así, una excepción indica un error al escribir el problema o el plan, y un ver
 
 ### Simulación y veredicto
 
-`Mundo` ofrece dos formas de simular el plan. Las dos devuelven un informe (`InformeVerificacion`):
+`Mundo` ofrece tres formas de ejecutar el plan. Las tres devuelven un informe (`InformeVerificacion`):
 
+- `verificar()`: ejecuta el plan entero sin mostrar nada. Es la forma de comprobar un plan desde otro programa o desde una batería de pruebas.
 - `simulacion_texto()`: muestra en la terminal el inicio y el final de cada acción y, al terminar, el veredicto.
 - `simulacion_visual()`: abre una ventana de Pygame y devuelve el informe cuando se cierra. La ventana tiene botones para reproducir, pausar y reiniciar el plan, y un control de velocidad. Un botón en la esquina superior derecha abre un panel lateral con el tiempo simulado, el estado del plan y tres pestañas:
   - **Plan:** cada acción, con un color que indica si está sin empezar, en ejecución, terminada, interrumpida o fallida, y una barra de progreso mientras se ejecuta. Al pulsar una acción, la simulación salta a su inicio, en pausa.
@@ -278,7 +279,7 @@ informe = nuevo_mundo.simulacion_visual()
 print(informe.resumen())
 ```
 
-Para ver el estado del plan en un instante intermedio, `avanzar_hasta(instante)` ejecuta el plan, sin mostrar nada, hasta ese instante (o hasta que termine o falle una acción) y devuelve el informe de ese punto, `INCOMPLETO` si el plan no ha terminado. Los sucesos de ese instante se aplican todos, así que `mundo.avanzar_hasta(accion.inicio_sim)` deja el mundo con `accion` recién empezada. Después se puede seguir con otro `avanzar_hasta()` posterior, con `simulacion_texto()` o con `simulacion_visual()`. Para volver atrás, hay que llamar a `reiniciar()`. Para ejecutar el plan entero sin saber cuándo termina, basta con `avanzar_hasta(math.inf)`.
+Para ver el estado del plan en un instante intermedio, `avanzar_hasta(instante)` ejecuta el plan, sin mostrar nada, hasta ese instante (o hasta que termine o falle una acción) y devuelve el informe de ese punto, `INCOMPLETO` si el plan no ha terminado. Los sucesos de ese instante se aplican todos, así que `mundo.avanzar_hasta(accion.inicio_sim)` deja el mundo con `accion` recién empezada. Después se puede seguir con otro `avanzar_hasta()` posterior, con `verificar()`, con `simulacion_texto()` o con `simulacion_visual()`. Para volver atrás, hay que llamar a `reiniciar()`.
 
 El informe indica el veredicto en `informe.veredicto`:
 

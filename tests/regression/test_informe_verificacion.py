@@ -131,7 +131,7 @@ class TestAccionFallida(unittest.TestCase):
         self.assertIsNotNone(fallida)
         self.assertIs(informe.accion_fallida, fallida)
         self.assertEqual(informe.fallo_en, 3)
-        nuevo = mundo.verificar()
+        nuevo = mundo._simulacion._crear_informe()
         self.assertIsNone(nuevo.accion_fallida)
         self.assertIsNone(nuevo.fallo_en)
 
@@ -208,7 +208,7 @@ class TestInformeNoSigueALaSimulacion(unittest.TestCase):
 
     def test_informe_tomado_antes_de_ejecutar_no_sigue_la_ejecucion(self) -> None:
         """Comprueba que un informe previo a la ejecución sigue ``"INCOMPLETO"``."""
-        informe_antes = self.mundo.verificar()
+        informe_antes = self.mundo._simulacion._crear_informe()
         self.assertEqual(informe_antes.veredicto, informe_antes.INCOMPLETO)
 
         self.ejecutar_plan()
@@ -532,7 +532,7 @@ class TestInstanteObjetivoDeEntrega(unittest.TestCase):
         self.assertIs(self.brazo.caja, self.caja)
         self.assertNotIn(self.caja, self.persona.posee)
         self.assertEqual(self.persona.necesidades, [COMIDA])
-        estado = self.mundo.verificar().estados_objetivos[0]
+        estado = self.mundo._simulacion._crear_informe().estados_objetivos[0]
         self.assertFalse(estado.cumplido)
         self.assertIsNone(estado.logrado_en)
 
@@ -540,7 +540,9 @@ class TestInstanteObjetivoDeEntrega(unittest.TestCase):
 
         self.assertIsNone(self.brazo.caja)
         self.assertIn(self.caja, self.persona.posee)
-        self.assertEqual(self.mundo.verificar().estados_objetivos[0].logrado_en, 5)
+        self.assertEqual(
+            self.mundo._simulacion._crear_informe().estados_objetivos[0].logrado_en, 5
+        )
 
 
 if __name__ == "__main__":

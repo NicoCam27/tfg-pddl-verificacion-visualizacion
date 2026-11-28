@@ -20,7 +20,8 @@ pasos se numeran desde 0, y el paso ``i`` es una acción con ``inicio_sim=i`` y
 construyó la simulación.
 
 ``Mundo`` es el punto de entrada público y la única clase que crea una
-``Simulacion``: ``Mundo.simulacion_texto()`` ejecuta el plan en una terminal,
+``Simulacion``: ``Mundo.verificar()`` ejecuta el plan sin imprimir nada,
+``Mundo.simulacion_texto()`` lo ejecuta en una terminal,
 ``Mundo.simulacion_visual()`` lo ejecuta en una ventana de pygame, donde el
 ``Renderizador`` lo dibuja y el ``PanelControl`` muestra sus controles, y
 ``Mundo.avanzar_hasta()`` lo ejecuta solo hasta un instante, sin imprimir nada.
@@ -525,9 +526,9 @@ class Simulacion:
         después de que una acción haya fallado.
 
         Lo llaman ``_actualizar()``, que antes comprueba que la simulación no está
-        en pausa, y ``Mundo.avanzar_hasta()``, ``_simulacion_texto()`` y
-        ``_saltar_a_accion()`` de la ventana, que avanzan aunque lo esté. Por eso
-        este método no mira la pausa.
+        en pausa, y ``Mundo.verificar()``, ``Mundo.avanzar_hasta()``,
+        ``_simulacion_texto()`` y ``_saltar_a_accion()`` de la ventana, que avanzan
+        aunque lo esté. Por eso este método no mira la pausa.
         """
         if self._tiene_error:
             return

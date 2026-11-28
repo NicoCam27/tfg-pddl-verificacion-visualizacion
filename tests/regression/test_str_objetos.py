@@ -279,7 +279,7 @@ class TestReprMundoEInforme(unittest.TestCase):
 
     def test_informe_y_estado_de_objetivo(self) -> None:
         """Comprueba que el informe muestra su veredicto y cada estado, su objetivo."""
-        antes = self.mundo.verificar()
+        antes = self.mundo._simulacion._crear_informe()
         self.assertEqual(repr(antes), "InformeVerificacion(veredicto='INCOMPLETO')")
         self.assertEqual(
             repr(antes.estados_objetivos),

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 from simulador_pddl.simulacion.simulacion import Simulacion
@@ -158,19 +159,22 @@ class Mundo:
         return self._simulacion._simulacion_texto()
 
     def verificar(self) -> InformeVerificacion:
-        """Devuelve el informe del plan en el estado actual, sin ejecutar nada.
+        """Ejecuta el plan hasta el final, sin imprimir nada, y devuelve su informe.
 
-        Juzga el punto al que haya llegado la ejecución, p. ej. después de
-        ``simulacion_texto()`` o de cerrar ``simulacion_visual()``. Mientras el
-        plan no haya terminado, el veredicto es ``"INCOMPLETO"``, o
-        ``"NO EJECUTABLE"`` si ya ha fallado una acción. Por eso un mundo recién
-        construido da ``"INCOMPLETO"``: para comprobar un plan, primero hay que
-        ejecutarlo. El único caso distinto es un plan vacío, que ya está terminado
-        desde el principio y se juzga sobre el estado inicial.
+        Es la forma de comprobar un plan sin terminal ni ventana, p. ej. desde otro
+        programa o desde una batería de pruebas. Equivale a
+        ``avanzar_hasta(math.inf)``. La ejecución llega al final del plan o se
+        detiene en la primera acción que falla, así que el veredicto nunca es
+        ``"INCOMPLETO"``.
+
+        La ejecución sigue desde donde esté la simulación: una segunda llamada no
+        vuelve a ejecutar el plan, solo da otra vez su informe. Para ejecutarlo de
+        nuevo desde el principio, hay que llamar antes a ``reiniciar()``.
 
         Returns:
-            El ``InformeVerificacion`` del estado actual.
+            El ``InformeVerificacion`` de la ejecución.
         """
+        self._simulacion._avanzar_hasta(math.inf)
         return self._simulacion._crear_informe()
 
     def avanzar_hasta(self, instante: float) -> InformeVerificacion:
@@ -181,21 +185,22 @@ class Mundo:
         finales antes que los inicios), así que
         ``mundo.avanzar_hasta(accion.inicio_sim)`` deja el mundo con ``accion``
         recién empezada. Después se puede seguir con otro ``avanzar_hasta()``
-        posterior, con ``simulacion_texto()`` o con ``simulacion_visual()``.
+        posterior, con ``verificar()``, con ``simulacion_texto()`` o con
+        ``simulacion_visual()``.
 
         La ejecución se detiene antes de ``instante`` si el plan termina o falla una
         acción. Para ejecutar el plan entero sin saber cuándo termina, basta con
-        ``math.inf``.
+        ``math.inf``, o con ``verificar()``.
 
         Args:
             instante: El instante del plan hasta el que se ejecuta, en segundos.
 
         Returns:
-            El ``InformeVerificacion`` de ese punto, como el de ``verificar()``.
-            Si ha fallado una acción, el veredicto es ``"NO EJECUTABLE"``, con el
-            mensaje en ``error``. Si no, es ``"INCOMPLETO"`` mientras el plan no ha
-            terminado, y el veredicto final (``"VÁLIDO"``, ``"NO RESUELVE"`` o
-            ``"EJECUTABLE"``) cuando termina.
+            El ``InformeVerificacion`` de ese punto. Si ha fallado una acción, el
+            veredicto es ``"NO EJECUTABLE"``, con el mensaje en ``error``. Si no,
+            es ``"INCOMPLETO"`` mientras el plan no ha terminado, y el veredicto
+            final (``"VÁLIDO"``, ``"NO RESUELVE"`` o ``"EJECUTABLE"``) cuando
+            termina.
 
         Raises:
             TypeError: Si ``instante`` no es un int o un float.

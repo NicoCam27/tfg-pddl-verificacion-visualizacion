@@ -198,7 +198,8 @@ class TestEstadoDelPlan(unittest.TestCase):
         """Comprueba que la línea cuenta los objetivos cumplidos, o dice que no hay."""
         mundo = crear_mundo(objetivos="uno sin lograr")
         self.assertEqual(
-            _texto_objetivos(mundo.verificar()), "Objetivos cumplidos: 1/2"
+            _texto_objetivos(mundo._simulacion._crear_informe()),
+            "Objetivos cumplidos: 1/2",
         )
         self.assertEqual(
             _texto_objetivos(mundo.avanzar_hasta(math.inf)),
