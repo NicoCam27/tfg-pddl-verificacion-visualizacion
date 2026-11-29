@@ -386,6 +386,10 @@ class Simulacion:
         rechazan dos objetos con el mismo nombre, del mismo tipo o de tipos
         distintos, y también un mismo objeto repetido en una lista. Los brazos
         cuentan como los demás objetos, porque en PDDL lo son.
+
+        Un brazo compartido por dos drones también aparecería aquí dos veces, pero
+        ``_exigir_brazos_no_compartidos()`` lo rechaza antes, con un mensaje que
+        nombra los dos drones. Por eso se llama primero.
         """
         listas: list[Sequence[ObjetoDominio]] = [
             self._localizaciones,
