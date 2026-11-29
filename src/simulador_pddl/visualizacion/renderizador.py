@@ -7,6 +7,17 @@ import pygame
 
 from simulador_pddl.acciones import Mover, MoverTransportador
 from simulador_pddl.objetos import Caja
+from simulador_pddl.visualizacion.colores import (
+    _COLOR_BORDE,
+    _COLOR_CAJA,
+    _COLOR_CAJA_ENTREGADA,
+    _COLOR_DRON,
+    _COLOR_PERSONA,
+    _COLOR_PERSONA_NECESIDADES_CUBIERTAS,
+    _COLOR_TEXTO,
+    _COLOR_TEXTO_CLARO,
+    _COLOR_TRANSPORTADOR,
+)
 from simulador_pddl.visualizacion.panel_control import _truncar
 
 if TYPE_CHECKING:
@@ -20,21 +31,11 @@ type _LineaAyuda = str | tuple[str, str | None]
 # Dónde se dibuja cada dron y cada transportador, en coordenadas de la ventana.
 type _PosicionesDibujo = dict[Dron | Transportador, tuple[float, float]]
 
-# Un color RGB.
-# Paleta de colores que se usa
+# Los colores que solo usa el renderizador. Los que comparte con otras partes de
+# la ventana están en colores.py.
 _COLOR_FONDO = (240, 240, 240)
 _COLOR_LOCALIZACION = (80, 80, 80)
-_COLOR_TEXTO_LOCALIZACION = (255, 255, 255)
-_COLOR_CAJA = (200, 135, 0)
-_COLOR_CAJA_ENTREGADA = (150, 100, 0)
-_COLOR_TRANSPORTADOR = (90, 90, 170)
-_COLOR_PERSONA = (40, 160, 80)
-_COLOR_PERSONA_NECESIDADES_CUBIERTAS = (25, 100, 50)
-_COLOR_DRON = (70, 130, 255)
 _COLOR_BORDE_DRON = (20, 60, 150)
-_COLOR_TEXTO = (0, 0, 0)
-_COLOR_BORDE = (0, 0, 0)
-_COLOR_TEXTO_CUENTA = (255, 255, 255)
 _COLOR_ERROR = (220, 0, 0)
 _COLOR_FONDO_ERROR = (255, 230, 230)
 _COLOR_FONDO_AYUDA = (255, 255, 225)
@@ -626,9 +627,7 @@ class Renderizador:
                 self._pantalla, _COLOR_LOCALIZACION, (x, y), self._radio_localizacion
             )
 
-            texto = self._fuente.render(
-                localizacion.nombre, True, _COLOR_TEXTO_LOCALIZACION
-            )
+            texto = self._fuente.render(localizacion.nombre, True, _COLOR_TEXTO_CLARO)
             self._pantalla.blit(texto, texto.get_rect(center=(x, y)))
 
     def _dibujar_cajas(
@@ -725,7 +724,7 @@ class Renderizador:
             etiqueta = self._fuente_pequena.render(
                 f"{len(cajas_dibujadas_dentro)}/{transportador.capacidad}",
                 True,
-                _COLOR_TEXTO_CUENTA,
+                _COLOR_TEXTO_CLARO,
             )
             self._pantalla.blit(etiqueta, etiqueta.get_rect(center=rectangulo.center))
 
@@ -896,7 +895,7 @@ class Renderizador:
 
     def _dibujar_cuenta(self, cuenta: int, rectangulo: pygame.Rect) -> None:
         """Dibuja un número centrado en ``rectangulo``."""
-        texto = self._fuente_pequena.render(str(cuenta), True, _COLOR_TEXTO_CUENTA)
+        texto = self._fuente_pequena.render(str(cuenta), True, _COLOR_TEXTO_CLARO)
         self._pantalla.blit(texto, texto.get_rect(center=rectangulo.center))
 
     def _dibujar_error(self, error: str) -> None:

@@ -4,17 +4,18 @@ from typing import TYPE_CHECKING, Literal
 
 import pygame
 
+from simulador_pddl.visualizacion.colores import _COLOR_BORDE, _COLOR_TEXTO
+
 if TYPE_CHECKING:
     from simulador_pddl.simulacion.simulacion import Simulacion
 
 # Lo que devuelve PanelControl._gestionar_evento() cuando se pulsa un botón.
 type _ComandoPanel = Literal["reproducir", "pausar", "reiniciar"]
 
-# Paleta de colores que se usa
-_COLOR_TEXTO = (0, 0, 0)
+# Los colores que solo usa el panel de control. Los que comparte con otras partes
+# de la ventana están en colores.py.
 _COLOR_BOTON = (180, 180, 180)
 _COLOR_BOTON_DESACTIVADO = (120, 120, 120)
-_COLOR_BORDE_BOTON = (0, 0, 0)
 _COLOR_BARRA_DESLIZADOR = (50, 50, 50)
 _COLOR_MARCA_DESLIZADOR = (110, 110, 110)
 _COLOR_MANDO_DESLIZADOR = (70, 130, 255)
@@ -93,7 +94,7 @@ class Boton:
         # Borde
         pygame.draw.rect(
             pantalla,
-            _COLOR_BORDE_BOTON,
+            _COLOR_BORDE,
             self._rectangulo,
             _GROSOR_BORDE_BOTON,
             border_radius=_RADIO_ESQUINA_BOTON,

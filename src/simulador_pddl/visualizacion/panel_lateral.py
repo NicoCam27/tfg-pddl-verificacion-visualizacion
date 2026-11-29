@@ -9,35 +9,39 @@ from simulador_pddl.objetos.dron import Dron
 from simulador_pddl.objetos.persona import Persona
 from simulador_pddl.objetos.transportador import Transportador
 from simulador_pddl.simulacion.verificacion import InformeVerificacion
+from simulador_pddl.visualizacion.colores import (
+    _COLOR_AVISO,
+    _COLOR_CAJA,
+    _COLOR_CAJA_ENTREGADA,
+    _COLOR_DRON,
+    _COLOR_EXITO,
+    _COLOR_FALLO,
+    _COLOR_NEUTRO,
+    _COLOR_PENDIENTE,
+    _COLOR_PERSONA,
+    _COLOR_PERSONA_NECESIDADES_CUBIERTAS,
+    _COLOR_TEXTO,
+    _COLOR_TEXTO_CLARO,
+    _COLOR_TRANSPORTADOR,
+)
 from simulador_pddl.visualizacion.panel_control import (
     Boton,
     PanelControl,
     _truncar,
 )
-from simulador_pddl.visualizacion.renderizador import (
-    _COLOR_CAJA,
-    _COLOR_CAJA_ENTREGADA,
-    _COLOR_DRON,
-    _COLOR_PERSONA,
-    _COLOR_PERSONA_NECESIDADES_CUBIERTAS,
-    _COLOR_TRANSPORTADOR,
-    Renderizador,
-)
+from simulador_pddl.visualizacion.renderizador import Renderizador
 
 if TYPE_CHECKING:
     from simulador_pddl.acciones.accion import Accion
     from simulador_pddl.simulacion.simulacion import Simulacion
     from simulador_pddl.simulacion.verificacion import EstadoObjetivo
+    from simulador_pddl.visualizacion.colores import _Color
 
-# Un color RGB.
-type _Color = tuple[int, int, int]
-
-# Paleta de colores que se usa
+# Los colores que solo usa el panel lateral. Los que comparte con otras partes de
+# la ventana están en colores.py.
 _COLOR_FONDO_PANEL = (225, 225, 230)
 _COLOR_BORDE_PANEL = (150, 150, 150)
-_COLOR_TEXTO = (0, 0, 0)
 _COLOR_TEXTO_DETALLE = (80, 80, 85)
-_COLOR_TEXTO_ESTADO = (255, 255, 255)
 _COLOR_BARRA_LISTA = (200, 200, 205)
 _COLOR_MANDO_LISTA = (130, 130, 140)
 _COLOR_PESTANA = (200, 200, 207)
@@ -52,10 +56,10 @@ _EN_CURSO = "EN CURSO"
 # el plan no ha terminado, el estado es "EN CURSO".
 _COLORES_ESTADO: dict[str, _Color] = {
     _EN_CURSO: (110, 110, 120),
-    InformeVerificacion.VALIDO: (30, 140, 60),
-    InformeVerificacion.NO_RESUELVE: (215, 120, 0),
-    InformeVerificacion.EJECUTABLE: (50, 100, 200),
-    InformeVerificacion.NO_EJECUTABLE: (200, 30, 30),
+    InformeVerificacion.VALIDO: _COLOR_EXITO,
+    InformeVerificacion.NO_RESUELVE: _COLOR_AVISO,
+    InformeVerificacion.EJECUTABLE: _COLOR_NEUTRO,
+    InformeVerificacion.NO_EJECUTABLE: _COLOR_FALLO,
 }
 
 # Cómo va cada objetivo, que se muestra con su color. Un objetivo que todavía no
@@ -67,10 +71,10 @@ _ROTO = "roto"
 _NO_LOGRADO = "no logrado"
 
 _COLORES_OBJETIVO: dict[str, _Color] = {
-    _PENDIENTE: (150, 150, 155),
-    _CUMPLIDO: (30, 140, 60),
-    _ROTO: (215, 120, 0),
-    _NO_LOGRADO: (200, 30, 30),
+    _PENDIENTE: _COLOR_PENDIENTE,
+    _CUMPLIDO: _COLOR_EXITO,
+    _ROTO: _COLOR_AVISO,
+    _NO_LOGRADO: _COLOR_FALLO,
 }
 
 # Cómo va cada acción del plan, que se muestra con su color. Si falla una acción,
@@ -82,11 +86,11 @@ _INTERRUMPIDA = "interrumpida"
 _FALLIDA = "fallida"
 
 _COLORES_ACCION: dict[str, _Color] = {
-    _SIN_EMPEZAR: (150, 150, 155),
-    _EN_EJECUCION: (50, 100, 200),
-    _TERMINADA: (30, 140, 60),
-    _INTERRUMPIDA: (215, 120, 0),
-    _FALLIDA: (200, 30, 30),
+    _SIN_EMPEZAR: _COLOR_PENDIENTE,
+    _EN_EJECUCION: _COLOR_NEUTRO,
+    _TERMINADA: _COLOR_EXITO,
+    _INTERRUMPIDA: _COLOR_AVISO,
+    _FALLIDA: _COLOR_FALLO,
 }
 
 # Las pestañas del panel, en el orden en que aparecen. Cada una muestra una lista.
@@ -875,7 +879,7 @@ class PanelLateral:
         texto = self._fuente_estado.render(
             _truncar(self._fuente_estado, estado, ancho - 2 * self._margen),
             True,
-            _COLOR_TEXTO_ESTADO,
+            _COLOR_TEXTO_CLARO,
         )
         fondo = pygame.Rect(x, y, ancho, texto.get_height() + self._margen)
         pygame.draw.rect(
