@@ -302,7 +302,7 @@ class TestEjecucionSinTerminar(unittest.TestCase):
         """Comprueba que parar tras cumplir los objetivos da ``"INCOMPLETO"``."""
         informe = self.mundo.avanzar_hasta(3.5)
 
-        self.assertTrue(informe.todos_cumplidos)
+        self.assertEqual(informe.objetivos_no_cumplidos, [])
         self.assertFalse(informe.completado)
         self.assertEqual(informe.veredicto, informe.INCOMPLETO)
         self.assertFalse(informe.es_valido)

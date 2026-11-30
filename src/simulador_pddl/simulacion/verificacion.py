@@ -344,11 +344,6 @@ class InformeVerificacion:
         return [estado for estado in self._estados_objetivos if estado.cumplido]
 
     @property
-    def todos_cumplidos(self) -> bool:
-        """Si se cumplen todos los objetivos. También es cierto si no hay ninguno."""
-        return not self.objetivos_no_cumplidos
-
-    @property
     def veredicto(self) -> str:
         """El veredicto de la ejecución: una de las cinco constantes de la clase."""
         if not self._ejecutable:
@@ -363,7 +358,7 @@ class InformeVerificacion:
         # "VÁLIDO" se reserva para los planes que logran los objetivos que recibieron.
         if not self.tiene_objetivos:
             return self.EJECUTABLE
-        if not self.todos_cumplidos:
+        if self.objetivos_no_cumplidos:
             return self.NO_RESUELVE
         return self.VALIDO
 
