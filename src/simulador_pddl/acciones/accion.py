@@ -185,7 +185,8 @@ class Accion(ABC):
     def objetos(self) -> dict[str, ObjetoDominio]:
         """Los objetos del dominio asociados a la acción, indexados por su rol.
 
-        Es de solo lectura y se construye a partir de los atributos de la subclase.
+        Es de solo lectura: se construye a partir de los atributos de la subclase en
+        cada llamada, así que cambiar el diccionario devuelto no cambia la acción.
         """
 
     @property
