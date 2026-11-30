@@ -26,10 +26,9 @@ class Objetivo(ABC):
     uno (ver ``EstadoObjetivo``).
 
     Solo la biblioteca define subclases, así que sus métodos son privados. Una
-    subclase tiene que implementar ``_se_cumple()``, ``_describir()``,
-    ``_explicar_fallo()`` y ``_objetos_referenciados()``, y puede sobrescribir
-    ``_validar_alcanzable()`` si hay estados iniciales en los que no se puede
-    lograr.
+    subclase tiene que implementar ``objetos``, ``_se_cumple()``, ``_describir()``
+    y ``_explicar_fallo()``, y puede sobrescribir ``_validar_alcanzable()`` si hay
+    estados iniciales en los que no se puede lograr.
     """
 
     def __str__(self) -> str:
@@ -66,14 +65,6 @@ class Objetivo(ABC):
         minúscula y sin punto final.
         """
 
-    @abstractmethod
-    def _objetos_referenciados(self) -> list[ObjetoReferenciado]:
-        """Devuelve los objetos del dominio que menciona el objetivo.
-
-        ``Simulacion`` comprueba con ellos que el objetivo solo menciona objetos
-        declarados.
-        """
-
     def _validar_alcanzable(self) -> None:
         """Lanza ``ValueError`` si ningún plan puede lograr el objetivo.
 
@@ -85,3 +76,14 @@ class Objetivo(ABC):
         """
         # No es abstracto a propósito: la mayoría de los objetivos no lo necesitan.
         return
+
+    @property
+    @abstractmethod
+    def objetos(self) -> dict[str, ObjetoReferenciado]:
+        """Los objetos del dominio que menciona el objetivo, indexados por su rol.
+
+        ``Simulacion`` comprueba con ellos que el objetivo solo menciona objetos
+        declarados. Es de solo lectura: se construye a partir de los atributos de
+        la subclase en cada llamada, así que cambiar el diccionario devuelto no
+        cambia el objetivo.
+        """

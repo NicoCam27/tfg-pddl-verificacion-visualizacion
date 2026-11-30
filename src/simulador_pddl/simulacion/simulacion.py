@@ -473,7 +473,7 @@ class Simulacion:
             # También se rechaza un objetivo que ningún plan puede lograr desde el
             # estado inicial (p. ej. que una persona posea un contenido que no
             # necesita): eso lo comprueba _validar_alcanzable().
-            for referenciado in objetivo._objetos_referenciados():
+            for referenciado in objetivo.objetos.values():
                 self._exigir_declarado(referenciado, objetivo)
             objetivo._validar_alcanzable()
 

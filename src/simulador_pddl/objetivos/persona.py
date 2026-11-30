@@ -77,10 +77,6 @@ class PersonaTieneContenido(Objetivo):
         )
 
     @override
-    def _objetos_referenciados(self) -> list[ObjetoReferenciado]:
-        return [self._persona, self._contenido]
-
-    @override
     def _validar_alcanzable(self) -> None:
         """Lanza ``ValueError`` si la persona no necesita ``contenido``.
 
@@ -112,3 +108,8 @@ class PersonaTieneContenido(Objetivo):
     def contenido(self) -> Contenido:
         """El contenido que tiene que tener una de las cajas de la persona."""
         return self._contenido
+
+    @property
+    @override
+    def objetos(self) -> dict[str, ObjetoReferenciado]:
+        return {"persona": self._persona, "contenido": self._contenido}

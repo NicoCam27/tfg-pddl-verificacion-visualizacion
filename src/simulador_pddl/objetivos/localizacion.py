@@ -20,10 +20,10 @@ class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
 
     Una subclase tiene que definir ``_ETIQUETA``, el tipo de su objeto con el
     artículo, que encabeza la descripción del objetivo y la explicación de su
-    fallo (p. ej. ``"el dron dron1 está en la localización deposito"``). También
-    tiene que validar su objeto antes de llamar a ``_EnLocalizacion.__init__()``,
-    que solo valida la localización: solo la subclase sabe qué tipo de objeto
-    acepta.
+    fallo (p. ej. ``"el dron dron1 está en la localización deposito"``), e
+    implementar ``objetos``, con el rol de su objeto como clave. También tiene que
+    validar su objeto antes de llamar a ``_EnLocalizacion.__init__()``, que solo
+    valida la localización: solo la subclase sabe qué tipo de objeto acepta.
 
     Args:
         objeto_dominio: El dron o el transportador cuya localización se comprueba.
@@ -64,10 +64,6 @@ class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
             f"{self._localizacion.nombre}"
         )
 
-    @override
-    def _objetos_referenciados(self) -> list[ObjetoReferenciado]:
-        return [self._objeto_dominio, self._localizacion]
-
     @property
     def localizacion(self) -> Localizacion:
         """La localización donde tiene que estar el objeto al final del plan."""
@@ -99,6 +95,11 @@ class DronEnLocalizacion(_EnLocalizacion[Dron]):
         """El dron cuya localización se comprueba."""
         return self._objeto_dominio
 
+    @property
+    @override
+    def objetos(self) -> dict[str, ObjetoReferenciado]:
+        return {"dron": self._objeto_dominio, "localizacion": self._localizacion}
+
 
 class TransportadorEnLocalizacion(_EnLocalizacion[Transportador]):
     """Objetivo transportador en localización del dominio de logística con drones.
@@ -127,3 +128,11 @@ class TransportadorEnLocalizacion(_EnLocalizacion[Transportador]):
     def transportador(self) -> Transportador:
         """El transportador cuya localización se comprueba."""
         return self._objeto_dominio
+
+    @property
+    @override
+    def objetos(self) -> dict[str, ObjetoReferenciado]:
+        return {
+            "transportador": self._objeto_dominio,
+            "localizacion": self._localizacion,
+        }
