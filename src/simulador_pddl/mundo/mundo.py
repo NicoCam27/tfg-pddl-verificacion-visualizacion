@@ -35,14 +35,15 @@ class Mundo:
     empezado ya en otro mundo y que ningún objetivo sea imposible de lograr. Si
     algo falla, se lanza una excepción.
 
-    Lo demás se comprueba al ejecutar el plan con ``simulacion_texto()``,
-    ``simulacion_visual()`` o ``avanzar_hasta()``: si cada acción se puede
-    aplicar en el estado de ese momento (p. ej. si dos drones intentan coger
-    la misma caja a la vez, uno de los dos falla), si ningún dron se mueve mientras
-    hace otra cosa, si ningún brazo hace dos cosas a la vez y si se logran los
-    objetivos. Un fallo en ese momento no lanza ninguna excepción: la ejecución se
-    detiene en la acción que falla, y el ``InformeVerificacion`` que devuelven da el
-    veredicto ``"NO EJECUTABLE"`` y el mensaje de ese fallo.
+    Lo demás se comprueba al ejecutar el plan con ``verificar()``,
+    ``simulacion_texto()``, ``simulacion_visual()`` o ``avanzar_hasta()``: si
+    cada acción se puede aplicar en el estado de ese momento (p. ej. si dos
+    drones intentan coger la misma caja a la vez, uno de los dos falla), si
+    ningún dron se mueve mientras hace otra cosa, si ningún brazo hace dos cosas
+    a la vez y si se logran los objetivos. Un fallo en ese momento no lanza
+    ninguna excepción: la ejecución se detiene en la acción que falla, y el
+    ``InformeVerificacion`` que devuelven da el veredicto ``"NO EJECUTABLE"`` y el
+    mensaje de ese fallo.
 
     El plan se ejecuta sobre los objetos que recibe el mundo, no sobre copias: al
     ejecutarlo, los objetos cambian (los drones se mueven, las cajas se entregan,
@@ -231,9 +232,9 @@ class Mundo:
 
         También olvida lo que pasó en la ejecución: qué acciones empezaron o
         terminaron, el error, si lo hubo, y cuándo se cumplió cada objetivo. Así
-        el plan se puede volver a ejecutar desde el principio con
-        ``simulacion_texto()`` o ``simulacion_visual()``. Un informe devuelto
-        antes conserva el resultado de su ejecución.
+        el plan se puede volver a ejecutar desde el principio con ``verificar()``,
+        ``simulacion_texto()``, ``simulacion_visual()`` o ``avanzar_hasta()``. Un
+        informe devuelto antes conserva el resultado de su ejecución.
         """
         self._simulacion._reiniciar()
 
@@ -268,11 +269,9 @@ class Mundo:
 
         Args:
             ancho: El ancho de la ventana, en píxeles. Opcional: ``None`` (por
-                defecto) usa ``Renderizador.ANCHO_POR_DEFECTO``. Un ancho menor
-                que ``Renderizador.ANCHO_MINIMO`` se sube a ese mínimo.
+                defecto) usa 1400. Un ancho menor que 800 se sube a ese mínimo.
             alto: El alto de la ventana, en píxeles. Opcional: ``None`` (por
-                defecto) usa ``Renderizador.ALTO_POR_DEFECTO``. Un alto menor
-                que ``Renderizador.ALTO_MINIMO`` se sube a ese mínimo.
+                defecto) usa 850. Un alto menor que 600 se sube a ese mínimo.
             titulo: El título de la ventana. Opcional: ``"Simulación PDDL"`` por
                 defecto.
             fps: Los fotogramas que se dibujan por segundo. Opcional: 60 por

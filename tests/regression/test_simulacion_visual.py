@@ -2,8 +2,9 @@
 
 Usan el controlador de vídeo ``"dummy"`` de SDL, que no necesita ventana. Dibujan
 todos los fotogramas de un plan pequeño, comprueban cómo se reparten la ventana y
-el panel, manejan la ventana con clics programados y validan los argumentos de
-``Mundo.simulacion_visual()``. Son las únicas pruebas que llegan al código de
+el panel, manejan la ventana con clics programados, validan los argumentos de
+``Mundo.simulacion_visual()`` y comprueban que su docstring da los tamaños de la
+ventana. Son las únicas pruebas que llegan al código de
 dibujo, así que un error que solo aparece al dibujar un fotograma (p. ej.
 llamar a ``Font.render()`` con argumentos por nombre, que pygame no acepta) se
 encuentra aquí. No comprueban la imagen dibujada, solo posiciones y tamaños.
@@ -915,6 +916,34 @@ class TestArgumentosDeEjecucion(unittest.TestCase):
         for fps in (0, -5):
             with self.subTest(fps=fps), self.assertRaises(ValueError):
                 self.mundo.simulacion_visual(fps=fps)
+
+
+class TestDocumentacionDeLaVentana(unittest.TestCase):
+    """El docstring de ``Mundo.simulacion_visual()`` da los tamaños de la ventana."""
+
+    def test_el_docstring_da_los_tamanos_de_renderizador(self) -> None:
+        """Comprueba que el docstring da los cuatro tamaños de ``Renderizador``.
+
+        El docstring escribe los valores, porque el usuario no importa
+        ``Renderizador``. Si cambia una de sus constantes, esta prueba falla hasta
+        que se cambie también el docstring.
+        """
+        # Los espacios se unifican, para que la prueba no dependa de dónde se
+        # parten las líneas del docstring.
+        documentacion = " ".join((Mundo.simulacion_visual.__doc__ or "").split())
+        frases = (
+            (
+                f"usa {Renderizador.ANCHO_POR_DEFECTO}. Un ancho menor que "
+                f"{Renderizador.ANCHO_MINIMO} se sube"
+            ),
+            (
+                f"usa {Renderizador.ALTO_POR_DEFECTO}. Un alto menor que "
+                f"{Renderizador.ALTO_MINIMO} se sube"
+            ),
+        )
+        for frase in frases:
+            with self.subTest(frase=frase):
+                self.assertIn(frase, documentacion)
 
 
 if __name__ == "__main__":
