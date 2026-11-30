@@ -294,6 +294,7 @@ El informe indica el veredicto en `informe.veredicto`:
 Además, el informe ofrece:
 
 - `informe.es_valido`: `True` solo si el veredicto es `VÁLIDO`.
+- `informe.instante`: el instante de la simulación al que corresponde el informe: el último suceso del plan si terminó, el del fallo si falló una acción, o aquel en que se detuvo la ejecución (p. ej. el instante pedido a `avanzar_hasta()`).
 - `informe.error`: el mensaje de la acción que falló.
 - `informe.accion_fallida`: la acción que falló, la misma instancia que está en el plan.
 - `informe.fallo_en`: el instante en que falló.

@@ -199,10 +199,12 @@ class TestInformeNoSigueALaSimulacion(unittest.TestCase):
         informe = self.ejecutar_plan()
         self.assertEqual(informe.veredicto, informe.VALIDO)
         logrado_en = informe.estados_objetivos[0].logrado_en
+        instante = informe.instante
 
         self.mundo.reiniciar()
 
         self.assertEqual(informe.veredicto, informe.VALIDO)
+        self.assertEqual(informe.instante, instante)
         self.assertTrue(informe.estados_objetivos[0].cumplido)
         self.assertEqual(informe.estados_objetivos[0].logrado_en, logrado_en)
 

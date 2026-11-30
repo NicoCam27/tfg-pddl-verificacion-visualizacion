@@ -124,8 +124,9 @@ class EstadoObjetivo:
 
         Cada vez que se observa el objetivo y no se cumple,
         ``Objetivo._explicar_fallo()`` escribe la explicación, que se guarda como
-        texto. Así, un informe muestra la explicación del momento en que se creó el
-        informe, aunque después la simulación siga avanzando o se reinicie.
+        texto. Así, un informe muestra la explicación de su instante
+        (``InformeVerificacion.instante``), aunque después la simulación siga
+        avanzando o se reinicie.
         """
         return self._explicacion_fallo
 
@@ -157,6 +158,7 @@ class InformeVerificacion:
     Args:
         ejecutable: Si no ha fallado ninguna acción.
         completado: Si han terminado todas las acciones del plan.
+        instante: El instante de la simulación al que corresponde el informe.
         error: El mensaje de error de la acción que falló, o ``None`` si no falló
             ninguna.
         accion_fallida: La acción que falló, la misma que se dio en el plan, o
@@ -180,6 +182,7 @@ class InformeVerificacion:
         *,
         ejecutable: bool,
         completado: bool,
+        instante: float,
         error: str | None,
         accion_fallida: Accion | None,
         fallo_en: float | None,
@@ -189,6 +192,7 @@ class InformeVerificacion:
     ) -> None:
         self._ejecutable = ejecutable
         self._completado = completado
+        self._instante = instante
         self._error = error
         self._accion_fallida = accion_fallida
         self._fallo_en = fallo_en
@@ -263,6 +267,18 @@ class InformeVerificacion:
     def completado(self) -> bool:
         """Si han terminado todas las acciones del plan."""
         return self._completado
+
+    @property
+    def instante(self) -> float:
+        """El instante de la simulación al que corresponde el informe.
+
+        Es el instante que alcanzó la ejecución: el del último suceso del plan si
+        este terminó, el del fallo si falló una acción (y entonces es igual a
+        ``fallo_en``) o, si la ejecución se detuvo antes, el instante en que se
+        detuvo (p. ej. el que se pidió a ``Mundo.avanzar_hasta()`` o aquel en que se
+        cerró la ventana de una simulación visual).
+        """
+        return self._instante
 
     @property
     def error(self) -> str | None:

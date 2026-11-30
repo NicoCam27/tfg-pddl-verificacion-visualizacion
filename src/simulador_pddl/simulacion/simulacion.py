@@ -787,6 +787,7 @@ class Simulacion:
         return InformeVerificacion(
             ejecutable=not self._tiene_error,
             completado=self._terminada,
+            instante=self._tiempo_simulacion,
             error=self._error,
             accion_fallida=self._accion_fallida,
             # Después de un error el reloj ya no avanza, así que sigue en el

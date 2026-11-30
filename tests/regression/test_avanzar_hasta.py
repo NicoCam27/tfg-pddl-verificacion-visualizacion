@@ -94,10 +94,14 @@ class TestAvanzarHasta(BasePlanDeEntrega):
     """``avanzar_hasta()`` ejecuta el plan hasta el instante pedido."""
 
     def test_a_mitad_del_plan_el_informe_es_incompleto(self) -> None:
-        """Comprueba que a mitad de una acción el plan queda sin terminar."""
+        """Comprueba que a mitad de una acción el plan queda sin terminar.
+
+        El informe corresponde al instante pedido.
+        """
         informe = self.mundo.avanzar_hasta(1.5)
 
         self.assertEqual(informe.veredicto, InformeVerificacion.INCOMPLETO)
+        self.assertEqual(informe.instante, 1.5)
         self.assertEqual(self.dron.localizacion, self.deposito)
         self.assertIs(self.brazo.caja, self.caja)
 
@@ -132,7 +136,7 @@ class TestAvanzarHasta(BasePlanDeEntrega):
         """Comprueba que un instante posterior al plan lo lleva hasta el final.
 
         El reloj se queda en el último suceso del plan, t=4, no en el instante
-        pedido.
+        pedido, y el informe corresponde a ese suceso.
         """
         for instante in (100, math.inf):
             with self.subTest(instante=instante):
@@ -141,6 +145,7 @@ class TestAvanzarHasta(BasePlanDeEntrega):
 
                 self.assertEqual(informe.veredicto, InformeVerificacion.VALIDO)
                 self.assertEqual(mundo._simulacion._tiempo_simulacion, 4)
+                self.assertEqual(informe.instante, 4)
 
     def test_no_imprime_nada(self) -> None:
         """Comprueba que no imprime nada."""
@@ -165,7 +170,7 @@ class TestAvanzarHasta(BasePlanDeEntrega):
         El primer movimiento deja al dron en loc1 en t=1. El segundo empieza en ese
         instante y sale del depósito, donde el dron ya no está, así que falla. La
         ejecución se detiene en t=1 sin lanzar una excepción, aunque se pida avanzar
-        hasta ``math.inf``.
+        hasta ``math.inf``, y el informe corresponde a ese instante, el del fallo.
         """
         deposito, loc1 = Localizacion("deposito"), Localizacion("loc1")
         dron = Dron("dron1", deposito, [])
@@ -186,6 +191,8 @@ class TestAvanzarHasta(BasePlanDeEntrega):
         self.assertEqual(informe.veredicto, InformeVerificacion.NO_EJECUTABLE)
         self.assertIsNotNone(informe.error)
         self.assertEqual(mundo._simulacion._tiempo_simulacion, 1)
+        self.assertEqual(informe.instante, 1)
+        self.assertEqual(informe.instante, informe.fallo_en)
 
     def test_un_instante_que_no_es_un_numero_lanza_type_error(self) -> None:
         """Comprueba que el instante tiene que ser un int o un float."""
