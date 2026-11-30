@@ -22,10 +22,6 @@ class Mover(Accion):
     Mientras dura, ocupa el dron entero: el dron no puede empezar ninguna otra
     acción hasta que termine.
 
-    Cada objeto que se pasa como argumento se puede leer después como una
-    propiedad de solo lectura con el mismo nombre, mientras que el resto de
-    propiedades se describen en ``Accion``.
-
     Args:
         dron: El dron que se mueve.
         origen: La localización de salida (tiene que ser la localización actual
@@ -50,13 +46,11 @@ class Mover(Accion):
         duracion_sim: float = 1.0,
         desc: str | None = None,
     ) -> None:
-        # Validación de los argumentos específicos de esta acción
         validar_objeto_dron(dron)
         validar_objeto_localizacion(origen, "origen")
         validar_objeto_localizacion(destino, "destino")
         validar_localizaciones_distintas(origen, destino)
 
-        # Objetos propios de la acción
         self._dron = dron
         self._origen = origen
         self._destino = destino
@@ -69,8 +63,9 @@ class Mover(Accion):
 
         Que el dron esté en el origen es una condición ``at start``, así que un
         origen incorrecto falla aquí, en ``inicio_sim``. Todo el efecto se aplica en
-        ``_terminar_ejecucion()``: mientras dura el movimiento, ``Simulacion`` no deja
-        empezar ninguna otra acción del dron (``_error_de_solapamiento()``).
+        ``_terminar_ejecucion()``. No hace falta reservar nada al inicio:
+        ``Simulacion._error_de_solapamiento()`` ya impide que el dron empiece otra
+        acción mientras se mueve.
         """
         try:
             self._dron._exigir_en(self._origen)

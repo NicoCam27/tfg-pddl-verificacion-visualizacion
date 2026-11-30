@@ -14,22 +14,24 @@ if TYPE_CHECKING:
 
 
 class Accion(ABC):
-    """Una acción del dominio de logística con drones.
+    """Clase base abstracta de las acciones del dominio.
 
-    Las acciones son operaciones que realizan los drones, cada una con un inicio
-    y una duración concretos. Pueden afectar al propio dron, a sus brazos, a las
-    cajas y a los transportadores (p. ej. mover, coger, entregar, soltar...).
+    Una acción representa una operación realizada por un dron sobre los objetos
+    del dominio, como el propio dron, sus brazos, las cajas, las personas y los
+    transportadores.
 
     Solo la biblioteca define subclases, así que los métodos que ejecutan la
-    acción son privados. Una subclase debe asignar el objeto ``_dron`` y sus
-    demás objetos (como atributos privados, cada uno con una propiedad de solo
-    lectura) antes de llamar a ``Accion.__init__()``, e implementar ``objetos``,
-    ``_iniciar_ejecucion()`` y ``_terminar_ejecucion()``.
+    acción son privados. Una subclase debe implementar ``objetos``,
+    ``_iniciar_ejecucion()`` y ``_terminar_ejecucion()``. Además, debe asignar
+    ``_dron`` y sus demás objetos (como atributos privados, cada uno con una
+    propiedad de solo lectura) antes de llamar a ``Accion.__init__()``, que
+    genera ``desc`` a partir de ellos.
 
-    ``dron``, ``inicio_sim``, ``duracion_sim``, ``tiempo_fin``, ``desc``,
-    ``iniciada``, ``terminada`` y los objetos de cada subclase son propiedades
-    de solo lectura: ``Mundo`` comprueba el plan una sola vez, al construirse, y
-    cambiarlos después dejaría sin efecto esas comprobaciones.
+
+    ``dron``, ``inicio_sim``, ``duracion_sim``, ``tiempo_fin``, ``desc``, ``iniciada``,
+    ``terminada`` y los objetos de cada subclase (con el mismo nombre que su
+    parámetro) son propiedades de solo lectura: ``Mundo`` comprueba el plan una sola
+    vez, al construirse, y cambiarlos después dejaría sin efecto esas comprobaciones.
 
     Args:
         inicio_sim: El instante de la simulación en el que empieza la acción.
@@ -42,8 +44,6 @@ class Accion(ABC):
             tiempos de la acción.
     """
 
-    # Todas las acciones del dominio las realiza un dron. Las subclases asignan
-    # el objeto dron antes de llamar a Accion.__init__().
     _dron: Dron
 
     def __init__(
@@ -59,7 +59,6 @@ class Accion(ABC):
         if desc is not None:
             validar_cadena(desc, "desc")
 
-        # Descripción automática (si no se proporciona ninguna)
         if desc is None:
             args = ", ".join(
                 f"{rol}={objeto_dominio.nombre}"
@@ -103,9 +102,9 @@ class Accion(ABC):
         durativas de PDDL. Si los efectos se pueden aplicar, se activa
         ``iniciada``.
 
-        Un ``ValueError`` es una regla del dominio que el plan incumple, y se
-        devuelve como mensaje. Cualquier otra excepción es un error de la
-        biblioteca y no se captura.
+        Si el plan incumple una regla del dominio, el ``ValueError`` que lo indica
+        se captura y su mensaje se devuelve. Cualquier otra excepción es un error
+        de la biblioteca y no se captura.
 
         Returns:
             ``None`` si se aplicaron los efectos, o el mensaje de error si la
@@ -120,17 +119,17 @@ class Accion(ABC):
         durativas de PDDL. Si los efectos se pueden aplicar, se activa
         ``terminada``.
 
-        Un ``ValueError`` es una regla del dominio que el plan incumple, y se
-        devuelve como mensaje. Cualquier otra excepción es un error de la
-        biblioteca y no se captura.
+        Si el plan incumple una regla del dominio, el ``ValueError`` que lo indica
+        se captura y su mensaje se devuelve. Cualquier otra excepción es un error
+        de la biblioteca y no se captura.
 
         Returns:
             ``None`` si se aplicaron los efectos, o el mensaje de error si la
             acción no puede terminar en el estado actual.
         """
 
-    def _progreso(self, tiempo_sim: float) -> float:
-        """Devuelve el progreso de la acción en ``tiempo_sim``, de 0.0 a 1.0."""
+    def _progreso(self, tiempo_simulacion: float) -> float:
+        """Devuelve el progreso de la acción en ``tiempo_simulacion``, de 0.0 a 1.0."""
         # Una acción que falla al terminar sigue sin terminar en su instante final,
         # y ahí el cociente puede pasar un poco de 1 por el redondeo de los float.
         return (
@@ -138,7 +137,7 @@ class Accion(ABC):
             if not self._iniciada
             else 1.0
             if self._terminada
-            else min(1.0, (tiempo_sim - self._inicio_sim) / self._duracion_sim)
+            else min(1.0, (tiempo_simulacion - self._inicio_sim) / self._duracion_sim)
         )
 
     # ------------------------------------------------------------------
@@ -185,6 +184,7 @@ class Accion(ABC):
     def objetos(self) -> dict[str, ObjetoDominio]:
         """Los objetos del dominio asociados a la acción, indexados por su rol.
 
+        Cada rol se llama como el parámetro del constructor que recibe el objeto.
         Es de solo lectura: se construye a partir de los atributos de la subclase en
         cada llamada, así que cambiar el diccionario devuelto no cambia la acción.
         """

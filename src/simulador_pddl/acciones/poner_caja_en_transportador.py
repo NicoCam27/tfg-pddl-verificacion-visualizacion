@@ -26,10 +26,6 @@ class PonerCajaEnTransportador(Accion):
     Mientras dura, ocupa solo el brazo: el dron puede hacer a la vez otra acción
     con otro brazo, pero no otra con el mismo brazo ni moverse.
 
-    Cada objeto que se pasa como argumento se puede leer después como una
-    propiedad de solo lectura con el mismo nombre, mientras que el resto de
-    propiedades se describen en ``Accion``.
-
     Args:
         dron: El dron que mete la caja en el transportador.
         brazo: El brazo con el que se mete la caja en el transportador (tiene que
@@ -58,14 +54,12 @@ class PonerCajaEnTransportador(Accion):
         duracion_sim: float = 1.0,
         desc: str | None = None,
     ) -> None:
-        # Validación de los argumentos específicos de esta acción
         validar_objeto_dron(dron)
         validar_objeto_brazo(brazo)
         validar_objeto_caja(caja)
         validar_objeto_transportador(transportador)
         validar_brazo_en_dron(dron, brazo)
 
-        # Objetos propios de la acción
         self._dron = dron
         self._brazo = brazo
         self._caja = caja
@@ -77,7 +71,8 @@ class PonerCajaEnTransportador(Accion):
     def _iniciar_ejecucion(self) -> str | None:
         """Reserva un hueco del transportador para la caja (``at start``).
 
-        La caja sigue en el brazo hasta el final de la acción.
+        La caja sigue en el brazo y el transportador no se puede coger hasta el
+        final de la acción.
         """
         try:
             self._dron._iniciar_poner_caja_en_transportador(
@@ -91,7 +86,10 @@ class PonerCajaEnTransportador(Accion):
 
     @override
     def _terminar_ejecucion(self) -> str | None:
-        """Saca la caja del brazo y la mete en el transportador (``at end``)."""
+        """Saca la caja del brazo y la mete en el transportador (``at end``).
+
+        Desde este momento, el transportador se puede volver a coger.
+        """
         try:
             self._dron._terminar_poner_caja_en_transportador(
                 self._brazo, self._caja, self._transportador

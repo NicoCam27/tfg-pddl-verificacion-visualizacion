@@ -19,10 +19,6 @@ Acciones disponibles:
     PonerCajaEnTransportador, SacarCajaDeTransportador.
 ``Accion`` es su clase base abstracta.
 
-``desc`` es opcional: si no se da, se genera una descripción a partir de los
-objetos y los tiempos de la acción, p. ej.
-``CogerCaja(dron=dron1, brazo=izq, caja=caja1, inicio_sim=0, duracion_sim=1)``.
-
 Ejemplo:
     from simulador_pddl import Mundo
     from simulador_pddl.acciones import CogerCaja, EntregarCaja, Mover

@@ -31,10 +31,6 @@ class MoverTransportador(Accion):
     Mientras dura, ocupa el dron entero: el dron no puede empezar ninguna otra
     acción hasta que termine.
 
-    Cada objeto que se pasa como argumento se puede leer después como una
-    propiedad de solo lectura con el mismo nombre, mientras que el resto de
-    propiedades se describen en ``Accion``.
-
     Args:
         dron: El dron que se mueve con el transportador.
         brazo: El brazo con el que se sujeta el transportador (tiene que
@@ -66,7 +62,6 @@ class MoverTransportador(Accion):
         duracion_sim: float = 1.0,
         desc: str | None = None,
     ) -> None:
-        # Validación de los argumentos específicos de esta acción
         validar_objeto_dron(dron)
         validar_objeto_brazo(brazo)
         validar_objeto_transportador(transportador)
@@ -75,7 +70,6 @@ class MoverTransportador(Accion):
         validar_localizaciones_distintas(origen, destino)
         validar_brazo_en_dron(dron, brazo)
 
-        # Objetos propios de la acción
         self._dron = dron
         self._brazo = brazo
         self._transportador = transportador
@@ -91,8 +85,8 @@ class MoverTransportador(Accion):
         Que el dron esté en ``origen`` es una condición ``at start``, así que se
         comprueba antes de coger: si no está, la acción falla aquí y el transportador
         no llega a reclamarse. Esta fase aplica a la vez el inicio y el final de
-        ``CogerTransportador``, así que ningún otro dron puede coger el mismo
-        transportador mientras dura el movimiento.
+        ``CogerTransportador``, así que, hasta el final del movimiento, ninguna
+        otra acción puede coger el transportador, meter cajas en él ni sacarlas.
         """
         try:
             self._dron._exigir_en(self._origen)

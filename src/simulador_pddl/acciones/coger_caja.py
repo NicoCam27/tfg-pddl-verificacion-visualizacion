@@ -22,10 +22,6 @@ class CogerCaja(Accion):
     Mientras dura, ocupa solo el brazo: el dron puede hacer a la vez otra acción
     con otro brazo, pero no otra con el mismo brazo ni moverse.
 
-    Cada objeto que se pasa como argumento se puede leer después como una
-    propiedad de solo lectura con el mismo nombre, mientras que el resto de
-    propiedades se describen en ``Accion``.
-
     Args:
         dron: El dron que coge la caja.
         brazo: El brazo con el que se coge la caja (tiene que pertenecer al dron y
@@ -50,13 +46,11 @@ class CogerCaja(Accion):
         duracion_sim: float = 1.0,
         desc: str | None = None,
     ) -> None:
-        # Validación de los argumentos específicos de esta acción
         validar_objeto_dron(dron)
         validar_objeto_brazo(brazo)
         validar_objeto_caja(caja)
         validar_brazo_en_dron(dron, brazo)
 
-        # Objetos propios de la acción
         self._dron = dron
         self._brazo = brazo
         self._caja = caja
