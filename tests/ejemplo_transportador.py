@@ -50,7 +50,6 @@ personas = [persona1, persona2]
 contenidos = [comida, medicina]
 transportadores = [transportador1]
 
-
 # El problema se resuelve cuando cada persona tiene lo que necesita y el dron ha
 # vuelto al depósito. El transportador se queda donde se sacó la última caja.
 objetivos = [

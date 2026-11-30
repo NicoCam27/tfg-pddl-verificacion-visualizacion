@@ -66,4 +66,8 @@ for crear_plan in (plan_planificador_a, plan_planificador_b):
         objetivos=crear_objetivos(p),
     )
     informe = mundo.simulacion_texto()
-    print(f"{crear_plan.__name__} - {informe.veredicto}")
+    print(
+        f"{crear_plan.__name__} - {informe.veredicto}: "
+        f"{len(mundo.acciones)} acciones, termina en t={informe.instante:g}"
+    )
+    print("=" * 63, end="\n\n")

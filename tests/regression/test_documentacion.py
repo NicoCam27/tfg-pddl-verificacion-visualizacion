@@ -136,16 +136,24 @@ class TestScriptsDeEjemplo(unittest.TestCase):
         """Comprueba que el script imprime ``"VÁLIDO"`` para cada uno de sus planes.
 
         Para cada uno de sus dos planes, el script imprime una línea con el
-        nombre del plan y su veredicto, p. ej. ``plan_planificador_a - VÁLIDO``.
-        Se comprueban esas dos líneas.
+        nombre del plan, su veredicto, su número de acciones y el instante en que
+        termina, p. ej. ``plan_planificador_a - VÁLIDO: 3 acciones, termina en
+        t=6``. Se comprueban esas dos líneas, que son las cifras que da el
+        docstring del script: A tiene menos acciones y B termina antes.
         """
         _, salida = ejecutar_sin_ventana(
             RAIZ / "tests" / "ejemplo_varios_planificadores.py"
         )
 
-        for plan in ("plan_planificador_a", "plan_planificador_b"):
+        lineas = {
+            "plan_planificador_a": "3 acciones, termina en t=6",
+            "plan_planificador_b": "4 acciones, termina en t=4",
+        }
+        for plan, cifras in lineas.items():
             with self.subTest(plan=plan):
-                self.assertIn(f"{plan} - {InformeVerificacion.VALIDO}\n", salida)
+                self.assertIn(
+                    f"{plan} - {InformeVerificacion.VALIDO}: {cifras}\n", salida
+                )
 
 
 if __name__ == "__main__":

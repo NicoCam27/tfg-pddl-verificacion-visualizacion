@@ -7,27 +7,7 @@ sin errores pero no resuelve el problema (el veredicto es ``"NO RESUELVE"``).
 cuando se cierra la ventana.
 """
 
-from simulador_pddl.acciones import (
-    CogerCaja,
-    CogerTransportador,
-    EntregarCaja,
-    Mover,
-    PonerCajaEnTransportador,
-    SacarCajaDeTransportador,
-    Soltar,
-    SoltarTransportador,
-)
-from simulador_pddl.mundo import Mundo
-from simulador_pddl.objetivos import DronEnLocalizacion, PersonaTieneContenido
-from simulador_pddl.objetos import (
-    Brazo,
-    Caja,
-    Contenido,
-    Dron,
-    Localizacion,
-    Persona,
-    Transportador,
-)
+from simulador_pddl import *
 
 deposito = Localizacion("deposito")
 localizacion1 = Localizacion("localizacion1")
