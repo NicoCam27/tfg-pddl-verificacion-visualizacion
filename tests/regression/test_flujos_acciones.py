@@ -131,8 +131,8 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             "la caja caja2 no se puede entregar a la persona persona1: tiene "
             "'comida', y la persona no necesita nada",
         )
-        self.assertIn(caja1, persona.posee)
-        self.assertNotIn(caja2, persona.posee)
+        self.assertIn(caja1, persona.cajas_poseidas)
+        self.assertNotIn(caja2, persona.cajas_poseidas)
         self.assertIs(brazo2.caja, caja2)
         self.assertIs(caja2.propietario_actual, dron2)
 
@@ -233,7 +233,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             "la caja caja1 no se puede entregar a la persona persona1: tiene "
             "'comida', y la persona no necesita nada",
         )
-        self.assertEqual(persona.posee, [caja])
+        self.assertEqual(persona.cajas_poseidas, [caja])
         self.assertEqual(persona.necesidades, [])
         self.assertIs(caja.propietario_actual, persona)
         self.assertIsNone(brazo.caja)

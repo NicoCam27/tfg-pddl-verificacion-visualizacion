@@ -42,7 +42,9 @@ class PersonaTieneContenido(Objetivo):
 
     @override
     def _se_cumple(self) -> bool:
-        return any(caja.contenido == self._contenido for caja in self._persona.posee)
+        return any(
+            caja.contenido == self._contenido for caja in self._persona.cajas_poseidas
+        )
 
     @override
     def _describir(self) -> str:
@@ -53,7 +55,7 @@ class PersonaTieneContenido(Objetivo):
 
     @override
     def _explicar_fallo(self) -> str:
-        cajas_poseidas = self._persona.posee
+        cajas_poseidas = self._persona.cajas_poseidas
 
         if not cajas_poseidas:
             return f"la persona {self._persona.nombre} no posee ninguna caja"

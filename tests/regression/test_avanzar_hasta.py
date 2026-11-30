@@ -244,7 +244,7 @@ class TestVerificar(BasePlanDeEntrega):
 
         self.assertEqual(segundo.veredicto, primero.veredicto)
         self.assertEqual(segundo.acciones_terminadas, primero.acciones_terminadas)
-        self.assertTrue(self.persona.posee)
+        self.assertTrue(self.persona.cajas_poseidas)
 
     def test_verificar_no_imprime_nada(self) -> None:
         """Comprueba que no imprime nada."""

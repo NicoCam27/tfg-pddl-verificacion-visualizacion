@@ -816,7 +816,7 @@ class Renderizador:
             # (ver _dibujar_ayuda()).
             lineas: list[_LineaAyuda] = []
             for persona in personas_aqui:
-                cajas_poseidas = persona.posee
+                cajas_poseidas = persona.cajas_poseidas
 
                 if not cajas_poseidas:
                     lineas.append((persona.nombre, None))

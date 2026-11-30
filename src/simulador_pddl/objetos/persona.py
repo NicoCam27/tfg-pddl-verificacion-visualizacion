@@ -18,9 +18,10 @@ class Persona:
     """Persona representa una persona en el dominio de logística con drones.
 
     Una persona no se mueve de su localización y tiene necesidades, que se
-    cubren entregándole cajas. Las cajas que se le entregan quedan en ``posee``.
-    Se compara por identidad, así que las acciones y los objetivos tienen que
-    usar este mismo objeto, no otro creado con el mismo nombre.
+    cubren entregándole cajas. Las cajas que se le entregan quedan en
+    ``cajas_poseidas``. Se compara por identidad, así que las acciones y los
+    objetivos tienen que usar este mismo objeto, no otro creado con el mismo
+    nombre.
 
     Args:
         nombre: El nombre de la persona en el dominio.
@@ -44,7 +45,7 @@ class Persona:
         self._nombre = nombre
         self._localizacion = localizacion
 
-        self._posee: list[Caja] = []
+        self._cajas_poseidas: list[Caja] = []
 
         # Las necesidades se guardan en una lista propia de la persona, para que
         # los cambios posteriores en la lista de quien llama no la afecten.
@@ -60,10 +61,10 @@ class Persona:
 
     def __str__(self) -> str:
         necesidades = [necesidad.nombre for necesidad in self._necesidades]
-        posee = [caja.nombre for caja in self._posee]
+        cajas_poseidas = [caja.nombre for caja in self._cajas_poseidas]
         return (
             f"Persona(nombre={self._nombre}, localizacion={self._localizacion}, "
-            f"necesidades={necesidades}, posee={posee})"
+            f"necesidades={necesidades}, cajas_poseidas={cajas_poseidas})"
         )
 
     # ------------------------------------------------------------------
@@ -76,7 +77,7 @@ class Persona:
         Aquí no se comprueba nada: quien llama se asegura de que la persona
         necesita el contenido de la caja.
         """
-        self._posee.append(caja)
+        self._cajas_poseidas.append(caja)
         caja._entregar_a(self)
         self._necesidades.remove(caja.contenido)
 
@@ -100,6 +101,6 @@ class Persona:
         return list(self._necesidades)
 
     @property
-    def posee(self) -> list[Caja]:
+    def cajas_poseidas(self) -> list[Caja]:
         """Las cajas entregadas a la persona, como copia de la lista interna."""
-        return list(self._posee)
+        return list(self._cajas_poseidas)

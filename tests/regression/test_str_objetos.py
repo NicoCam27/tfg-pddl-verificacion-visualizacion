@@ -90,7 +90,7 @@ class TestStrObjetos(unittest.TestCase):
         )
 
         self.assertIn("propietario_actual=persona1", str(self.caja))
-        self.assertIn("posee=['caja1']", str(self.persona))
+        self.assertIn("cajas_poseidas=['caja1']", str(self.persona))
 
     def test_caja_transportada_su_brazo_y_su_dron(self) -> None:
         """Comprueba ``str()`` de una caja transportada, de su brazo y de su dron."""
@@ -123,7 +123,7 @@ class TestStrObjetos(unittest.TestCase):
         """Comprueba ``str()`` de objetos que no sujetan nada ni tienen propietario."""
         self.assertIn("propietario_actual=None", str(self.caja))
         self.assertIn("caja=None, transportador=None", str(self.brazo))
-        self.assertIn("posee=[]", str(self.persona))
+        self.assertIn("cajas_poseidas=[]", str(self.persona))
         self.assertIn(
             "propietario_actual=None, brazo_actual=None", str(self.transportador)
         )

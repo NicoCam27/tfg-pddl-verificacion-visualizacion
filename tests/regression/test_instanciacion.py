@@ -164,12 +164,12 @@ class TestObjetosInstanciables(unittest.TestCase):
 
         dron.brazos.append(Brazo("derecha"))
         persona.necesidades.append(MEDICINA)
-        persona.posee.append(caja)
+        persona.cajas_poseidas.append(caja)
         transportador.cajas_dentro.append(caja)
 
         self.assertEqual(dron.brazos, [izquierda])
         self.assertEqual(persona.necesidades, [COMIDA])
-        self.assertEqual(persona.posee, [])
+        self.assertEqual(persona.cajas_poseidas, [])
         self.assertEqual(transportador.cajas_dentro, [])
 
     def test_caja_instanciable(self) -> None:
@@ -202,7 +202,7 @@ class TestObjetosInstanciables(unittest.TestCase):
                 self.assertEqual(persona.nombre, "persona1")
                 self.assertEqual(persona.localizacion, self.deposito)
                 self.assertEqual(persona.necesidades, esperado)
-                self.assertEqual(persona.posee, [])
+                self.assertEqual(persona.cajas_poseidas, [])
 
     def test_persona_no_necesita_nada_por_defecto(self) -> None:
         """Comprueba que, sin ``necesidades``, la persona no necesita nada."""

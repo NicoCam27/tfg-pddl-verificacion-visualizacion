@@ -138,7 +138,7 @@ class TestExcepcionesObjetos(unittest.TestCase):
                 "nombre",
                 "localizacion",
                 "necesidades",
-                "posee",
+                "cajas_poseidas",
             ),
             Transportador("transportador1", self.deposito, 4): (
                 "nombre",

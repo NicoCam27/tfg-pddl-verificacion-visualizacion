@@ -262,7 +262,9 @@ def _detalles_persona(persona: Persona) -> list[str]:
     Dicen dónde está, lo que todavía necesita y las cajas que se le han entregado.
     """
     necesidades = ", ".join(necesidad.nombre for necesidad in persona.necesidades)
-    cajas = ", ".join(Renderizador._describir_caja(caja) for caja in persona.posee)
+    cajas = ", ".join(
+        Renderizador._describir_caja(caja) for caja in persona.cajas_poseidas
+    )
     return [
         f"En {persona.localizacion.nombre}",
         f"Necesita: {necesidades}" if necesidades else "No necesita nada",

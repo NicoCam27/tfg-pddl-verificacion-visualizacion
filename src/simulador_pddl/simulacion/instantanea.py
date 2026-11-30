@@ -117,7 +117,7 @@ class InstantaneaMundo:
         for persona in personas:
             registros[persona] = {
                 "_necesidades": persona.necesidades,
-                "_posee": persona.posee,
+                "_cajas_poseidas": persona.cajas_poseidas,
             }
 
         return cls(registros)
