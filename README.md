@@ -281,6 +281,8 @@ print(informe.resumen())
 
 Para ver el estado del plan en un instante intermedio, `avanzar_hasta(instante)` ejecuta el plan, sin mostrar nada, hasta ese instante (o hasta que termine o falle una acción) y devuelve el informe de ese punto, `INCOMPLETO` si el plan no ha terminado. Los sucesos de ese instante se aplican todos, así que `mundo.avanzar_hasta(accion.inicio_sim)` deja el mundo con `accion` recién empezada. Después se puede seguir con otro `avanzar_hasta()` posterior, con `verificar()`, con `simulacion_texto()` o con `simulacion_visual()`. Para volver atrás, hay que llamar a `reiniciar()`.
 
+Las listas que recibe `Mundo` se pueden leer después con propiedades del mismo nombre (`mundo.acciones`, `mundo.drones`, `mundo.objetivos`...), que devuelven una copia de cada lista. Así se puede ver cómo ha quedado el problema tras ejecutar el plan, aunque sus objetos se crearan dentro de la llamada a `Mundo`.
+
 El informe indica el veredicto en `informe.veredicto`:
 
 | Veredicto | Significado |

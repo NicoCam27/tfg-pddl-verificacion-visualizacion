@@ -59,6 +59,9 @@ class Mundo:
 
     Todos los argumentos menos ``acciones`` se pasan por nombre, para que cada
     lista diga lo que contiene. Cada lista puede ser una lista o una tupla.
+    Después, cada una se lee con una propiedad de solo lectura del mismo nombre,
+    que devuelve una copia (p. ej. ``mundo.drones``). Así se puede consultar cómo
+    ha quedado el problema aunque sus objetos se crearan dentro de la llamada.
 
     Args:
         acciones: Las acciones del plan.
@@ -317,3 +320,51 @@ class Mundo:
         if validar_entero(fps, "fps") < 1:
             msg_rango_fps = f"'fps' debe ser mayor que 0, se recibió {fps!r}"
             raise ValueError(msg_rango_fps)
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
+
+    # Cada propiedad devuelve una copia de la lista que guarda la simulación, así
+    # que añadirle o quitarle elementos no cambia el mundo, que ya comprobó sus
+    # listas al construirse. Los objetos de la copia son los mismos.
+
+    @property
+    def acciones(self) -> list[Accion]:
+        """Las acciones del plan, en el orden en que se dieron."""
+        return list(self._simulacion._acciones)
+
+    @property
+    def localizaciones(self) -> list[Localizacion]:
+        """Las localizaciones del problema."""
+        return list(self._simulacion._localizaciones)
+
+    @property
+    def drones(self) -> list[Dron]:
+        """Los drones del problema."""
+        return list(self._simulacion._drones)
+
+    @property
+    def cajas(self) -> list[Caja]:
+        """Las cajas del problema."""
+        return list(self._simulacion._cajas)
+
+    @property
+    def personas(self) -> list[Persona]:
+        """Las personas del problema."""
+        return list(self._simulacion._personas)
+
+    @property
+    def contenidos(self) -> list[Contenido]:
+        """Los contenidos del problema."""
+        return list(self._simulacion._contenidos)
+
+    @property
+    def transportadores(self) -> list[Transportador]:
+        """Los transportadores del problema, o una lista vacía si no se dieron."""
+        return list(self._simulacion._todos_los_transportadores)
+
+    @property
+    def objetivos(self) -> list[Objetivo]:
+        """Los objetivos del problema, o una lista vacía si no se dieron."""
+        return list(self._simulacion._objetivos)
