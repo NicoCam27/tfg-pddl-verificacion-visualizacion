@@ -17,7 +17,8 @@ Todo lo que necesita un usuario se puede importar desde aquí:
     Informe: InformeVerificacion (lo devuelve ``Mundo``) y EstadoObjetivo (el
         estado de cada objetivo en el informe).
 ``Accion`` y ``Objetivo`` son las clases base abstractas de las acciones y los
-objetivos.
+objetivos. Se exportan para anotar tipos (p. ej. ``list[Accion]``), no para definir
+acciones u objetivos nuevos.
 
 Ejemplo:
     from simulador_pddl import (

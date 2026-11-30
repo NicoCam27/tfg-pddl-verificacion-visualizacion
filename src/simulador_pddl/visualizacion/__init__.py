@@ -15,12 +15,10 @@ pueden pulsar para saltar a su inicio, los objetivos y los objetos.
 eventos, avanza la simulación y dibuja cada fotograma. Lo llama
 ``Mundo.simulacion_visual()``.
 
-Importar este paquete importa pygame, así que ``Mundo`` solo importa el paquete
-dentro de ``simulacion_visual()``.
+El usuario nunca utiliza ninguna de estas clases, porque solo las crea
+``Mundo.simulacion_visual()``, así que el paquete no exporta nada. Sus módulos
+importan pygame, y por eso ``Mundo`` solo importa ``ventana.py`` dentro de
+``simulacion_visual()``.
 """
 
-from simulador_pddl.visualizacion.panel_control import PanelControl
-from simulador_pddl.visualizacion.panel_lateral import PanelLateral
-from simulador_pddl.visualizacion.renderizador import Renderizador
-
-__all__ = ["PanelControl", "PanelLateral", "Renderizador"]
+__all__: list[str] = []

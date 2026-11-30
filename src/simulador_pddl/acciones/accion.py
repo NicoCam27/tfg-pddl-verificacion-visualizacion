@@ -20,9 +20,10 @@ class Accion(ABC):
     y una duración concretos. Pueden afectar al propio dron, a sus brazos, a las
     cajas y a los transportadores (p. ej. mover, coger, entregar, soltar...).
 
-    Una subclase debe asignar el objeto ``_dron`` y sus demás objetos (como
-    atributos privados, cada uno con una propiedad de solo lectura) antes de
-    llamar a ``Accion.__init__()``, e implementar ``objetos``,
+    Solo la biblioteca define subclases, así que los métodos que ejecutan la
+    acción son privados. Una subclase debe asignar el objeto ``_dron`` y sus
+    demás objetos (como atributos privados, cada uno con una propiedad de solo
+    lectura) antes de llamar a ``Accion.__init__()``, e implementar ``objetos``,
     ``_iniciar_ejecucion()`` y ``_terminar_ejecucion()``.
 
     ``dron``, ``inicio_sim``, ``duracion_sim``, ``tiempo_fin``, ``desc``,

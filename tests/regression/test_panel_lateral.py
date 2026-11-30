@@ -44,8 +44,9 @@ from simulador_pddl import (
     Transportador,
 )
 from simulador_pddl.simulacion import InformeVerificacion
-from simulador_pddl.visualizacion import PanelControl, PanelLateral, Renderizador
+from simulador_pddl.visualizacion.panel_control import PanelControl
 from simulador_pddl.visualizacion.panel_lateral import (
+    PanelLateral,
     _clase_accion,
     _clase_objetivo,
     _detalles_accion,
@@ -58,6 +59,7 @@ from simulador_pddl.visualizacion.panel_lateral import (
     _partir_en_lineas,
     _texto_objetivos,
 )
+from simulador_pddl.visualizacion.renderizador import Renderizador
 from simulador_pddl.visualizacion.ventana import _saltar_a_accion
 
 if TYPE_CHECKING:

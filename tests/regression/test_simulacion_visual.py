@@ -42,13 +42,10 @@ from simulador_pddl import (
     Transportador,
 )
 from simulador_pddl.simulacion import InformeVerificacion
-from simulador_pddl.visualizacion import (
-    PanelControl,
-    PanelLateral,
-    Renderizador,
-    panel_control,
-    renderizador,
-)
+from simulador_pddl.visualizacion import panel_control, renderizador
+from simulador_pddl.visualizacion.panel_control import PanelControl
+from simulador_pddl.visualizacion.panel_lateral import PanelLateral
+from simulador_pddl.visualizacion.renderizador import Renderizador
 
 if TYPE_CHECKING:
     from collections.abc import Callable
