@@ -7,7 +7,7 @@ Iubal Nicolás Camjalli Spiegel
 ## Requisitos
 
 - Python 3.12.x
-- Pygame 2.6 o superior
+- pygame 2.6 o superior
 
 ## Instalación
 
@@ -140,6 +140,8 @@ Este ejemplo y otros tres están en el directorio `tests/` (`ejemplo_basico.py`,
 | `Persona` | `Persona(nombre, localizacion, necesidades)` | Una persona, con lo que necesita: un contenido o una lista de contenidos distintos. Sin `necesidades`, no necesita nada. |
 | `Transportador` | `Transportador(nombre, localizacion, capacidad)` | Un transportador en el que caben `capacidad` cajas. Un problema puede no tener ninguno. |
 
+Cada objeto ofrece su estado en propiedades de solo lectura, por ejemplo `dron.localizacion`, `brazo.caja`, `caja.estado`, `persona.necesidades` (lo que aún necesita), `persona.cajas_poseidas` o `transportador.cajas_dentro`.
+
 ### Acciones
 
 Cada acción tiene un instante de inicio y una duración, y sus efectos se aplican en dos fases, como en las *durative actions* de PDDL: al empezar (*at start*) y al terminar (*at end*). Después de sus objetos, cada acción recibe `inicio_sim` (instante de inicio) y `duracion_sim` (duración, 1 por defecto). Opcionalmente admite `desc`, una descripción que se muestra al simular y que, si no se indica, se genera automáticamente.
@@ -268,8 +270,8 @@ Así, una excepción indica un error al escribir el problema o el plan, y un ver
 `Mundo` ofrece tres formas de ejecutar el plan. Las tres devuelven un informe (`InformeVerificacion`):
 
 - `verificar()`: ejecuta el plan entero sin mostrar nada. Es la forma de comprobar un plan desde otro programa o desde una batería de pruebas.
-- `simulacion_texto()`: muestra en la terminal el inicio y el final de cada acción y, al terminar, el veredicto.
-- `simulacion_visual()`: abre una ventana de Pygame y devuelve el informe cuando se cierra. La ventana tiene botones para reproducir, pausar y reiniciar el plan, y un control de velocidad. Un botón en la esquina superior derecha abre un panel lateral con el tiempo simulado, el estado del plan y tres pestañas:
+- `simulacion_texto()`: muestra en la terminal el inicio y el final de cada acción y, al terminar, el informe con el veredicto.
+- `simulacion_visual()`: abre una ventana de pygame y devuelve el informe cuando se cierra. La ventana tiene botones para reproducir, pausar y reiniciar el plan, y un control de velocidad. Un botón en la esquina superior derecha abre un panel lateral con el tiempo simulado, el estado del plan y tres pestañas:
   - **Plan:** cada acción, con un color que indica si está sin empezar, en ejecución, terminada, interrumpida o fallida, y una barra de progreso mientras se ejecuta. Al pulsar una acción, la simulación salta a su inicio, en pausa.
   - **Objetivos:** cada objetivo, con un color que indica si está pendiente, cumplido, roto o no logrado.
   - **Objetos:** dónde está cada dron, transportador, caja y persona, y lo que lleva, tiene o necesita.
@@ -281,8 +283,6 @@ print(informe.resumen())
 
 Para ver el estado del plan en un instante intermedio, `avanzar_hasta(instante)` ejecuta el plan, sin mostrar nada, hasta ese instante (o hasta que termine o falle una acción) y devuelve el informe de ese punto, `INCOMPLETO` si el plan no ha terminado. Los sucesos de ese instante se aplican todos, así que `mundo.avanzar_hasta(accion.inicio_sim)` deja el mundo con `accion` recién empezada. Después se puede seguir con otro `avanzar_hasta()` posterior, con `verificar()`, con `simulacion_texto()` o con `simulacion_visual()`. Para volver atrás, hay que llamar a `reiniciar()`.
 
-Las listas que recibe `Mundo` se pueden leer después con propiedades del mismo nombre (`mundo.acciones`, `mundo.drones`, `mundo.objetivos`...), que devuelven una copia de cada lista. Así se puede ver cómo ha quedado el problema tras ejecutar el plan, aunque sus objetos se crearan dentro de la llamada a `Mundo`.
-
 El informe indica el veredicto en `informe.veredicto`:
 
 | Veredicto | Significado |
@@ -290,7 +290,7 @@ El informe indica el veredicto en `informe.veredicto`:
 | `VÁLIDO` | El plan se ejecuta entero sin errores y cumple todos los objetivos. |
 | `NO RESUELVE` | El plan se ejecuta entero sin errores, pero al terminar no se cumple algún objetivo. |
 | `EJECUTABLE` | El plan se ejecuta entero sin errores, pero no se han definido objetivos. |
-| `INCOMPLETO` | La simulación se detuvo antes de terminar el plan (por ejemplo, al cerrar la ventana). |
+| `INCOMPLETO` | La simulación se detuvo antes de terminar el plan (por ejemplo, al cerrar la ventana o con `avanzar_hasta()`). |
 | `NO EJECUTABLE` | Una acción no se pudo aplicar: el plan no es ejecutable. |
 
 Además, el informe ofrece:
@@ -306,7 +306,7 @@ Además, el informe ofrece:
 
 ### Varios planes para el mismo problema
 
-`Mundo` ejecuta el plan sobre los objetos que recibe, no sobre copias: al terminar, los objetos quedan como los ha dejado el plan (la caja entregada, el dron en su destino), y se pueden consultar. Por eso un `Mundo` parte del estado en que estén sus objetos al construirlo, y un segundo `Mundo` con los mismos objetos partiría del estado final del primero.
+`Mundo` ejecuta el plan sobre los objetos que recibe, no sobre copias: al terminar, los objetos quedan como los ha dejado el plan (la caja entregada, el dron en su destino), y se pueden consultar, también a través del mundo: cada lista que recibe se lee con una propiedad del mismo nombre (`mundo.drones`, `mundo.cajas`...), que devuelve una copia de la lista, aunque los objetos se crearan dentro de la llamada a `Mundo`. Por eso un `Mundo` parte del estado en que estén sus objetos al construirlo, y un segundo `Mundo` con los mismos objetos partiría del estado final del primero.
 
 Lo mismo vale para las acciones: guardan si han empezado y terminado, y `Mundo` rechaza una acción que ya empezó en otro mundo, así que el plan también se crea de nuevo para cada `Mundo`.
 
@@ -364,7 +364,7 @@ python -m unittest discover -s tests/regression -p "test_*.py"
 ## Tecnologías utilizadas
 
 - Python 3.12.10
-- Pygame 2.6.1
+- pygame 2.6.1
 - Hypothesis 6.170.17
 - PDDL (Planning Domain Definition Language)
 - Git
@@ -381,7 +381,7 @@ tfg-pddl-verificacion-visualizacion/
 │       ├── objetivos/        Objetivos del problema
 │       ├── objetos/          Objetos del dominio (Localizacion, Dron, Caja, ...)
 │       ├── simulacion/       Motor de simulación y veredicto
-│       ├── visualizacion/    Ventana de Pygame: dibujo de la simulación, panel de control y panel lateral
+│       ├── visualizacion/    Ventana de pygame: dibujo de la simulación, panel de control y panel lateral
 │       ├── __init__.py
 │       └── tipos_basicos.py  Comprobaciones de los tipos básicos (int, float, str), comunes a todo el paquete
 ├── tests/
