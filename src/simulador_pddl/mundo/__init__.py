@@ -10,7 +10,9 @@ en la terminal (``simulacion_texto()``) o en una ventana de pygame
 lanza ninguna excepción, sino que queda en el informe. ``avanzar_hasta()``
 ejecuta el plan solo hasta un instante dado y devuelve el informe de ese punto,
 y ``reiniciar()`` vuelve al instante 0, con los objetos como estaban al
-construir el mundo. Solo se importa pygame cuando se pide una simulación visual.
+construir el mundo. Las listas que recibe se pueden leer después con propiedades
+del mismo nombre (p. ej. ``mundo.drones``), que devuelven una copia de cada lista.
+Solo se importa pygame cuando se pide una simulación visual.
 """
 
 from simulador_pddl.mundo.mundo import Mundo
