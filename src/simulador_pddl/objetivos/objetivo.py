@@ -17,18 +17,19 @@ type ObjetoReferenciado = Contenido | Dron | Localizacion | Persona | Transporta
 
 
 class Objetivo(ABC):
-    """Un objetivo de un problema del dominio de logística con drones.
+    """Clase base abstracta de los objetivos de un problema.
 
     Un objetivo es un predicado de la sección ``:goal`` de un problema PDDL. Se
-    evalúa sobre el estado actual de los objetos, no sobre una copia. Un plan
-    resuelve el problema si todos los objetivos se cumplen en el estado final.
-    Mientras se ejecuta, también se anota cuándo empieza y deja de cumplirse cada
-    uno (ver ``EstadoObjetivo``).
+    evalúa sobre el estado actual de los objetos, no sobre una copia.
 
     Solo la biblioteca define subclases, así que sus métodos son privados. Una
-    subclase tiene que implementar ``objetos``, ``_se_cumple()``, ``_describir()``
-    y ``_explicar_fallo()``, y puede sobrescribir ``_validar_alcanzable()`` si hay
-    estados iniciales en los que no se puede lograr.
+    subclase debe implementar ``objetos``, ``_se_cumple()``, ``_describir()`` y
+    ``_explicar_fallo()``. Además, puede sobrescribir ``_validar_alcanzable()``
+    si hay estados iniciales en los que no se puede lograr el objetivo.
+
+    Los objetos de cada subclase son propiedades de solo lectura: ``Mundo``
+    comprueba los objetivos una sola vez, al construirse, y cambiarlos después
+    dejaría sin efecto esas comprobaciones.
     """
 
     def __str__(self) -> str:
@@ -39,9 +40,11 @@ class Objetivo(ABC):
     def _se_cumple(self) -> bool:
         """Devuelve si el objetivo se cumple en este momento.
 
-        ``Simulacion`` lo llama al construirse, al reiniciarse y después de cada
-        suceso, no solo al final del plan. Así el informe puede decir cuándo se
-        logró el objetivo y cuándo dejó de cumplirse (``logrado_en`` y
+        ``Simulacion._evaluar_objetivos()`` lo llama al construir y al reiniciar la
+        simulación y después de cada suceso (inicio o final de una acción) que se
+        aplica sin errores. Cuando el plan termina, la última llamada da el estado
+        final, que decide el veredicto. Las anteriores permiten que el informe diga
+        cuándo se logró el objetivo y cuándo dejó de cumplirse (``logrado_en`` y
         ``roto_en`` de ``EstadoObjetivo``).
         """
 
@@ -74,7 +77,6 @@ class Objetivo(ABC):
         que no se puede lograr, para rechazar el problema en lugar de dar el plan
         por no válido.
         """
-        # No es abstracto a propósito: la mayoría de los objetivos no lo necesitan.
         return
 
     @property
@@ -82,6 +84,7 @@ class Objetivo(ABC):
     def objetos(self) -> dict[str, ObjetoReferenciado]:
         """Los objetos del dominio que menciona el objetivo, indexados por su rol.
 
+        Cada rol se llama como el parámetro del constructor que recibe el objeto.
         ``Simulacion`` comprueba con ellos que el objetivo solo menciona objetos
         declarados. Es de solo lectura: se construye a partir de los atributos de
         la subclase en cada llamada, así que cambiar el diccionario devuelto no

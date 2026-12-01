@@ -2,10 +2,11 @@
 
 Cada clase es un tipo de predicado de la sección ``:goal`` de un problema PDDL.
 Los objetivos se reúnen en una lista y se pasan a ``Mundo`` junto con las
-acciones y los objetos. Un plan resuelve el problema solo si todos los
-objetivos se cumplen cuando el plan termina. Mientras el plan se ejecuta, la
-simulación también anota cuándo se logró cada objetivo y cuándo dejó de
-cumplirse.
+acciones y los objetos. Si el plan se ejecuta entero, su veredicto es ``"VÁLIDO"``
+si todos los objetivos se cumplen al terminar, ``"NO RESUELVE"`` si alguno no se
+cumple y ``"EJECUTABLE"`` si el problema no tiene objetivos. Durante la ejecución,
+la simulación también anota cuándo se logró cada objetivo y cuándo dejó de
+cumplirse (``logrado_en`` y ``roto_en`` de cada ``EstadoObjetivo`` del informe).
 
 Objetivos disponibles:
     PersonaTieneContenido, DronEnLocalizacion, TransportadorEnLocalizacion.
@@ -46,8 +47,8 @@ Ejemplo:
         contenidos=[comida],
         objetivos=objetivos,
     )
-    informe = mundo.simulacion_texto()
-    print(informe.es_valido)
+    informe = mundo.verificar()
+    print(informe.veredicto)
 """
 
 from simulador_pddl.objetivos.localizacion import (

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, override
 
 from simulador_pddl.objetivos.objetivo import Objetivo
 from simulador_pddl.objetos.utilidades_objetos import (
+    con_articulo,
     describir_necesidades,
     validar_objeto_contenido,
     validar_objeto_persona,
@@ -20,9 +21,9 @@ class PersonaTieneContenido(Objetivo):
     Se cumple cuando la persona posee al menos una caja con ``contenido``. Una
     persona empieza sin cajas y solo posee las que se le entregan, así que el
     objetivo se logra cuando termina un ``EntregarCaja`` (``at end``) con una caja
-    de ese contenido. ``EntregarCaja`` solo entrega cajas con algo que la persona
-    necesita. Por eso ``Mundo`` rechaza el objetivo si ``contenido`` no es una de
-    las necesidades de la persona: ningún plan podría lograrlo.
+    de ese contenido. Como ``EntregarCaja`` solo entrega cajas con algo que la
+    persona necesita, ``Mundo`` rechaza el objetivo si ``contenido`` no es una de
+    sus necesidades: ningún plan podría lograrlo.
 
     Args:
         persona: La persona que tiene que poseer la caja.
@@ -49,7 +50,7 @@ class PersonaTieneContenido(Objetivo):
     @override
     def _describir(self) -> str:
         return (
-            f"la persona {self._persona.nombre} posee una caja con el contenido "
+            f"{con_articulo(self._persona)} posee una caja con el contenido "
             f"'{self._contenido}'"
         )
 
@@ -58,7 +59,7 @@ class PersonaTieneContenido(Objetivo):
         cajas_poseidas = self._persona.cajas_poseidas
 
         if not cajas_poseidas:
-            return f"la persona {self._persona.nombre} no posee ninguna caja"
+            return f"{con_articulo(self._persona)} no posee ninguna caja"
 
         # Se muestra el contenido de cada caja porque la persona puede necesitar
         # varios contenidos: puede haber recibido cajas con uno de ellos y no con
@@ -70,11 +71,11 @@ class PersonaTieneContenido(Objetivo):
 
         if len(cajas_poseidas) == 1:
             return (
-                f"la persona {self._persona.nombre} posee la caja {texto_cajas}, "
+                f"{con_articulo(self._persona)} posee la caja {texto_cajas}, "
                 f"que no tiene el contenido '{self._contenido}'"
             )
         return (
-            f"la persona {self._persona.nombre} posee las cajas {texto_cajas}, "
+            f"{con_articulo(self._persona)} posee las cajas {texto_cajas}, "
             f"pero ninguna tiene el contenido '{self._contenido}'"
         )
 
@@ -85,17 +86,16 @@ class PersonaTieneContenido(Objetivo):
         Una persona solo recibe cajas con algo que necesita, y sus necesidades
         nunca aumentan, así que sin esa necesidad el objetivo solo se puede
         cumplir si ya se cumple (la persona posee ya una caja con ``contenido``).
-        En un problema recién creado eso no ocurre, porque una persona empieza sin
-        cajas. Solo ocurre si el mundo se construye sobre objetos que otro mundo ya
-        usó. En ese caso el objetivo está logrado, así que no se rechaza como
-        inalcanzable.
+        Como una persona empieza sin cajas, eso solo ocurre si el mundo se
+        construye sobre objetos que otro mundo ya usó. En ese caso el objetivo está
+        logrado, así que no se rechaza como inalcanzable.
         """
         if self._se_cumple() or self._contenido in self._persona.necesidades:
             return
 
         msg_objetivo_inalcanzable = (
-            f"el objetivo {self._describir()!r} no se puede lograr: la persona "
-            f"{self._persona.nombre} "
+            f"el objetivo {self._describir()!r} no se puede lograr: "
+            f"{con_articulo(self._persona)} "
             f"{describir_necesidades(self._persona.necesidades)}, y solo se le "
             "pueden entregar cajas con algo que necesita"
         )

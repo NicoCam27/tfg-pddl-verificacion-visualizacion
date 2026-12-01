@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, override
 from simulador_pddl.objetivos.objetivo import Objetivo
 from simulador_pddl.objetos import Dron, Transportador
 from simulador_pddl.objetos.utilidades_objetos import (
+    con_articulo,
     validar_objeto_dron,
     validar_objeto_localizacion,
     validar_objeto_transportador,
@@ -16,23 +17,18 @@ if TYPE_CHECKING:
 
 
 class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
-    """Un objetivo que se cumple cuando un objeto está en una localización.
+    """Clase base de los objetivos sobre la localización de un objeto.
 
-    Una subclase tiene que definir ``_ETIQUETA``, el tipo de su objeto con el
-    artículo, que encabeza la descripción del objetivo y la explicación de su
-    fallo (p. ej. ``"el dron dron1 está en la localización deposito"``), e
-    implementar ``objetos``, con el rol de su objeto como clave. También tiene que
+    Se cumple cuando el objeto está en ``localizacion``. Una subclase debe
     validar su objeto antes de llamar a ``_EnLocalizacion.__init__()``, que solo
-    valida la localización: solo la subclase sabe qué tipo de objeto acepta.
+    valida la localización, porque solo la subclase sabe qué tipo de objeto
+    acepta. Además, debe implementar ``objetos``.
 
     Args:
         objeto_dominio: El dron o el transportador cuya localización se comprueba.
         localizacion: La localización donde tiene que estar el objeto al final
             del plan.
     """
-
-    # Etiqueta genérica del tipo de objeto, que usan _describir() y _explicar_fallo().
-    _ETIQUETA = "el objeto"
 
     def __init__(self, objeto_dominio: T, localizacion: Localizacion) -> None:
         validar_objeto_localizacion(localizacion)
@@ -52,16 +48,16 @@ class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
     @override
     def _describir(self) -> str:
         return (
-            f"{self._ETIQUETA} {self._objeto_dominio.nombre} está en la localización "
-            f"{self._localizacion.nombre}"
+            f"{con_articulo(self._objeto_dominio)} está en "
+            f"{con_articulo(self._localizacion)}"
         )
 
     @override
     def _explicar_fallo(self) -> str:
         return (
-            f"{self._ETIQUETA} {self._objeto_dominio.nombre} está en la localización "
-            f"{self._objeto_dominio.localizacion.nombre}, no en la localización "
-            f"{self._localizacion.nombre}"
+            f"{con_articulo(self._objeto_dominio)} está en "
+            f"{con_articulo(self._objeto_dominio.localizacion)}, no en "
+            f"{con_articulo(self._localizacion)}"
         )
 
     @property
@@ -82,9 +78,6 @@ class DronEnLocalizacion(_EnLocalizacion[Dron]):
         localizacion: La localización donde tiene que estar el dron al final del
             plan.
     """
-
-    # Etiqueta del tipo dron, que usan _describir() y _explicar_fallo().
-    _ETIQUETA = "el dron"
 
     def __init__(self, dron: Dron, localizacion: Localizacion) -> None:
         validar_objeto_dron(dron)
@@ -114,9 +107,6 @@ class TransportadorEnLocalizacion(_EnLocalizacion[Transportador]):
         localizacion: La localización donde tiene que estar el transportador al
             final del plan.
     """
-
-    # Etiqueta del tipo transportador, que usan _describir() y _explicar_fallo().
-    _ETIQUETA = "el transportador"
 
     def __init__(
         self, transportador: Transportador, localizacion: Localizacion
