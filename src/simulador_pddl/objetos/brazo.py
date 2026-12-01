@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from simulador_pddl.objetos.utilidades_objetos import con_articulo
 from simulador_pddl.tipos_basicos import validar_cadena
 
 if TYPE_CHECKING:
@@ -14,11 +15,11 @@ class Brazo:
     """Brazo representa un brazo en el dominio de logística con drones.
 
     Un brazo se crea con su nombre y se le da a un ``Dron`` al construir el dron.
-    Puede estar libre, sujetar una caja (``caja``) o estar reservado por un
-    transportador que lleva (``transportador``), pero solo una de estas cosas a la
-    vez. Cada brazo tiene que pertenecer a un solo dron. Se compara por
-    identidad, así que las acciones tienen que usar este mismo objeto, no otro
-    creado con el mismo nombre.
+    Puede estar libre, sujetar una caja (``caja``) o estar reservado para llevar
+    un transportador (``transportador``), pero solo una de estas cosas a la vez.
+    Cada brazo pertenece a un solo dron: ``Mundo`` rechaza un brazo que esté en
+    dos drones. Se compara por identidad, así que las acciones tienen que usar
+    este mismo objeto, no otro creado con el mismo nombre.
 
     Args:
         nombre: El nombre del brazo en el dominio.
@@ -59,7 +60,7 @@ class Brazo:
         """Lanza ``ValueError`` si el brazo sujeta una caja."""
         if self._caja is not None:
             msg_brazo_con_caja = (
-                f"el brazo {self._nombre} ya sujeta la caja {self._caja.nombre}"
+                f"{con_articulo(self)} ya sujeta {con_articulo(self._caja)}"
             )
             raise ValueError(msg_brazo_con_caja)
 
@@ -67,8 +68,8 @@ class Brazo:
         """Lanza ``ValueError`` si el brazo está reservado para un transportador."""
         if self._transportador is not None:
             msg_brazo_reservado = (
-                f"el brazo {self._nombre} ya está reservado para llevar "
-                f"el transportador {self._transportador.nombre}"
+                f"{con_articulo(self)} ya está reservado para llevar "
+                f"{con_articulo(self._transportador)}"
             )
             raise ValueError(msg_brazo_reservado)
 
@@ -84,15 +85,14 @@ class Brazo:
 
         if self._transportador is not None:
             estado_brazo = (
-                "está reservado para llevar el transportador "
-                f"{self._transportador.nombre}"
+                f"está reservado para llevar {con_articulo(self._transportador)}"
             )
         elif self._caja is not None:
-            estado_brazo = f"sujeta la caja {self._caja.nombre}"
+            estado_brazo = f"sujeta {con_articulo(self._caja)}"
         else:
             estado_brazo = "está vacío"
         msg_caja_brazo = (
-            f"el brazo {self._nombre} no sujeta la caja {caja.nombre}, {estado_brazo}"
+            f"{con_articulo(self)} no sujeta {con_articulo(caja)}, {estado_brazo}"
         )
         raise ValueError(msg_caja_brazo)
 

@@ -4,8 +4,9 @@ from simulador_pddl.tipos_basicos import validar_cadena
 class Localizacion:
     """Localizacion representa una localización en el dominio de logística con drones.
 
-    Una localización solo tiene un nombre, y dos localizaciones con el mismo
-    nombre son la misma localización.
+    Una localización es un lugar donde pueden estar drones, cajas, personas y
+    transportadores, p. ej. un depósito. Solo tiene un nombre, y dos
+    localizaciones con el mismo nombre son la misma localización.
 
     Args:
         nombre: El nombre de la localización en el dominio.

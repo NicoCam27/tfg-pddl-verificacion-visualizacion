@@ -7,6 +7,7 @@ from simulador_pddl.objetos.caja import Caja
 from simulador_pddl.objetos.transportador import Transportador
 from simulador_pddl.objetos.utilidades_objetos import (
     con_articulo,
+    con_preposicion_de,
     describir_cantidad,
     describir_necesidades,
     validar_lista_brazos,
@@ -35,33 +36,33 @@ class Dron:
 
     Los métodos privados del dron aplican los efectos de las acciones, y solo
     los llaman las acciones durante la simulación. Siguiendo el modelo de las
-    acciones durativas de PDDL, cada acción que usa un brazo tiene dos:
-    ``_iniciar_*``, que aplica los efectos ``at start``, y ``_terminar_*``, que
-    aplica los efectos ``at end``.
+    acciones durativas de PDDL, cada acción que ocupa solo un brazo tiene dos,
+    ``_iniciar_*`` (efectos ``at start``) y ``_terminar_*`` (efectos ``at end``),
+    y ``MoverTransportador`` reutiliza los de coger y soltar un transportador.
 
-    Al empezar, se comprueban las condiciones de la acción, p. ej., que el dron
+    Al empezar, se comprueban las condiciones de la acción, p. ej. que el dron
     esté en la misma localización que la caja y que el brazo esté libre. Si la
-    acción coge una caja o un transportador, o mete o saca una caja de un
-    transportador, además se reserva lo que usa, para que ninguna otra acción que
-    se solape en el tiempo pueda usarlo. Al terminar, se aplica el resultado, y la
+    acción coge una caja o un transportador, o mete una caja en un transportador
+    o la saca, además se reserva lo que usa, para que ninguna otra acción que se
+    solape en el tiempo pueda usarlo. Al terminar, se aplica el resultado, y la
     caja o el transportador queda donde lo deja la acción: en el brazo, dentro de
     un transportador, con una persona o en la localización. Entregar y soltar solo
     comprueban al empezar, porque la caja o el transportador no sale del brazo
     hasta el final.
 
-    Moverse no se divide en dos métodos: ``_mover()`` cambia la localización del
-    dron, con todo lo que lleva. Las acciones ``Mover`` y ``MoverTransportador``
-    lo llaman al terminar, después de haber comprobado al empezar que el dron
-    está en el origen. Hasta entonces, el dron sigue figurando en el origen, y eso
-    no da lugar a errores: mientras se mueve no puede hacer ninguna otra acción, y
-    lo que lleva en sus brazos ya es suyo, así que ningún otro dron puede cogerlo.
+    Moverse no se divide en dos métodos: ``_mover()`` aplica todo el movimiento
+    al final (``at end``). Mientras dura el movimiento, el dron y lo que lleva
+    siguen figurando en el origen, pero ninguna acción puede tratarlos como si
+    estuvieran allí: el dron no puede empezar otra acción hasta que llegue, y
+    ningún otro dron puede coger lo que lleva en sus brazos, porque ya es suyo.
 
     Args:
         nombre: El nombre del dron en el dominio.
         localizacion: La localización donde empieza el dron.
-        brazos: Los brazos del dron, como una lista o una tupla, sin repetir
-            ninguno. Cada brazo tiene que pertenecer solo a este dron. Puede estar
-            vacía: un dron sin brazos solo puede moverse.
+        brazos: Los brazos del dron, como una lista o una tupla sin repeticiones.
+            Cada brazo pertenece a un solo dron: ``Mundo`` rechaza un brazo que
+            esté en dos drones. La lista puede estar vacía: un dron sin brazos
+            solo puede moverse.
     """
 
     def __init__(
@@ -96,17 +97,16 @@ class Dron:
     def _mover(self, destino: Localizacion) -> None:
         """Cambia la localización del dron y de todo lo que lleva.
 
-        Las cajas que sujetan sus brazos y los transportadores que lleva se
-        mueven con él. Lo llama el ``_terminar_ejecucion()`` de ``Mover`` y de
-        ``MoverTransportador``, porque el movimiento es un efecto ``at end``.
+        Mueve con él las cajas que sujetan sus brazos y los transportadores que
+        llevan, y cada transportador mueve las cajas que tiene dentro. Lo llama el
+        ``_terminar_ejecucion()`` de ``Mover`` y de ``MoverTransportador``, porque
+        el movimiento es un efecto ``at end``.
 
         No comprueba nada, porque el movimiento ya es válido cuando se llama:
         ``Mover`` y ``MoverTransportador`` rechazan un origen igual al destino al
         construirse y comprueban que el dron está en el origen cuando empiezan
         (``_exigir_en()``), y ``Simulacion`` no deja empezar ninguna otra acción
-        del dron mientras dura el movimiento. Así, todo lo que se comprobó al
-        construir y en ``_iniciar_ejecucion()`` sigue siendo cierto cuando
-        ``_terminar_ejecucion()`` llama a este método.
+        del dron mientras dura el movimiento.
         """
         origen = self._localizacion
 
@@ -121,8 +121,8 @@ class Dron:
                 numero_de_cajas_sujetas += 1
 
             if brazo.transportador is not None:
-                # El transportador mueve las cajas que lleva dentro. El mensaje
-                # solo cuenta lo que llevan los brazos.
+                # El mensaje solo cuenta lo que llevan los brazos, no las cajas que
+                # hay dentro del transportador.
                 brazo.transportador._mover(destino)
                 numero_de_transportadores_sujetos += 1
 
@@ -143,9 +143,9 @@ class Dron:
         """Devuelve el final del mensaje de movimiento que dice qué lleva el dron.
 
         Args:
-            numero_de_cajas_sujetas: Número de cajas que sujetan los brazos del dron.
-            numero_de_transportadores_sujetos: Número de transportadores que lleva
-                el dron.
+            numero_de_cajas_sujetas: El número de cajas que sujetan los brazos del dron.
+            numero_de_transportadores_sujetos: El número de transportadores que
+                lleva el dron.
 
         Returns:
             Un texto como ``" con 2 cajas y 1 transportador"``, que empieza por un
@@ -167,26 +167,30 @@ class Dron:
         """Lanza ``ValueError`` si el dron no está en ``localizacion``.
 
         Lo llama el ``_iniciar_ejecucion()`` de ``Mover`` y de
-        ``MoverTransportador``, porque el origen es una condición ``at start``.
+        ``MoverTransportador``, porque estar en el origen es una condición
+        ``at start``.
         """
         if self._localizacion != localizacion:
             msg_localizacion_dron = (
-                f"el dron {self._nombre} no está en la localización {localizacion}, "
-                f"está en la localización {self._localizacion}"
+                f"{con_articulo(self)} no está en {con_articulo(localizacion)}, "
+                f"está en {con_articulo(self._localizacion)}"
             )
             raise ValueError(msg_localizacion_dron)
 
     def _exigir_junto_a(self, objeto: Caja | Transportador | Persona) -> None:
         """Lanza ``ValueError`` si el dron no está donde está ``objeto``.
 
-        Lo llaman los ``_iniciar_*`` de las acciones de un brazo, porque el dron
-        tiene que estar donde está la caja, el transportador o la persona.
+        Lo llaman los ``_iniciar_*`` de coger una caja o un transportador, de
+        entregar una caja y de meter una caja en un transportador o sacarla,
+        porque el dron tiene que estar donde está la caja, el transportador o la
+        persona. Soltar no lo necesita: lo que se suelta va en un brazo del dron,
+        así que está donde está él.
         """
         if self._localizacion != objeto.localizacion:
             msg_localizacion = (
-                f"el dron {self._nombre} está en la localización {self._localizacion}, "
-                f"pero {con_articulo(objeto)} está en la localización "
-                f"{objeto.localizacion}"
+                f"{con_articulo(self)} está en {con_articulo(self._localizacion)}, "
+                f"pero {con_articulo(objeto)} está en "
+                f"{con_articulo(objeto.localizacion)}"
             )
             raise ValueError(msg_localizacion)
 
@@ -199,37 +203,44 @@ class Dron:
     ) -> None:
         """Lanza ``ValueError`` si este dron no es el que sujeta el transportador.
 
+        Lo llama ``_iniciar_soltar_transportador()``: solo el dron que sujeta un
+        transportador puede soltarlo.
+
         Args:
             transportador: El transportador que tiene que sujetar el dron.
-            intento: Lo que el dron no puede hacer con un transportador que no
-                sujeta, para el mensaje de error, p. ej. ``"soltar"``.
+            intento: El verbo, en infinitivo, de lo que el dron no puede hacer con
+                un transportador que no sujeta, p. ej. ``"soltar"``. El mensaje
+                dice «el dron dron1 no puede soltar el transportador
+                transportador1, …».
         """
         propietario = transportador.propietario_actual
         if propietario is not self:
             quien_lo_sujeta = (
                 "ningún dron lo sujeta"
                 if propietario is None
-                else f"lo sujeta el dron {propietario.nombre}"
+                else f"lo sujeta {con_articulo(propietario)}"
             )
             msg_propietario_transportador = (
-                f"el dron {self._nombre} no puede {intento} el transportador "
-                f"{transportador.nombre}, {quien_lo_sujeta}"
+                f"{con_articulo(self)} no puede {intento} "
+                f"{con_articulo(transportador)}, {quien_lo_sujeta}"
             )
             raise ValueError(msg_propietario_transportador)
 
     def _iniciar_coger_transportador(
         self, brazo: Brazo, transportador: Transportador
     ) -> None:
-        """Reclama el transportador para este dron: así ningún otro lo puede coger.
+        """Reclama el transportador para este dron, que lo sujeta desde ahora.
 
         El brazo tiene que estar libre, ningún dron puede sujetar ya el
-        transportador, no se puede estar metiendo ni sacando ninguna caja de él,
-        y tiene que estar en la localización del dron. Todavía no reserva el
-        brazo: eso se hace al final, en ``_terminar_coger_transportador()``.
+        transportador, no se puede estar metiendo ninguna caja en él ni sacándola
+        y tiene que estar en la localización del dron. Desde ahora y hasta que se
+        suelte, ninguna otra acción puede cogerlo, meter cajas en él ni sacarlas.
+        Todavía no reserva el brazo: eso se hace al final, en
+        ``_terminar_coger_transportador()``.
         """
         brazo._exigir_libre()
 
-        intento = f"el transportador {transportador.nombre} no se puede coger"
+        intento = f"{con_articulo(transportador)} no se puede coger"
         transportador._exigir_no_sujeto(intento)
         transportador._exigir_sin_carga_ni_descarga_en_curso(intento)
 
@@ -270,16 +281,15 @@ class Dron:
     ) -> None:
         """Comprueba que el dron puede soltar el transportador que sujeta con el brazo.
 
+        El transportador tiene que estar sujeto por este dron y con este brazo.
         Todavía no cambia nada: el dron lo sigue sujetando hasta el final.
         """
-        # Solo el dron que sujeta el transportador puede soltarlo.
         self._exigir_propietario_transportador(transportador, "soltar")
 
-        # Solo el brazo que sujeta el transportador puede soltarlo.
         transportador._exigir_sujeto_con(
             brazo,
-            f"el dron {self._nombre} no puede soltar el transportador "
-            f"{transportador.nombre} con el brazo {brazo.nombre}",
+            f"{con_articulo(self)} no puede soltar "
+            f"{con_articulo(transportador)} con {con_articulo(brazo)}",
         )
 
         registrador.info(
@@ -295,8 +305,8 @@ class Dron:
     ) -> None:
         """Suelta el transportador: ni el dron ni su brazo lo sujetan ya.
 
-        Desde este momento cualquier dron puede cogerlo, y se pueden meter o
-        sacar cajas de él. No comprueba nada, porque lo que comprobó
+        Desde este momento, cualquier dron puede cogerlo, y se pueden meter cajas
+        en él o sacarlas. No comprueba nada, porque lo que comprobó
         ``_iniciar_soltar_transportador()`` sigue siendo cierto: el
         transportador solo se suelta aquí, este dron solo podría soltarlo con
         este mismo brazo, que está ocupado por la acción, y otro dron no puede
@@ -317,11 +327,12 @@ class Dron:
     # ------------------------------------------------------------------
 
     def _iniciar_coger_caja(self, brazo: Brazo, caja: Caja) -> None:
-        """Reclama la caja para este dron: así nadie más la puede coger.
+        """Reclama la caja para este dron, que es su propietario desde ahora.
 
         La caja tiene que estar disponible y en la localización del dron, y el
-        brazo tiene que estar libre. Todavía no pone la caja en el brazo: eso se
-        hace al final, en ``_terminar_coger_caja()``.
+        brazo tiene que estar libre. Desde ahora, ninguna otra acción puede
+        cogerla. Todavía no pone la caja en el brazo: eso se hace al final, en
+        ``_terminar_coger_caja()``.
         """
         self._exigir_junto_a(caja)
 
@@ -334,12 +345,12 @@ class Dron:
                 (otro for otro in self._brazos if otro.caja is caja), None
             )
             que_hace_con_ella = (
-                f"ya la sujeta con el brazo {brazo_que_la_sujeta.nombre}"
+                f"ya la sujeta con {con_articulo(brazo_que_la_sujeta)}"
                 if brazo_que_la_sujeta is not None
                 else "ya la está cogiendo o sacando de un transportador con otro brazo"
             )
             msg_caja_ya_del_dron = (
-                f"el dron {self._nombre} no puede coger la caja {caja.nombre}, "
+                f"{con_articulo(self)} no puede coger {con_articulo(caja)}, "
                 f"{que_hace_con_ella}"
             )
             raise ValueError(msg_caja_ya_del_dron)
@@ -355,14 +366,14 @@ class Dron:
         )
 
     def _terminar_coger_caja(self, brazo: Brazo, caja: Caja) -> None:
-        """Pone la caja en el brazo: ya la ha cogido.
+        """Pone la caja en el brazo: ahora el dron la lleva.
 
         No comprueba que la caja sigue siendo del dron, porque nada puede
         cambiarlo desde ``_iniciar_coger_caja()``: ya no está disponible, así que
-        nadie más puede cogerla, y para soltarla, entregarla o meterla en un
-        transportador un brazo tiene que sujetarla. Tampoco comprueba que el
-        brazo sigue vacío: ``Simulacion`` no deja que otra acción del dron use el
-        mismo brazo mientras tanto.
+        ninguna otra acción puede cogerla, y para soltarla, entregarla o meterla
+        en un transportador, un brazo tiene que sujetarla. Tampoco comprueba que
+        el brazo sigue libre: ``Simulacion`` no deja que otra acción del dron use
+        el mismo brazo mientras tanto.
         """
         brazo._poner_caja(caja)
 
@@ -374,11 +385,16 @@ class Dron:
         )
 
     def _exigir_necesidad_persona(self, persona: Persona, caja: Caja) -> None:
-        """Lanza ``ValueError`` si la persona no necesita el contenido de la caja."""
+        """Lanza ``ValueError`` si la persona no necesita el contenido de la caja.
+
+        Lo llaman ``_iniciar_entregar_caja()`` y ``_terminar_entregar_caja()``:
+        entre el inicio y el final de una entrega, otra entrega del mismo
+        contenido puede cubrir la necesidad.
+        """
         if caja.contenido not in persona.necesidades:
             msg_necesidad_persona = (
-                f"la caja {caja.nombre} no se puede entregar a la persona "
-                f"{persona.nombre}: tiene '{caja.contenido}', y la persona "
+                f"{con_articulo(caja)} no se puede entregar a "
+                f"{con_articulo(persona)}: tiene '{caja.contenido}', y la persona "
                 f"{describir_necesidades(persona.necesidades)}"
             )
             raise ValueError(msg_necesidad_persona)
@@ -389,8 +405,8 @@ class Dron:
         """Comprueba que la caja se puede entregar a la persona.
 
         El dron y la persona tienen que estar en la misma localización, la
-        persona tiene que necesitar el contenido de la caja, y el brazo tiene que
-        sujetar la caja. Todavía no cambia nada: la caja sigue en el brazo, y se
+        persona tiene que necesitar el contenido de la caja y el brazo tiene que
+        sujetar la caja. Todavía no cambia nada: la caja sigue en el brazo y se
         entrega a la persona al final.
         """
         self._exigir_junto_a(persona)
@@ -413,11 +429,11 @@ class Dron:
         """Entrega la caja a la persona y libera el brazo.
 
         Si la persona dejó de necesitar el contenido entre el inicio y el final
-        (terminó antes otra entrega del mismo contenido), se informa como un
-        error, y la caja se queda en el brazo. Lo demás que comprobó
+        (terminó antes otra entrega del mismo contenido), lanza ``ValueError`` y
+        la caja se queda en el brazo. Lo demás que comprobó
         ``_iniciar_entregar_caja()`` sigue siendo cierto: la caja no puede salir
-        del brazo, que está ocupado por la acción, y el dron no se puede mover
-        mientras tanto.
+        del brazo, que está ocupado por la acción, el dron no se puede mover
+        mientras tanto y la persona nunca se mueve.
         """
         # Se comprueba otra vez antes de cambiar nada, para que una entrega que
         # no puede terminar deje la caja en el brazo, no medio entregada.
@@ -439,7 +455,8 @@ class Dron:
     def _iniciar_soltar(self, brazo: Brazo, caja: Caja) -> None:
         """Comprueba que el dron puede soltar la caja que sujeta con el brazo.
 
-        Todavía no cambia nada: la caja sigue en el brazo hasta el final.
+        El brazo tiene que sujetar la caja. Todavía no cambia nada: la caja sigue
+        en el brazo hasta el final.
         """
         brazo._exigir_sujetando(caja)
 
@@ -453,10 +470,10 @@ class Dron:
     def _terminar_soltar(self, brazo: Brazo, caja: Caja) -> None:
         """Suelta la caja, sin entregarla a una persona.
 
-        El brazo queda vacío y la caja se queda en la localización del dron,
-        disponible otra vez para que cualquier dron la coja. No comprueba nada,
-        porque lo que comprobó ``_iniciar_soltar()`` sigue siendo cierto: la caja
-        no puede salir del brazo, que está ocupado por la acción.
+        El brazo queda libre y la caja, disponible otra vez en la localización del
+        dron para que cualquier dron la coja. No comprueba nada, porque lo que
+        comprobó ``_iniciar_soltar()`` sigue siendo cierto: la caja no puede salir
+        del brazo, que está ocupado por la acción.
         """
         caja._liberar()
         brazo._quitar_caja()
@@ -480,22 +497,21 @@ class Dron:
 
         El dron y el transportador tienen que estar en la misma localización,
         ningún dron puede estar sujetando el transportador, el brazo tiene que
-        sujetar la caja, y el transportador tiene que tener un hueco libre. La
-        caja sigue en el brazo hasta el final. Desde este momento el hueco está
-        reservado y el transportador no se puede coger.
+        sujetar la caja y el transportador tiene que tener un hueco libre. La
+        caja sigue en el brazo hasta el final. Desde este momento y hasta
+        entonces, el hueco está reservado y el transportador no se puede coger.
         """
         self._exigir_junto_a(transportador)
 
         transportador._exigir_no_sujeto(
-            f"la caja {caja.nombre} no se puede meter en el transportador "
-            f"{transportador.nombre}"
+            f"{con_articulo(caja)} no se puede meter en {con_articulo(transportador)}"
         )
 
         brazo._exigir_sujetando(caja)
 
         if not transportador._tiene_hueco_libre:
             msg_capacidad_maxima_transportador = (
-                f"el transportador {transportador.nombre} ha llegado a su capacidad "
+                f"{con_articulo(transportador)} ha llegado a su capacidad "
                 f"máxima de {transportador.capacidad}, contando las cajas que se están "
                 "metiendo en él o sacando de él"
             )
@@ -517,12 +533,13 @@ class Dron:
     ) -> None:
         """Pasa la caja del brazo al transportador.
 
-        No comprueba nada, porque lo que comprobó
-        ``_iniciar_poner_caja_en_transportador()`` sigue siendo cierto. El hueco
-        se reservó al inicio, y desde entonces el transportador no se ha podido
-        coger, así que sigue en la localización del dron y tiene sitio para la
-        caja. La caja sigue en el brazo, que está ocupado por la acción, y el dron
-        no se puede mover mientras tanto.
+        Desde ahora, esta carga ya no impide coger el transportador. No comprueba
+        nada, porque lo que comprobó ``_iniciar_poner_caja_en_transportador()``
+        sigue siendo cierto. El hueco está reservado desde el inicio, así que hay
+        sitio para la caja. El transportador no se ha podido coger desde entonces,
+        así que nadie lo sujeta y sigue en la localización del dron. La caja sigue
+        en el brazo, que está ocupado por la acción, y el dron no se puede mover
+        mientras tanto.
         """
         transportador._anadir_caja(caja)
         # _asignar_a() solo acepta una caja disponible, así que primero se libera
@@ -561,30 +578,29 @@ class Dron:
         # puede nombrarlo.
         if caja in transportador._cajas_entrantes:
             msg_caja_entrando_transportador = (
-                f"la caja {caja.nombre} no se puede sacar del transportador "
-                f"{transportador.nombre}, {caja._describir_propietario()} todavía "
-                "la está metiendo"
+                f"{con_articulo(caja)} no se puede sacar "
+                f"{con_preposicion_de(con_articulo(transportador))}, "
+                f"{caja._describir_propietario()} todavía la está metiendo"
             )
             raise ValueError(msg_caja_entrando_transportador)
 
         if caja in transportador._cajas_salientes:
             msg_caja_ya_saliendo_transportador = (
-                f"la caja {caja.nombre} no se puede sacar del transportador "
-                f"{transportador.nombre}, {caja._describir_propietario()} ya la está "
-                "sacando"
+                f"{con_articulo(caja)} no se puede sacar "
+                f"{con_preposicion_de(con_articulo(transportador))}, "
+                f"{caja._describir_propietario()} ya la está sacando"
             )
             raise ValueError(msg_caja_ya_saliendo_transportador)
 
         if caja not in transportador.cajas_dentro:
             msg_caja_no_en_transportador = (
-                f"la caja {caja.nombre} no está en el transportador "
-                f"{transportador.nombre}"
+                f"{con_articulo(caja)} no está en {con_articulo(transportador)}"
             )
             raise ValueError(msg_caja_no_en_transportador)
 
         transportador._exigir_no_sujeto(
-            f"la caja {caja.nombre} no se puede sacar del transportador "
-            f"{transportador.nombre}"
+            f"{con_articulo(caja)} no se puede sacar "
+            f"{con_preposicion_de(con_articulo(transportador))}"
         )
 
         brazo._exigir_libre()
@@ -608,14 +624,15 @@ class Dron:
     def _terminar_sacar_caja_de_transportador(
         self, brazo: Brazo, caja: Caja, transportador: Transportador
     ) -> None:
-        """Pone la caja en el brazo: la descarga ha terminado.
+        """Pone la caja en el brazo: ahora el dron la lleva.
 
-        Desde ahora esta descarga ya no impide coger el transportador, y el hueco
-        de la caja queda libre. No comprueba que la caja sigue siendo del dron, por
-        lo mismo que ``_terminar_coger_caja()``: nadie puede cogerla ni sacarla otra
-        vez, y ningún brazo la sujeta. Tampoco comprueba que el brazo sigue libre:
-        ``Simulacion`` no deja que otra acción del dron use el mismo brazo mientras
-        tanto.
+        Desde ahora, esta descarga ya no impide coger el transportador, y el hueco
+        de la caja queda libre. No comprueba que la caja sigue siendo del dron,
+        porque nada puede cambiarlo desde el inicio: ninguna otra acción puede
+        cogerla ni sacarla otra vez, y para soltarla, entregarla o meterla en un
+        transportador, un brazo tiene que sujetarla. Tampoco comprueba que el
+        brazo sigue libre: ``Simulacion`` no deja que otra acción del dron use el
+        mismo brazo mientras tanto.
         """
         brazo._poner_caja(caja)
         transportador._quitar_caja_saliente(caja)

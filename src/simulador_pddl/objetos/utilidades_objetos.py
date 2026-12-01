@@ -4,10 +4,11 @@ Cada función comprueba un argumento al construir: lanza ``TypeError`` o
 ``ValueError`` con un mensaje que nombra el argumento, o devuelve ``None``. El
 tipo de un número o de una cadena lo comprueban los validadores comunes de
 ``simulador_pddl.tipos_basicos``. Al final están las funciones que escriben
-partes de los mensajes: ``con_articulo()`` y ``con_preposicion_a()`` escriben un
-objeto con su artículo, ``tipo_en_plural()``, ``tipo_con_articulo_indefinido()`` y
-``describir_cantidad()``, un tipo en plural, con su artículo indefinido o con una
-cantidad, y ``describir_necesidades()``, lo que necesita una persona.
+partes de los mensajes: ``con_articulo()``, ``con_preposicion_a()`` y
+``con_preposicion_de()`` escriben un objeto con su artículo, ``tipo_en_plural()``,
+``tipo_con_articulo_indefinido()`` y ``describir_cantidad()``, un tipo en plural,
+con su artículo indefinido o con una cantidad, y ``describir_necesidades()``, lo que
+necesita una persona.
 """
 
 from __future__ import annotations
@@ -198,7 +199,8 @@ def validar_brazo_en_dron(dron: Dron, brazo: Brazo) -> None:
     """Lanza ``ValueError`` si ``brazo`` no es uno de los brazos de ``dron``."""
     if brazo not in dron.brazos:
         msg_propietario_brazo = (
-            f"el brazo {brazo.nombre} no forma parte del dron {dron.nombre}"
+            f"{con_articulo(brazo)} no forma parte "
+            f"{con_preposicion_de(con_articulo(dron))}"
         )
         raise ValueError(msg_propietario_brazo)
 
@@ -257,6 +259,19 @@ def con_preposicion_a(texto: str) -> str:
     if texto.startswith("el "):
         return "al " + texto.removeprefix("el ")
     return "a " + texto
+
+
+def con_preposicion_de(texto: str) -> str:
+    """Devuelve ``texto`` precedido de ``"de"``, p. ej. ``"del dron dron1"``.
+
+    ``texto`` empieza por su artículo (lo que devuelve ``con_articulo()``).
+    ``"de"`` y ``"el"`` se contraen en ``"del"``: ``"el transportador
+    transportador1"`` da ``"del transportador transportador1"``, y
+    ``"la caja caja1"``, ``"de la caja caja1"``.
+    """
+    if texto.startswith("el "):
+        return "del " + texto.removeprefix("el ")
+    return "de " + texto
 
 
 # Necesidades de una persona, para los mensajes de error

@@ -18,7 +18,8 @@ class Persona:
     """Persona representa una persona en el dominio de logística con drones.
 
     Una persona no se mueve de su localización y tiene necesidades, que se
-    cubren entregándole cajas. Las cajas que se le entregan quedan en
+    cubren entregándole cajas: solo se le puede entregar una caja con algo que
+    necesita, y entonces ese contenido sale de ``necesidades`` y la caja queda en
     ``cajas_poseidas``. Se compara por identidad, así que las acciones y los
     objetivos tienen que usar este mismo objeto, no otro creado con el mismo
     nombre.
@@ -26,10 +27,9 @@ class Persona:
     Args:
         nombre: El nombre de la persona en el dominio.
         localizacion: La localización donde está la persona.
-        necesidades: El contenido que necesita la persona, o una lista o una tupla
-            de contenidos, sin repetir contenidos. Opcional: por defecto la persona
-            no necesita nada. En todos los casos la persona guarda sus necesidades
-            como una lista.
+        necesidades: Opcional. El contenido que necesita la persona, o una lista o
+            una tupla de contenidos sin repeticiones. Por defecto, la persona no
+            necesita nada. En todos los casos, ``necesidades`` devuelve una lista.
     """
 
     def __init__(

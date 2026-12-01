@@ -51,6 +51,7 @@ from simulador_pddl.objetos import (
 from simulador_pddl.objetos.utilidades_objetos import (
     con_articulo,
     con_preposicion_a,
+    con_preposicion_de,
     tipo_con_articulo_indefinido,
     tipo_en_plural,
 )
@@ -648,7 +649,7 @@ class Simulacion:
                 accion, self._TIPOS_ACCION_DRON_ENTERO
             ):
                 return (
-                    f"el dron {accion.dron.nombre} no puede empezar {accion.desc!r} "
+                    f"{con_articulo(accion.dron)} no puede empezar {accion.desc!r} "
                     f"en t={accion.inicio_sim} antes de terminar {activa.desc!r} "
                     f"en t={activa.tiempo_fin}"
                 )
@@ -657,7 +658,8 @@ class Simulacion:
             brazo = accion.objetos["brazo"]
             if activa.objetos["brazo"] is brazo:
                 return (
-                    f"el brazo {brazo.nombre} del dron {accion.dron.nombre} no "
+                    f"{con_articulo(brazo)} "
+                    f"{con_preposicion_de(con_articulo(accion.dron))} no "
                     f"puede empezar {accion.desc!r} en t={accion.inicio_sim} "
                     f"antes de terminar {activa.desc!r} en t={activa.tiempo_fin}"
                 )

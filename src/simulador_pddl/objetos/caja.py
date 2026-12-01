@@ -22,18 +22,17 @@ class Caja:
     """Caja representa una caja en el dominio de logística con drones.
 
     Una caja puede estar disponible en una localización, sujeta por el brazo de
-    un dron, dentro de un transportador o entregada a una persona. Su ``estado``
-    es ``DISPONIBLE``, ``TRANSPORTADA`` (en un brazo o en un transportador) o
-    ``ENTREGADA``, y ``propietario_actual`` dice quién la tiene. Se mueve con
-    quien la lleva, así que siempre tiene una localización. Se compara por
+    un dron, dentro de un transportador o entregada a una persona: ``estado`` y
+    ``propietario_actual`` dicen en qué situación está y quién la tiene. Se mueve
+    con quien la lleva, así que siempre tiene una localización. Se compara por
     identidad, así que las acciones tienen que usar este mismo objeto, no otro
     creado con el mismo nombre.
 
     Args:
         nombre: El nombre de la caja en el dominio.
         localizacion: La localización donde empieza la caja.
-        contenido: Lo que contiene la caja, p. ej. ``Contenido("comida")``. Solo
-            se puede entregar a una persona que lo necesita.
+        contenido: Lo que contiene la caja, p. ej. ``Contenido("comida")``. La
+            caja solo se puede entregar a una persona que lo necesite.
     """
 
     DISPONIBLE = "disponible"
@@ -76,7 +75,7 @@ class Caja:
         """
         if self._estado != self.DISPONIBLE:
             msg_propietario_caja = (
-                f"la caja {self._nombre} no se puede coger, "
+                f"{con_articulo(self)} no se puede coger, "
                 f"pertenece {con_preposicion_a(self._describir_propietario())}"
             )
             raise ValueError(msg_propietario_caja)
@@ -87,8 +86,9 @@ class Caja:
     def _entregar_a(self, persona: Persona) -> None:
         """Entrega la caja a una persona: desde ahora la persona es su propietaria.
 
-        Aquí no se comprueba nada: quien llama se asegura de que la caja está
-        disponible y en la localización de la persona.
+        Aquí no se comprueba nada: la caja tiene que estar disponible y en la
+        localización de la persona. Lo garantiza ``Dron._terminar_entregar_caja()``,
+        que llega aquí a través de ``Persona._anadir_caja_poseida()``.
         """
         self._estado = self.ENTREGADA
         self._propietario_actual = persona

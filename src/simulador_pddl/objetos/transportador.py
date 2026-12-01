@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from simulador_pddl.objetos.utilidades_objetos import (
+    con_articulo,
     validar_capacidad,
     validar_objeto_localizacion,
 )
@@ -18,16 +19,20 @@ if TYPE_CHECKING:
 class Transportador:
     """Transportador representa un transportador en el dominio de logística con drones.
 
-    Un transportador puede estar suelto en una localización o sujeto por el brazo
-    de un dron (``propietario_actual`` es el dron y ``brazo_actual``, el brazo).
-    Se mueve con el dron que lo lleva, así que siempre tiene una localización.
-    Se compara por identidad, así que las acciones y los objetivos tienen que
-    usar este mismo objeto, no otro creado con el mismo nombre.
+    Un transportador guarda hasta ``capacidad`` cajas (``cajas_dentro``). Puede
+    estar suelto en una localización o sujeto por el brazo de un dron
+    (``propietario_actual`` es el dron y ``brazo_actual``, el brazo). Mientras un
+    brazo lo sujeta, no se pueden meter cajas en él ni sacarlas. Mientras se mete
+    o se saca una caja, no se puede coger. Se mueve con el dron que lo lleva, así
+    que siempre tiene una localización. Se compara por identidad, así que las
+    acciones y los objetivos tienen que usar este mismo objeto, no otro creado
+    con el mismo nombre.
 
     Args:
         nombre: El nombre del transportador en el dominio.
         localizacion: La localización donde empieza el transportador.
-        capacidad: El número de cajas que caben dentro de este transportador.
+        capacidad: El número de cajas que caben dentro del transportador. Tiene
+            que ser un entero mayor que 0.
     """
 
     def __init__(self, nombre: str, localizacion: Localizacion, capacidad: int) -> None:
@@ -40,13 +45,11 @@ class Transportador:
         self._capacidad = capacidad
         self._cajas_dentro: list[Caja] = []
         # Cajas cuyo PonerCajaEnTransportador ha empezado y no ha terminado: cada
-        # una tiene ya un hueco reservado, y el transportador no se puede coger
-        # mientras haya alguna.
+        # una tiene ya un hueco reservado.
         self._cajas_entrantes: list[Caja] = []
         # Cajas cuyo SacarCajaDeTransportador ha empezado y no ha terminado: ya
         # no están dentro del transportador, pero siguen ocupando su hueco hasta
-        # que termina la descarga, y el transportador no se puede coger mientras
-        # haya alguna.
+        # que termina la descarga.
         self._cajas_salientes: list[Caja] = []
         self._propietario_actual: Dron | None = None
         self._brazo_actual: Brazo | None = None
@@ -82,28 +85,33 @@ class Transportador:
     def _anadir_caja(self, caja: Caja) -> None:
         """Mete en el transportador una caja cuyo hueco estaba reservado.
 
-        La caja usa el hueco que obtuvo al empezar su carga (``_reservar_hueco()``),
-        así que siempre hay sitio para ella. El hueco tiene que estar reservado:
-        la simulación solo termina una carga cuyo inicio tuvo éxito.
+        Siempre hay sitio: el hueco se reservó al empezar la carga
+        (``_reservar_hueco()``), y la simulación solo termina una carga cuyo inicio
+        tuvo éxito.
         """
         self._cajas_entrantes.remove(caja)
         self._cajas_dentro.append(caja)
 
     def _quitar_caja(self, caja: Caja) -> None:
-        """Saca una caja del transportador, que no puede estar sujeto por un dron.
+        """Quita la caja de ``cajas_dentro`` al empezar su descarga.
 
-        La caja tiene que estar dentro y ningún dron puede estar sujetando el
-        transportador: ``Dron._iniciar_sacar_caja_de_transportador()``, el único
-        que lo llama, comprueba las dos cosas antes.
+        La caja tiene que estar dentro: ``Dron._iniciar_sacar_caja_de_transportador()``,
+        el único que lo llama, lo comprueba antes. La caja sigue ocupando su hueco
+        hasta el final de la descarga (``_anadir_caja_saliente()``).
         """
         self._cajas_dentro.remove(caja)
 
     def _anadir_caja_saliente(self, caja: Caja) -> None:
-        """Anota que una descarga que ha empezado está sacando una caja."""
+        """Anota que una descarga ha empezado a sacar la caja.
+
+        La caja ya no está en ``cajas_dentro``, pero sigue ocupando su hueco hasta
+        que termina la descarga (``_quitar_caja_saliente()``), y mientras tanto el
+        transportador no se puede coger.
+        """
         self._cajas_salientes.append(caja)
 
     def _quitar_caja_saliente(self, caja: Caja) -> None:
-        """Anota que la descarga de una caja ha terminado.
+        """Anota que la descarga de la caja ha terminado: su hueco queda libre.
 
         La descarga tiene que estar anotada (``_anadir_caja_saliente()``): la
         simulación solo termina una descarga cuyo inicio tuvo éxito.
@@ -131,8 +139,8 @@ class Transportador:
             return
 
         msg_transportador_sujeto = (
-            f"{intento}, lo sujeta el dron {propietario.nombre} "
-            f"con el brazo {brazo.nombre}"
+            f"{intento}, lo sujeta {con_articulo(propietario)} "
+            f"con {con_articulo(brazo)}"
         )
         raise ValueError(msg_transportador_sujeto)
 
@@ -151,7 +159,7 @@ class Transportador:
         if self._brazo_actual is None:
             quien_lo_sujeta = "ningún brazo lo sujeta"
         else:
-            quien_lo_sujeta = f"está sujeto con el brazo {self._brazo_actual.nombre}"
+            quien_lo_sujeta = f"está sujeto con {con_articulo(self._brazo_actual)}"
         msg_brazo_transportador = f"{intento}, {quien_lo_sujeta}"
         raise ValueError(msg_brazo_transportador)
 
@@ -163,28 +171,30 @@ class Transportador:
                 mensaje de error, p. ej.
                 ``"el transportador transportador1 no se puede coger"``.
         """
-        # Un transportador no se puede coger mientras se mete una caja en él: la
-        # carga terminaría con el transportador en otro sitio.
+        # Durante una carga o una descarga, el transportador tiene que quedarse junto
+        # al dron que mete o saca la caja: si se cogiera, podría acabar en otra
+        # localización antes de que la caja entrara o saliera.
         if self._cajas_entrantes:
             msg_transportador_cargando = (
-                f"{intento}, se está metiendo en él la caja "
-                f"{self._cajas_entrantes[0].nombre}"
+                f"{intento}, se está metiendo en él "
+                f"{con_articulo(self._cajas_entrantes[0])}"
             )
             raise ValueError(msg_transportador_cargando)
-        # Lo mismo mientras se saca una caja de él: el transportador tiene que
-        # quedarse en la localización durante toda la descarga.
         if self._cajas_salientes:
             msg_transportador_descargando = (
-                f"{intento}, se está sacando de él la caja "
-                f"{self._cajas_salientes[0].nombre}"
+                f"{intento}, se está sacando de él "
+                f"{con_articulo(self._cajas_salientes[0])}"
             )
             raise ValueError(msg_transportador_descargando)
 
     def _coger(self, dron: Dron, brazo: Brazo) -> None:
         """Reclama el transportador para un dron que lo sujeta con ``brazo``.
 
-        Aquí no se comprueba nada: quien llama comprueba que ningún dron sujeta
-        el transportador y que no se está metiendo ni sacando ninguna caja de él.
+        Aquí no se comprueba nada: ``Dron._iniciar_coger_transportador()``, el
+        único que lo llama, comprueba antes que ningún dron sujeta el transportador
+        y que no se está metiendo ni sacando ninguna caja de él. El brazo no queda
+        reservado hasta el final de la acción
+        (``Dron._terminar_coger_transportador()``).
         """
         self._propietario_actual = dron
         self._brazo_actual = brazo
@@ -192,8 +202,9 @@ class Transportador:
     def _soltar(self) -> None:
         """Libera el transportador: ya no lo sujeta ningún dron ni ningún brazo.
 
-        Aquí no se comprueba nada: solo puede llamarlo el dron que sujeta el
-        transportador.
+        Aquí no se comprueba nada: ``Dron._terminar_soltar_transportador()``, el
+        único que lo llama, solo suelta un transportador que sujeta, como comprobó
+        ``Dron._iniciar_soltar_transportador()``.
         """
         self._propietario_actual = None
         self._brazo_actual = None
@@ -215,6 +226,8 @@ class Transportador:
 
         Aquí no se comprueba nada. El transportador solo se mueve con el dron
         que lo sujeta, y el dron se mueve antes, así que ya está en ``destino``.
+        Solo mueve ``cajas_dentro``: un transportador con una carga o una descarga
+        en curso no se puede coger, así que nunca se mueve en ese estado.
         """
         self._localizacion = destino
         for caja in self._cajas_dentro:
