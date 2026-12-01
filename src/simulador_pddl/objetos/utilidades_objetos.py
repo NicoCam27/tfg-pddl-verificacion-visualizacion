@@ -221,9 +221,14 @@ _GRAMATICA_TIPOS = {
 
 
 def con_articulo(objeto: ObjetoDominio) -> str:
-    """Devuelve el objeto con su artículo y su tipo, p. ej. ``"la caja caja1"``."""
+    """Devuelve el objeto con su artículo y su tipo, p. ej. ``"la caja caja1"``.
+
+    El nombre de un contenido va entre comillas simples, como en el resto de los
+    mensajes: ``"el contenido 'comida'"``.
+    """
     articulo, tipo, _ = _GRAMATICA_TIPOS[type(objeto).__name__]
-    return f"{articulo} {tipo} {objeto.nombre}"
+    nombre = f"'{objeto.nombre}'" if tipo == "contenido" else objeto.nombre
+    return f"{articulo} {tipo} {nombre}"
 
 
 def tipo_en_plural(objeto: ObjetoDominio) -> str:

@@ -238,7 +238,7 @@ class TestExcepcionesObjetos(unittest.TestCase):
                 self.assertEqual(
                     str(contexto.exception),
                     "'necesidades' no puede repetir contenidos, "
-                    "el contenido comida aparece más de una vez",
+                    "el contenido 'comida' aparece más de una vez",
                 )
 
     def test_persona_incorrecta(self) -> None:
@@ -773,14 +773,14 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             "caja": (
                 {"cajas": [self.caja, Caja("caja2", self.deposito, agua)]},
                 (
-                    "la caja caja2 tiene el contenido agua, que no aparece en la "
+                    "la caja caja2 tiene el contenido 'agua', que no aparece en la "
                     "lista de contenidos dada"
                 ),
             ),
             "necesidad": (
                 {"personas": [self.persona, Persona("persona2", self.deposito, agua)]},
                 (
-                    "la persona persona2 necesita el contenido agua, que no aparece "
+                    "la persona persona2 necesita el contenido 'agua', que no aparece "
                     "en la lista de contenidos dada"
                 ),
             ),
@@ -964,8 +964,8 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             "localizacion y contenido": (
                 {"contenidos": [*CONTENIDOS, Contenido("deposito")]},
                 (
-                    "la localización deposito y el contenido deposito tienen el mismo "
-                    "nombre"
+                    "la localización deposito y el contenido 'deposito' tienen el "
+                    "mismo nombre"
                 ),
             ),
         }
@@ -1013,7 +1013,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
                 PersonaTieneContenido(self.persona, Contenido("agua")),
                 (
                     'el objetivo "la persona persona1 posee una caja con el contenido '
-                    "'agua'\" se refiere al contenido agua, que no aparece en la "
+                    "'agua'\" se refiere al contenido 'agua', que no aparece en la "
                     "lista de contenidos dada"
                 ),
             ),

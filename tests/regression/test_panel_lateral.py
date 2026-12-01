@@ -549,7 +549,7 @@ class TestObjetosDeLaLista(unittest.TestCase):
             _detalles_transportador(transportador),
             [
                 "En deposito",
-                "Lo lleva dron1 con el brazo brazo",
+                "Lo lleva el dron dron1 con el brazo brazo",
                 "Cajas (1/2): caja1 (comida)",
             ],
         )

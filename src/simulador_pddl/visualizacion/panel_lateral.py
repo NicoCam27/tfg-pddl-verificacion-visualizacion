@@ -8,6 +8,7 @@ from simulador_pddl.objetos.caja import Caja
 from simulador_pddl.objetos.dron import Dron
 from simulador_pddl.objetos.persona import Persona
 from simulador_pddl.objetos.transportador import Transportador
+from simulador_pddl.objetos.utilidades_objetos import con_articulo, con_preposicion_de
 from simulador_pddl.simulacion.verificacion import InformeVerificacion
 from simulador_pddl.visualizacion.colores import (
     _COLOR_AVISO,
@@ -222,13 +223,14 @@ def _detalles_transportador(transportador: Transportador) -> list[str]:
     Dicen dónde está, qué dron lo lleva y con qué brazo, y las cajas que tiene
     dentro, con cuántas son de su capacidad.
     """
-    if transportador.brazo_actual is None:
+    propietario = transportador.propietario_actual
+    brazo = transportador.brazo_actual
+    # El dron y el brazo se ponen y se quitan a la vez: se comprueban los dos
+    # para que mypy sepa que ninguno es None.
+    if propietario is None or brazo is None:
         llevado = "No lo lleva ningún dron"
     else:
-        llevado = (
-            f"Lo lleva {transportador._nombre_propietario()} con el brazo "
-            f"{transportador.brazo_actual.nombre}"
-        )
+        llevado = f"Lo lleva {con_articulo(propietario)} con {con_articulo(brazo)}"
     cajas = transportador.cajas_dentro
     nombres_cajas = ", ".join(Renderizador._describir_caja(caja) for caja in cajas)
     return [
@@ -246,11 +248,11 @@ def _detalles_caja(caja: Caja) -> list[str]:
     """
     propietario = caja.propietario_actual
     if isinstance(propietario, Dron):
-        estado = f"La lleva el dron {propietario.nombre}"
+        estado = f"La lleva {con_articulo(propietario)}"
     elif isinstance(propietario, Transportador):
-        estado = f"Dentro del transportador {propietario.nombre}"
+        estado = f"Dentro {con_preposicion_de(con_articulo(propietario))}"
     elif isinstance(propietario, Persona):
-        estado = f"Entregada a la persona {propietario.nombre}"
+        estado = f"Entregada a {con_articulo(propietario)}"
     else:
         estado = "Disponible"
     return [estado, f"En {caja.localizacion.nombre}"]

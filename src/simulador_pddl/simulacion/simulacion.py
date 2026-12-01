@@ -373,7 +373,7 @@ class Simulacion:
                 otro = duenos.setdefault(brazo, dron)
                 if otro is not dron:
                     msg_brazo_compartido = (
-                        f"el brazo {brazo.nombre} no puede pertenecer a más de un "
+                        f"{con_articulo(brazo)} no puede pertenecer a más de un "
                         f"dron, pertenece {con_preposicion_a(con_articulo(otro))} y "
                         f"{con_preposicion_a(con_articulo(dron))}"
                     )

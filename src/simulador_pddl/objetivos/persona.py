@@ -50,8 +50,8 @@ class PersonaTieneContenido(Objetivo):
     @override
     def _describir(self) -> str:
         return (
-            f"{con_articulo(self._persona)} posee una caja con el contenido "
-            f"'{self._contenido}'"
+            f"{con_articulo(self._persona)} posee una caja con "
+            f"{con_articulo(self._contenido)}"
         )
 
     @override
@@ -72,11 +72,11 @@ class PersonaTieneContenido(Objetivo):
         if len(cajas_poseidas) == 1:
             return (
                 f"{con_articulo(self._persona)} posee la caja {texto_cajas}, "
-                f"que no tiene el contenido '{self._contenido}'"
+                f"que no tiene {con_articulo(self._contenido)}"
             )
         return (
             f"{con_articulo(self._persona)} posee las cajas {texto_cajas}, "
-            f"pero ninguna tiene el contenido '{self._contenido}'"
+            f"pero ninguna tiene {con_articulo(self._contenido)}"
         )
 
     @override
