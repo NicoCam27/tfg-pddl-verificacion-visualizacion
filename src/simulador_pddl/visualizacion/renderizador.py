@@ -42,18 +42,19 @@ _COLOR_FONDO_AYUDA = (255, 255, 225)
 _COLOR_BORDE_AYUDA = (90, 90, 90)
 _COLOR_TEXTO_AYUDA = (20, 20, 20)
 
-# Medidas fijas del dibujo, en píxeles
+# Medidas fijas del dibujo, en píxeles.
 # Grosor del borde de las cajas, las personas y la ayuda emergente.
 _GROSOR_BORDE_FINO = 1
-# Grosor del borde de los drones, los transportadores y el mensaje de error, y del
-# contorno de un transportador sujeto.
+# Grosor del borde de los drones, los transportadores y el mensaje de error.
+# También es el grosor del contorno de un transportador sujeto.
 _GROSOR_BORDE_GRUESO = 2
 _RADIO_ESQUINA_AYUDA = 5
 _RADIO_ESQUINA_TRANSPORTADOR = 4
-# Contorno que rodea a un transportador mientras un dron lo tiene sujeto: cuántos
-# píxeles más ancho y más alto que el transportador es (sobresale la mitad por
-# cada lado) y el radio de sus esquinas.
+# El contorno de un transportador sujeto mide esta cantidad de píxeles más que el
+# transportador, de ancho y de alto. Como va centrado, sobresale la mitad de esa
+# cantidad por cada uno de sus cuatro lados.
 _AUMENTO_CONTORNO_SUJETO = 6
+# El radio de las esquinas de ese contorno.
 _RADIO_ESQUINA_CONTORNO_SUJETO = 6
 
 
@@ -61,13 +62,14 @@ class Renderizador:
     """Renderizador dibuja el estado de una ``Simulacion`` en una ventana de pygame.
 
     Crear un renderizador arranca pygame y abre la ventana, que se puede
-    redimensionar. Los argumentos no se comprueban aquí:
-    ``Mundo.simulacion_visual()`` los comprueba antes de crear el renderizador.
+    redimensionar. Los argumentos no se comprueban aquí: los comprueba
+    ``Mundo.simulacion_visual()`` antes de abrir la ventana.
 
     ``_ejecutar_ventana()`` (en ``ventana.py``) le da las localizaciones con
-    ``_poner_localizaciones()`` y el alto del panel con ``_reservar_panel()``, y
-    en cada fotograma le pasa los eventos con ``_gestionar_evento()`` y lo dibuja
-    con ``_dibujar()``. Al terminar, ``_cerrar()`` cierra la ventana.
+    ``_poner_localizaciones()`` y el espacio de los dos paneles con
+    ``_reservar_panel()`` y ``_reservar_panel_lateral()``, y en cada fotograma le
+    pasa los eventos con ``_gestionar_evento()`` y lo dibuja con ``_dibujar()``. Al
+    terminar, ``_cerrar()`` cierra la ventana.
 
     Args:
         ancho: El ancho de la ventana, en píxeles. Opcional: ``ANCHO_POR_DEFECTO``
@@ -106,8 +108,8 @@ class Renderizador:
 
     # El tamaño mínimo de cada figura, en píxeles, para que se vea y quepa su
     # nombre o su número aunque la ventana sea pequeña. Por encima del mínimo, la
-    # localización crece con su celda, y las demás figuras, con el radio de la
-    # localización.
+    # localización crece con su celda, la caja que sujeta un dron, con el radio del
+    # dron, y las demás figuras, con el radio de la localización.
     _RADIO_MINIMO_LOCALIZACION = 22
     _LADO_MINIMO_CAJA = 22
     _ANCHO_MINIMO_TRANSPORTADOR = 30
@@ -187,7 +189,7 @@ class Renderizador:
 
         Cada tamaño, en puntos, es el de la ventana por defecto multiplicado por
         la escala, que va de ``_ESCALA_MINIMA`` a ``_ESCALA_MAXIMA``. Con los
-        valores actuales, el tamaño mínimo de cada fuente es:
+        valores actuales, cada fuente mide:
 
         * ``_fuente``, para los nombres de las localizaciones: 24 a escala 1, y 14
           como mínimo.
@@ -197,12 +199,11 @@ class Renderizador:
         * ``_fuente_error``, para el mensaje de error: 26 a escala 1, y 15 como
           mínimo.
         """
-        escala = self._escala
-        self._fuente = pygame.font.SysFont(None, int(24 * escala))
+        self._fuente = pygame.font.SysFont(None, int(24 * self._escala))
         self._fuente_pequena = pygame.font.SysFont(
-            None, max(self._TAMANO_MINIMO_FUENTE_PEQUENA, int(20 * escala))
+            None, max(self._TAMANO_MINIMO_FUENTE_PEQUENA, int(20 * self._escala))
         )
-        self._fuente_error = pygame.font.SysFont(None, int(26 * escala))
+        self._fuente_error = pygame.font.SysFont(None, int(26 * self._escala))
 
     def _poner_localizaciones(self, localizaciones: list[Localizacion]) -> None:
         """Guarda las localizaciones y calcula sus posiciones en la cuadrícula."""
@@ -273,7 +274,7 @@ class Renderizador:
         return True
 
     def _calcular_disposicion(self) -> None:
-        """Coloca las localizaciones en una cuadrícula, en la zona encima del panel.
+        """Coloca las localizaciones en una cuadrícula, en la zona del mundo.
 
         También fija ``_radio_localizacion``, del que dependen los tamaños de todo
         lo que se dibuja junto a una localización.
@@ -282,9 +283,11 @@ class Renderizador:
 
         numero_de_localizaciones = len(self._localizaciones)
         if numero_de_localizaciones == 0:
-            # Ocurre al construir el renderizador, antes de _poner_localizaciones().
-            # Sin localizaciones no se dibuja nada, así que el radio solo necesita
-            # un valor.
+            # Ocurre al construir el renderizador, antes de _poner_localizaciones(),
+            # y con un problema sin localizaciones, que no puede tener drones, cajas,
+            # personas ni transportadores: cada uno tiene que estar en una
+            # localización declarada. El radio solo necesita un valor, porque los
+            # métodos de dibujo lo leen aunque no haya nada que dibujar.
             self._radio_localizacion = self._RADIO_MINIMO_LOCALIZACION
             return
 
@@ -407,10 +410,11 @@ class Renderizador:
     def _esta_entregada(caja: Caja) -> bool:
         """Devuelve si la caja se ha entregado a una persona.
 
-        Lee el estado de la caja, no si tiene propietario: durante ``CogerCaja``
-        el dron reclama la caja ``at start`` (estado transportada, propietario
-        puesto) pero su brazo solo la sujeta ``at end``, así que mientras dura la
-        acción la caja se sigue dibujando en la localización, y no está entregada.
+        Se mira su estado y no si tiene propietario. Una caja que se está cogiendo
+        también lo tiene: ``CogerCaja`` le pone el dron como propietario
+        ``at start``, pero el brazo no la sujeta hasta ``at end``, así que mientras
+        tanto se sigue dibujando en la localización. Si se mirara el propietario,
+        se contaría allí como entregada.
         """
         return caja.estado == Caja.ENTREGADA
 
@@ -442,7 +446,8 @@ class Renderizador:
 
         Si no cabe, la pone a la izquierda, y nunca fuera de la zona del mundo. Se
         llama después de dibujar los paneles para que no la tape el botón del panel
-        lateral, que está dentro de esa zona.
+        lateral, que con el panel cerrado está en la esquina superior derecha de la
+        zona del mundo.
         """
         if self._ayuda is None:
             return
@@ -465,14 +470,14 @@ class Renderizador:
             linea if isinstance(linea, tuple) else (linea, None) for linea in lineas
         ]
 
-        # Todas las líneas de la ayuda se tratan como si midieran lo mismo: el alto
-        # del texto más alto, de cualquiera de las dos columnas. Si cada línea
-        # midiera lo que su propio texto, unas serían más bajas que otras, porque
-        # el alto depende de las letras. Por ejemplo, en la ayuda de un
-        # transportador solo la primera línea lleva su nombre a la izquierda, y en
-        # las demás esa columna está vacía. Las líneas quedarían separadas de forma
-        # desigual, y al recortar no se podría saber cuántas caben. También cuenta
-        # la línea "… y N líneas más", que se añade si hay que recortar.
+        # Todas las líneas de la ayuda tienen el mismo alto: el del texto más alto,
+        # de cualquiera de las dos columnas. Si cada línea tuviera el alto de su
+        # propio texto, unas serían más bajas que otras, porque el alto depende de
+        # las letras. Por ejemplo, en la ayuda de un transportador solo la primera
+        # línea lleva su nombre a la izquierda, y en las demás esa columna está
+        # vacía. Las líneas quedarían separadas de forma desigual, y al recortar no
+        # se podría saber cuántas caben. También cuenta la línea "… y N líneas más",
+        # que se añade si hay que recortar.
         alto_linea = max(
             self._fuente_pequena.size(texto)[1]
             for texto in (
@@ -510,7 +515,8 @@ class Renderizador:
 
         ancho_contenido = ancho_izquierda
         if ancho_derecha:
-            # Solo hay hueco entre columnas si alguna línea tiene columna derecha.
+            # La separación y la columna derecha solo se suman si alguna línea la
+            # tiene: si no, la ayuda quedaría con un espacio vacío a la derecha.
             ancho_contenido += separacion_columnas + ancho_derecha
 
         ancho = ancho_contenido + relleno * 2
@@ -549,8 +555,9 @@ class Renderizador:
             border_radius=_RADIO_ESQUINA_AYUDA,
         )
 
-        # Las dos columnas empiezan siempre en la misma x. Solo la y baja en cada
-        # línea.
+        # Cada columna empieza en la misma x en todas las líneas, así que quedan
+        # alineadas (la derecha, después del texto izquierdo más ancho). De una
+        # línea a la siguiente solo baja la y.
         x_izquierda = x + relleno
         x_derecha = x_izquierda + ancho_izquierda + separacion_columnas
         y_linea = y + relleno
@@ -574,9 +581,10 @@ class Renderizador:
         """Devuelve las líneas de una ayuda que caben en el alto del mundo.
 
         Una ayuda más alta que el mundo no cabría en ningún sitio. Si no caben
-        todas, se quedan las primeras y una última que dice cuántas faltan. El mundo
-        siempre tiene sitio para varias líneas, porque la ventana tiene un alto
-        mínimo y el panel de control y la fuente crecen con ella.
+        todas sus líneas, se dejan las primeras y el último hueco lo ocupa una
+        línea que dice cuántas faltan (``"… y N líneas más"``). Siempre caben
+        varias: el alto de una línea depende de la fuente, que crece y encoge con
+        la ventana igual que el mundo, y la ventana tiene un alto mínimo.
         """
         alto_libre = self._alto_mundo - 2 * self._MARGEN_AYUDA - 2 * relleno + espaciado
         maximo_lineas = alto_libre // (alto_linea + espaciado)
@@ -604,8 +612,10 @@ class Renderizador:
         personas = simulacion._personas
         transportadores = simulacion._todos_los_transportadores
 
-        # Solo una ayuda por fotograma: de los elementos sobre los que está el ratón,
-        # se muestra la del último que se dibuja, que queda encima de los demás.
+        # Cada fotograma empieza sin ayuda. Al dibujar las cajas, los transportadores
+        # y las personas, el que tiene el ratón encima guarda su ayuda en _ayuda
+        # (_dejar_ayuda_pendiente()). Si son varios, gana el último, que queda encima
+        # de los demás. _dibujar_ayuda() la dibuja después de dibujar los paneles.
         self._ayuda = None
 
         self._pantalla.fill(_COLOR_FONDO)
@@ -687,7 +697,7 @@ class Renderizador:
     def _dibujar_transportadores(
         self, transportadores: list[Transportador], posiciones: _PosicionesDibujo
     ) -> None:
-        """Dibuja cada transportador como un rectángulo con su carga, p. ej. ``1/2``.
+        """Dibuja cada transportador como un rectángulo con su carga, p. ej. ``"1/2"``.
 
         Si lo sujeta un dron, lleva además un contorno del color de los drones. Su
         ayuda muestra su nombre y las cajas que lleva dentro.
@@ -757,7 +767,7 @@ class Renderizador:
     def _dibujar_personas(self, personas: list[Persona]) -> None:
         """Dibuja un círculo por localización, con el número de personas que hay.
 
-        El círculo es verde oscuro cuando ninguna de esas personas tiene
+        El círculo lleva un color más oscuro cuando ninguna de esas personas tiene
         necesidades pendientes. Su ayuda enumera las personas y las cajas que posee
         cada una.
         """
@@ -812,8 +822,8 @@ class Renderizador:
             )
             self._dibujar_cuenta(len(personas_aqui), rectangulo)
 
-            # Una línea por caja, con el nombre de la persona solo en la primera
-            # (ver _dibujar_ayuda()).
+            # El nombre de cada persona y su caja, en dos columnas alineadas. Si tiene
+            # varias cajas, una por línea, con el nombre solo en la primera.
             lineas: list[_LineaAyuda] = []
             for persona in personas_aqui:
                 cajas_poseidas = persona.cajas_poseidas
@@ -837,10 +847,11 @@ class Renderizador:
     ) -> None:
         """Dibuja cada dron como un círculo con su nombre y las cajas que lleva."""
         # Algo menos de un tercio del radio de la localización, con un mínimo para
-        # que se vea. Cada caja que lleva mide algo menos que ese radio.
+        # que se vea. Cada caja que lleva mide algo menos que el radio del dron.
         radio_dron = max(self._RADIO_MINIMO_DRON, int(self._radio_localizacion * 0.3))
         tamano_caja = max(self._LADO_MINIMO_CAJA_SUJETA, int(radio_dron * 0.7))
-        # Lo que el centro del nombre queda por encima del borde superior del dron.
+        # La distancia entre el borde superior del dron y el centro de su nombre, que
+        # va encima.
         separacion_nombre_dron = int(9 * self._escala)
 
         for dron in drones:
@@ -899,13 +910,15 @@ class Renderizador:
         self._pantalla.blit(texto, texto.get_rect(center=rectangulo.center))
 
     def _dibujar_error(self, error: str) -> None:
-        """Dibuja un mensaje de error en la parte superior de la ventana."""
+        """Dibuja un mensaje de error en la parte superior del mundo, centrado."""
         relleno = int(10 * self._escala)
-        # El mensaje puede ser largo: se corta al ancho disponible en lugar de
-        # salirse de la zona del mundo. A cada lado deja sitio para el relleno del
-        # recuadro, para un margen igual hasta el borde y para el botón del panel
-        # lateral, que se dibuja en la esquina superior derecha: como el mensaje
-        # va centrado, se descuenta a los dos lados.
+        # El mensaje va centrado en la parte superior de la zona del mundo, y se
+        # corta si no cabe. Con el panel lateral cerrado, el botón del panel ocupa
+        # la esquina superior derecha de esa zona, y el mensaje no debe llegar hasta
+        # él. Como el mensaje está centrado, para dejar libre el ancho del botón a la
+        # derecha hay que dejar el mismo a la izquierda: por eso ese ancho se resta
+        # dos veces. A cada lado se restan también el relleno del recuadro y un
+        # margen del mismo tamaño.
         ancho_maximo = self._ancho_mundo - 4 * relleno - 2 * self._ancho_esquina
         mensaje = _truncar(self._fuente_error, f"Error: {error}", ancho_maximo)
         texto = self._fuente_error.render(mensaje, True, _COLOR_ERROR)
@@ -928,7 +941,7 @@ class Renderizador:
 
     @property
     def _alto_mundo(self) -> int:
-        """El alto que queda para el mundo, en píxeles, descontado el panel."""
+        """El alto que queda para el mundo, sin el panel de control, en píxeles."""
         return self._alto - self._alto_panel
 
     @property

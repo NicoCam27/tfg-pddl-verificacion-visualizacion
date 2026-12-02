@@ -53,8 +53,7 @@ _COLOR_FILA_BAJO_RATON = (240, 240, 245)
 # un veredicto: el de un plan sin terminar sería siempre "INCOMPLETO".
 _EN_CURSO = "EN CURSO"
 
-# El color de cada estado del plan. "INCOMPLETO" no aparece en la ventana: mientras
-# el plan no ha terminado, el estado es "EN CURSO".
+# El color de cada estado del plan.
 _COLORES_ESTADO: dict[str, _Color] = {
     _EN_CURSO: (110, 110, 120),
     InformeVerificacion.VALIDO: _COLOR_EXITO,
@@ -103,7 +102,7 @@ _PESTANAS = (_PESTANA_PLAN, _PESTANA_OBJETIVOS, _PESTANA_OBJETOS)
 # Espacio entre las líneas de texto del panel, en píxeles.
 _INTERLINEADO = 6
 
-# Medidas fijas del dibujo, en píxeles
+# Medidas fijas del dibujo, en píxeles.
 # Grosor de las líneas del panel: su borde izquierdo y la línea bajo las pestañas.
 _GROSOR_LINEA_PANEL = 2
 _RADIO_ESQUINA_PESTANA = 6
@@ -153,8 +152,8 @@ def _clase_objetivo(estado: EstadoObjetivo, informe: InformeVerificacion) -> str
 def _detalles_objetivo(estado: EstadoObjetivo, clase: str) -> list[str]:
     """Devuelve las líneas que se muestran debajo de un objetivo.
 
-    La primera dice cuándo se cumplió o se rompió. Si no se cumple, la segunda dice
-    por qué, con lo que pasa ahora en el mundo.
+    La primera dice cuándo se cumplió o se rompió, o que todavía no se ha cumplido.
+    Si no se cumple, la segunda dice por qué en el instante actual (``"Ahora: ..."``).
     """
     if clase == _PENDIENTE:
         tiempos = "todavía no se ha cumplido"
@@ -221,7 +220,7 @@ def _detalles_transportador(transportador: Transportador) -> list[str]:
     """Devuelve las líneas que se muestran debajo de un transportador.
 
     Dicen dónde está, qué dron lo lleva y con qué brazo, y las cajas que tiene
-    dentro, con cuántas son de su capacidad.
+    dentro, junto a cuántas son y su capacidad.
     """
     propietario = transportador.propietario_actual
     brazo = transportador.brazo_actual
@@ -304,18 +303,22 @@ class PanelLateral:
 
     Un botón en la esquina superior derecha lo abre y lo cierra. Abierto, ocupa una
     franja a la derecha, encima del panel de control, y el renderizador le deja
-    ese ancho libre para no dibujar el mundo debajo. Arriba muestra el tiempo
-    simulado, el estado del plan, con su color, y cuántos objetivos se cumplen.
-    Debajo, tres pestañas, cada una con una lista. La del plan tiene sus acciones,
-    numeradas, cada una con el color de cómo va, sus objetos, cuándo empieza y
-    termina y, mientras se ejecuta, una barra con lo que ha avanzado. Al pulsar
-    una, la simulación salta a su inicio. La de objetivos tiene cada objetivo con
-    el color de cómo va, cuándo se cumplió o se rompió y, si no se cumple, por
-    qué. La de objetos tiene los drones, los transportadores, las cajas y las
-    personas, agrupados por tipo y con el color que tienen en el mundo, cada uno
-    con dónde está y lo que lleva, tiene o necesita. Cuando la lista no cabe, se
-    desplaza con la rueda del ratón o con la barra de su derecha, que se puede
-    pulsar para saltar a un punto o arrastrar.
+    ese ancho libre para no dibujar el mundo debajo.
+
+    Arriba muestra el tiempo simulado, el estado del plan, con su color, y cuántos
+    objetivos se cumplen. Debajo, tres pestañas, cada una con una lista:
+
+    * La del plan tiene sus acciones, numeradas, cada una con el color de cómo va,
+      sus objetos, cuándo empieza y termina y, mientras se ejecuta, una barra con
+      lo que ha avanzado. Al pulsar una, la simulación salta a su inicio.
+    * La de objetivos tiene cada objetivo con el color de cómo va, cuándo se
+      cumplió o se rompió y, si no se cumple, por qué.
+    * La de objetos tiene los drones, los transportadores, las cajas y las
+      personas, agrupados por tipo y con el color que tienen en el mundo, cada uno
+      con dónde está y lo que lleva, tiene o necesita.
+
+    Cuando la lista no cabe, se desplaza con la rueda del ratón o con la barra de
+    su derecha, que se puede pulsar para saltar a un punto o arrastrar.
 
     Args:
         ancho_ventana: El ancho de la ventana, en píxeles.
@@ -336,11 +339,13 @@ class PanelLateral:
         self._pestana = _PESTANA_PLAN
 
         # Cuántos píxeles se ha desplazado la lista hacia arriba, con la rueda del
-        # ratón o con la barra, y si se está arrastrando la barra. Los pone
-        # _dibujar_panel(): la zona donde se dibuja la lista, la de su barra y lo
-        # que mide la lista entera, que dependen de lo que se dibuja encima.
+        # ratón o con la barra, y si se está arrastrando la barra.
         self._desplazamiento = 0
         self._arrastrando = False
+        # La zona de la lista, la de su barra y el alto de la lista entera. Los pone
+        # _dibujar_panel(), porque solo se conocen al dibujar: la lista empieza
+        # debajo de la cabecera (el tiempo, el estado del plan, los objetivos y las
+        # pestañas), y su alto cambia con lo que muestra en cada momento.
         self._zona_lista = pygame.Rect(0, 0, 0, 0)
         self._barra_lista = pygame.Rect(0, 0, 0, 0)
         self._alto_lista = 0
@@ -419,24 +424,25 @@ class PanelLateral:
 
     @property
     def _ancho_esquina(self) -> int:
-        """El ancho que ocupa el botón sobre el mundo, en píxeles.
+        """El ancho de la esquina que ocupa el botón sobre el mundo, en píxeles.
 
         Con el panel cerrado, el botón queda encima del mundo, en la esquina
-        superior derecha. Con el panel abierto, queda dentro del panel, así que su
-        ancho es 0.
+        superior derecha, y la esquina incluye un margen a cada lado. Con el panel
+        abierto, queda dentro del panel y no ocupa nada del mundo: vale 0.
         """
         if self._abierto:
             return 0
         return self._boton._rectangulo.width + 2 * self._margen
 
     def _gestionar_evento(self, evento: pygame.event.Event) -> bool:
-        """Abre o cierra el panel si ``evento`` pulsa su botón.
+        """Atiende ``evento``: el botón, las pestañas y el desplazamiento de la lista.
 
-        Con el panel abierto, un clic izquierdo en una pestaña muestra su lista, la
-        rueda del ratón sobre la lista la desplaza, y un clic izquierdo en su barra
-        la lleva a ese punto. Si se mantiene pulsado, la lista sigue al ratón hasta
-        que se suelta, aunque se salga de la barra. Un clic en una acción del plan
-        no lo atiende este método, sino ``_accion_pulsada()``.
+        Un clic izquierdo en el botón abre o cierra el panel. Con el panel abierto,
+        un clic izquierdo en una pestaña muestra su lista, la rueda del ratón sobre
+        la lista la desplaza, y un clic izquierdo en su barra la lleva a ese punto.
+        Si se mantiene pulsado, la lista sigue al ratón hasta que se suelta, aunque
+        se salga de la barra. Un clic en una acción del plan no lo atiende este
+        método, sino ``_accion_pulsada()``.
 
         Returns:
             ``True`` si el panel se ha abierto o cerrado, que es cuando cambia el
@@ -560,9 +566,8 @@ class PanelLateral:
         su zona.
         """
         barra = self._barra_lista
-        # El mando ocupa de la barra la misma fracción que la zona ocupa de la lista,
-        # pero nunca menos de dos anchos de barra. Se multiplica antes de dividir
-        # porque, con la división entera, la fracción sola daría 0.
+        # Nunca menos de dos anchos de barra. Se multiplica antes de dividir porque,
+        # con la división entera, la fracción sola daría 0.
         alto = max(
             self._ancho_barra * 2,
             barra.height * self._zona_lista.height // self._alto_lista,
@@ -574,7 +579,7 @@ class PanelLateral:
         return pygame.Rect(barra.x, y, barra.width, alto)
 
     def _dibujar(self, pantalla: pygame.Surface, simulacion: Simulacion) -> None:
-        """Dibuja el botón y, si el panel está abierto, el panel y su cabecera."""
+        """Dibuja el botón y, si el panel está abierto, el panel entero."""
         if self._abierto:
             self._dibujar_panel(pantalla, simulacion)
         self._boton._dibujar(pantalla)
@@ -832,8 +837,8 @@ class PanelLateral:
                 for linea in _partir_en_lineas(self._fuente_detalle, detalle, ancho)
             ]
 
-        # El alto de la fila se conoce antes de dibujarla, para poner debajo el
-        # fondo de la fila bajo el ratón.
+        # El alto de la fila se calcula antes de dibujarla porque el fondo de la
+        # fila bajo el ratón va debajo de todo y se dibuja primero.
         alto_barra = self._margen // 2
         alto = sum(superficie.get_height() for superficie in superficies)
         if progreso is not None:

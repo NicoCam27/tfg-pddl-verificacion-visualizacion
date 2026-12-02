@@ -1,4 +1,4 @@
-"""colores: Los colores que comparten varias partes de la ventana.
+"""Los colores que comparten varias partes de la ventana.
 
 Cada color se escribe aquí una sola vez, para que lo mismo se vea igual en toda
 la ventana: un dron tiene el mismo color en el mundo dibujado y en el panel

@@ -20,13 +20,13 @@ _COLOR_BARRA_DESLIZADOR = (50, 50, 50)
 _COLOR_MARCA_DESLIZADOR = (110, 110, 110)
 _COLOR_MANDO_DESLIZADOR = (70, 130, 255)
 
-# Medidas del botón, en píxeles
+# Medidas del botón, en píxeles.
 _RADIO_ESQUINA_BOTON = 8
 _GROSOR_BORDE_BOTON = 2
 # Espacio entre la etiqueta y cada lado del botón.
 _MARGEN_ETIQUETA_BOTON = 4
 
-# Medidas del deslizador, en píxeles
+# Medidas del deslizador, en píxeles.
 _GROSOR_BARRA_DESLIZADOR = 4
 _GROSOR_MARCA_DESLIZADOR = 1
 # Espacio entre el mando y la etiqueta de velocidad.
@@ -39,10 +39,9 @@ _INTERLINEADO_PANEL = 4
 def _truncar(fuente: pygame.font.Font, texto: str, ancho_maximo: int) -> str:
     """Devuelve ``texto`` ajustado a ``ancho_maximo`` píxeles de ancho.
 
-    Si es más ancho, se acorta y termina en ``"..."``. Se usa para las etiquetas
-    de los botones, para las dos líneas de información del panel (el recuento de
-    acciones y la línea de estado) y para el mensaje de error que dibuja el
-    ``Renderizador``, que pueden no caber en la ventana.
+    Si es más ancho, se acorta y termina en ``"..."``. Lo usan los textos de la
+    ventana que pueden no caber en su sitio: los de los dos paneles y el mensaje de
+    error que dibuja el ``Renderizador``.
     """
     if fuente.size(texto)[0] <= ancho_maximo:
         return texto
@@ -54,7 +53,7 @@ def _truncar(fuente: pygame.font.Font, texto: str, ancho_maximo: int) -> str:
 
 
 class Boton:
-    """Boton es un botón del panel de control que se puede pulsar.
+    """Boton es un botón de la ventana que se puede pulsar.
 
     Se crea sin posición ni tamaño: ``_colocar()`` se los da antes de dibujarlo.
 
@@ -142,26 +141,26 @@ class Deslizador:
         self._x: int
         self._y: int
         self._ancho: int
-        self._radio: int
+        self._radio_mando: int
         self._fuente: pygame.font.Font
 
     def __repr__(self) -> str:
         return f"Deslizador(valor={self._valor!r})"
 
     def _colocar(
-        self, x: int, y: int, ancho: int, tamano_fuente: int, radio: int
+        self, x: int, y: int, ancho: int, tamano_fuente: int, radio_mando: int
     ) -> None:
         """Da al deslizador su posición, su longitud, su fuente y el radio del mando.
 
         ``x`` es el extremo izquierdo de la barra e ``y`` la altura a la que se
-        dibuja, en coordenadas de la ventana. ``ancho`` y ``radio`` se expresan en
-        píxeles.
+        dibuja, en coordenadas de la ventana. ``ancho`` y ``radio_mando`` se expresan
+        en píxeles.
         """
         self._x = x
         self._y = y
         self._ancho = ancho
         self._fuente = pygame.font.SysFont(None, tamano_fuente)
-        self._radio = radio
+        self._radio_mando = radio_mando
 
     def _dibujar(self, pantalla: pygame.Surface) -> None:
         """Dibuja la barra, una marca por cada velocidad, el mando y la etiqueta."""
@@ -182,8 +181,8 @@ class Deslizador:
             pygame.draw.line(
                 pantalla,
                 _COLOR_MARCA_DESLIZADOR,
-                (x_marca, self._y - self._radio // 2),
-                (x_marca, self._y + self._radio // 2),
+                (x_marca, self._y - self._radio_mando // 2),
+                (x_marca, self._y + self._radio_mando // 2),
                 _GROSOR_MARCA_DESLIZADOR,
             )
 
@@ -191,14 +190,18 @@ class Deslizador:
 
         # Mando
         pygame.draw.circle(
-            pantalla, _COLOR_MANDO_DESLIZADOR, (int(x_mando), self._y), self._radio
+            pantalla,
+            _COLOR_MANDO_DESLIZADOR,
+            (int(x_mando), self._y),
+            self._radio_mando,
         )
 
         texto = self._fuente.render(f"Velocidad: {self._valor}x", True, _COLOR_TEXTO)
 
         # Etiqueta con la velocidad
         pantalla.blit(
-            texto, (self._x, self._y + self._radio + _SEPARACION_ETIQUETA_DESLIZADOR)
+            texto,
+            (self._x, self._y + self._radio_mando + _SEPARACION_ETIQUETA_DESLIZADOR),
         )
 
     def _gestionar_evento(self, evento: pygame.event.Event) -> None:
@@ -216,11 +219,11 @@ class Deslizador:
             x_raton, y_raton = evento.pos
             desplazamiento_y = y_raton - self._y
 
-            limite_izquierdo_zona_clic = self._x - self._radio
-            limite_derecho_zona_clic = self._x + self._ancho + self._radio
+            limite_izquierdo_zona_clic = self._x - self._radio_mando
+            limite_derecho_zona_clic = self._x + self._ancho + self._radio_mando
             en_zona_clic = (
                 limite_izquierdo_zona_clic <= x_raton <= limite_derecho_zona_clic
-                and abs(desplazamiento_y) <= self._radio
+                and abs(desplazamiento_y) <= self._radio_mando
             )
 
             if en_zona_clic:
@@ -330,7 +333,8 @@ class PanelControl:
         ancho_boton = int(140 * escala)
         alto_boton = int(40 * escala)
         tamano_fuente_botones = int(23 * escala)
-        # Del borde superior de los botones al borde inferior de la ventana.
+        # La franja de los botones va del borde superior de los botones al borde
+        # inferior de la ventana: incluye el margen de debajo.
         alto_franja_botones = int(62 * escala)
         separacion_botones_deslizador = int(34 * escala)
         tamano_fuente_deslizador = int(20 * escala)
@@ -364,7 +368,7 @@ class PanelControl:
             y_deslizador,
             ancho_deslizador,
             tamano_fuente=tamano_fuente_deslizador,
-            radio=radio_mando,
+            radio_mando=radio_mando,
         )
 
         # Líneas de texto: _dibujar() las pone justo encima de los botones, con el

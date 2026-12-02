@@ -1,4 +1,4 @@
-"""ventana: El bucle de la ventana de pygame de la simulación visual."""
+"""El bucle de la ventana de pygame de la simulación visual."""
 
 from __future__ import annotations
 
@@ -19,17 +19,17 @@ if TYPE_CHECKING:
 def _ejecutar_ventana(
     simulacion: Simulacion, ancho: int | None, alto: int | None, titulo: str, fps: int
 ) -> None:
-    """Abre la ventana, ejecuta ``simulacion`` en ella y vuelve al cerrarla.
+    """Abre la ventana, muestra en ella ``simulacion`` y vuelve al cerrarla.
 
     Solo la llama ``Mundo.simulacion_visual()``, que ya ha comprobado los
     argumentos. Crea el ``Renderizador``, el ``PanelControl`` y el
     ``PanelLateral``. En cada fotograma, envía cada evento de pygame al
     renderizador (un cambio de tamaño), al panel lateral (su botón, sus pestañas,
-    su lista y las acciones del plan) o al panel de control (los botones y el
-    deslizador), avanza la simulación el tiempo real transcurrido multiplicado
-    por la velocidad del deslizador, y dibuja el mundo, los dos paneles y, encima
-    de todo, la ayuda emergente. Al terminar, cierra la ventana aunque haya habido
-    una excepción.
+    el desplazamiento de la lista de cada pestaña y las acciones del plan) o al
+    panel de control (los botones y el deslizador), avanza la simulación, si se
+    está reproduciendo, el tiempo real transcurrido multiplicado por la velocidad
+    del deslizador, y dibuja el mundo, los dos paneles y, por último, la ayuda
+    emergente.
     """
     renderizador = Renderizador(ancho=ancho, alto=alto, titulo=titulo)
     renderizador._poner_localizaciones(simulacion._localizaciones)
@@ -106,8 +106,8 @@ def _ejecutar_ventana(
             renderizador._dibujar(simulacion)
             control._dibujar(renderizador._pantalla, simulacion)
             lateral._dibujar(renderizador._pantalla, simulacion)
-            # La ayuda emergente va encima de todo, también del botón del panel
-            # lateral y del mensaje de error.
+            # La ayuda emergente se dibuja la última, para que quede encima del
+            # botón del panel lateral cuando está cerrado y del mensaje de error.
             renderizador._dibujar_ayuda()
 
             pygame.display.flip()
@@ -118,8 +118,8 @@ def _ejecutar_ventana(
 def _aplicar_comando(simulacion: Simulacion, comando: _ComandoPanel | None) -> None:
     """Aplica el comando de un botón del panel de control, si lo hay.
 
-    ``"reproducir"`` solo llega si queda algo que reproducir: en otro caso, el
-    botón está desactivado.
+    ``comando`` solo es ``"reproducir"`` si queda algo que reproducir: si no, el
+    botón está desactivado y ``PanelControl`` no cuenta el clic.
     """
     if comando == "reproducir":
         simulacion._reproducir()
@@ -136,11 +136,11 @@ def _saltar_a_accion(simulacion: Simulacion, accion: Accion) -> None:
 
     Reinicia la simulación y la avanza hasta ese instante, así que ``accion``
     queda recién empezada, con todo lo anterior ya aplicado. Si una acción
-    anterior falla, la simulación se detiene en ella. Reinicia también cuando la
-    acción es posterior al instante actual: el resultado es el mismo, porque lo
-    que pasa en un instante no depende de cómo se ha llegado a él, y así no hay
-    que distinguir casos, como una acción que ya ha empezado o un plan que ya ha
-    fallado.
+    anterior falla, la simulación se detiene en ella. Reinicia siempre, también
+    cuando bastaría con avanzar porque la acción es posterior al instante actual:
+    el resultado es el mismo, porque lo que pasa en un instante no depende de cómo
+    se ha llegado a él. Así no hay que distinguir si la acción ya ha empezado
+    (habría que volver atrás) o si el plan ya ha fallado (no se podría avanzar).
     """
     simulacion._reiniciar()
     simulacion._avanzar_hasta(accion.inicio_sim)
