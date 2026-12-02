@@ -26,13 +26,9 @@ class Mundo:
     """Mundo es el punto de entrada de la biblioteca: ejecuta y verifica un plan.
 
     Un mundo se construye a partir de un plan y del problema que el plan debería
-    resolver. Al construirlo solo se comprueba lo que se ve sin ejecutar el plan:
-    que cada acción y cada objetivo usen objetos declarados, que los drones, las
-    cajas, las personas y los transportadores estén en localizaciones declaradas,
-    que las cajas y las personas usen contenidos declarados, que ningún brazo
-    pertenezca a dos drones, que no haya dos objetos con el mismo nombre, que
-    ninguna acción aparezca dos veces en el plan, que ninguna acción haya
-    empezado ya en otro mundo y que ningún objetivo sea imposible de lograr. Si
+    resolver. Al construirlo solo se comprueba lo que se ve sin ejecutar el plan,
+    como que cada acción y cada objetivo usen objetos declarados o que ningún
+    objetivo sea imposible de lograr (la lista completa está en ``Raises:``). Si
     algo falla, se lanza una excepción.
 
     Lo demás se comprueba al ejecutar el plan con ``verificar()``,
@@ -58,10 +54,10 @@ class Mundo:
     construir este mundo.
 
     Todos los argumentos se pasan por nombre, para que cada lista diga lo que
-    contiene. Cada lista puede ser una lista o una tupla.
-    Después, cada una se lee con una propiedad de solo lectura del mismo nombre,
-    que devuelve una copia (p. ej. ``mundo.drones``). Así se puede consultar cómo
-    ha quedado el problema aunque sus objetos se crearan dentro de la llamada.
+    contiene. Cada lista puede ser una lista o una tupla. Después, cada una se lee
+    con una propiedad de solo lectura del mismo nombre, que devuelve una copia
+    (p. ej. ``mundo.drones``). Así se puede consultar cómo ha quedado el problema
+    aunque sus objetos se crearan dentro de la llamada.
 
     Args:
         acciones: Las acciones del plan.
@@ -138,7 +134,7 @@ class Mundo:
         )
 
     # ------------------------------------------------------------------
-    # Uso en terminal, sin pygame
+    # Ejecución sin pygame
     # ------------------------------------------------------------------
 
     def simulacion_texto(self) -> InformeVerificacion:
@@ -266,9 +262,9 @@ class Mundo:
 
         La ventana muestra la simulación tal como esté: un mundo recién
         construido o reiniciado se abre en pausa, y el plan avanza al pulsar
-        "Reproducir". Si el plan ya se ha ejecutado, p. ej. con
+        ``"Reproducir"``. Si el plan ya se ha ejecutado, p. ej. con
         ``simulacion_texto()``, se abre terminado, o detenido en la acción que
-        falló, y "Reiniciar" lo vuelve a poner al principio.
+        falló, y ``"Reiniciar"`` lo vuelve a poner al principio.
 
         Args:
             ancho: El ancho de la ventana, en píxeles. Opcional: ``None`` (por
