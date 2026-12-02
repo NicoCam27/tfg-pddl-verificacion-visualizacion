@@ -129,10 +129,10 @@ class InformeVerificacion:
     si además su estado final cumple todos los objetivos. Así, un plan vacío nunca
     falla, pero solo resuelve el problema si los objetivos ya se cumplen al inicio.
 
-    ``veredicto`` es uno de cinco textos, que se muestran al usuario. Cada texto
-    tiene una constante de la clase, indicada entre paréntesis, para que el código
-    compare con la constante y no con el texto. Las condiciones se comprueban en
-    este orden, y el veredicto es el de la primera que se cumple:
+    ``veredicto`` resume el resultado en uno de cinco textos. Cada texto tiene una
+    constante de la clase, indicada entre paréntesis, para que el código compare
+    con la constante y no con el texto. Las condiciones se comprueban en este
+    orden, y el veredicto es el de la primera que se cumple:
 
     * ``"NO EJECUTABLE"`` (``NO_EJECUTABLE``): falló una acción.
     * ``"INCOMPLETO"`` (``INCOMPLETO``): no falló ninguna acción, pero la
@@ -148,10 +148,9 @@ class InformeVerificacion:
     * ``"VÁLIDO"`` (``VALIDO``): el plan entero se ejecutó y se cumplen todos los
       objetivos.
 
-    El usuario no lo crea: lo devuelven los métodos de ``Mundo`` que ejecutan el
-    plan. Cada argumento se puede leer después mediante una propiedad de solo
-    lectura con el mismo nombre, así que un informe no se puede cambiar una vez
-    creado.
+    Lo devuelven los métodos de ``Mundo`` que ejecutan el plan. Cada argumento se
+    puede leer después mediante una propiedad de solo lectura con el mismo nombre,
+    así que un informe no se puede cambiar una vez creado.
 
     Args:
         ejecutable: Si no ha fallado ninguna acción.

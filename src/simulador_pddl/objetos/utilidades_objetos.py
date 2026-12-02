@@ -76,7 +76,7 @@ def validar_objeto_localizacion(
     Hace falta porque una localización llega en argumentos con nombres
     distintos: ``localizacion`` en los objetos y los objetivos, y ``origen`` y
     ``destino`` en ``Mover`` y ``MoverTransportador``. Así el mensaje nombra el
-    argumento que dio el usuario, p. ej. ``'destino' debe ser un objeto
+    argumento con el valor incorrecto, p. ej. ``'destino' debe ser un objeto
     Localizacion``.
     """
     from simulador_pddl.objetos.localizacion import Localizacion

@@ -7,7 +7,7 @@ de un problema. El plan se escribe como una lista de acciones de esta biblioteca
 el plan se puede ejecutar y, si el problema tiene objetivos, si los logra. También
 puede mostrar la ejecución en la terminal o en una ventana de pygame.
 
-Todo lo que necesita un usuario se puede importar desde aquí:
+Todo lo necesario para usar la biblioteca se puede importar desde aquí:
     Objetos: Localizacion, Dron, Brazo, Caja, Contenido, Persona, Transportador.
     Acciones: Mover, CogerCaja, EntregarCaja, Soltar, CogerTransportador,
         SoltarTransportador, MoverTransportador, PonerCajaEnTransportador,

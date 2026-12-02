@@ -44,7 +44,7 @@ def _lista_tipada[T](
     """Comprueba que ``lista_recibida`` es una lista o tupla de ``tipo_esperado``.
 
     Devuelve sus elementos en una lista nueva, para que la simulación no cambie si
-    el usuario modifica después su lista. ``nombre_argumento`` es el argumento de
+    después se modifica ``lista_recibida``. ``nombre_argumento`` es el argumento de
     ``Mundo`` del que viene la lista, y aparece en el mensaje de error.
 
     Si ``admite_none`` es ``True``, el mensaje dice ``"una lista, una tupla o None"``
@@ -95,10 +95,10 @@ class Simulacion:
     (``InformeVerificacion``). ``_reiniciar()`` vuelve al instante 0, con los
     objetos en el estado capturado al construir la simulación (``InstantaneaMundo``).
 
-    ``Mundo`` es la única clase que crea una ``Simulacion``, y sus métodos la
-    ejecutan sin imprimir nada, en la terminal o en una ventana de pygame. Como el
-    usuario solo utiliza ``Mundo``, todos los miembros de ``Simulacion`` salvo el
-    constructor son privados.
+    ``Mundo`` es la única clase que crea y usa una ``Simulacion``, así que todos
+    los miembros de ``Simulacion`` salvo el constructor son privados. Los métodos
+    de ``Mundo`` ejecutan la simulación sin imprimir nada, en la terminal o en una
+    ventana de pygame.
 
     Todos los argumentos se pasan por nombre, como en ``Mundo``. Cada uno es una
     lista o una tupla, salvo ``transportadores`` y ``objetivos``, que también

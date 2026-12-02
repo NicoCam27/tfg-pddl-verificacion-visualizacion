@@ -18,10 +18,9 @@ pueden pulsar para saltar a su inicio, los objetivos y los objetos.
 eventos, avanza la simulación y dibuja cada fotograma. Lo llama
 ``Mundo.simulacion_visual()``.
 
-El usuario nunca utiliza ninguna de estas clases, porque solo las crea
-``ventana.py``, así que el paquete no exporta nada. Todos sus módulos salvo
-``colores.py`` importan pygame, y por eso ``Mundo`` solo importa ``ventana.py``
-dentro de ``simulacion_visual()``.
+Solo ``ventana.py`` crea estas clases, así que el paquete no exporta nada. Todos
+sus módulos salvo ``colores.py`` importan pygame, y por eso ``Mundo`` solo importa
+``ventana.py`` dentro de ``simulacion_visual()``.
 """
 
 __all__: list[str] = []
