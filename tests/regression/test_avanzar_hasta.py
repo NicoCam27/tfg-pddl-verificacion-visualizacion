@@ -195,7 +195,7 @@ class TestAvanzarHasta(BasePlanDeEntrega):
         self.assertEqual(informe.instante, informe.fallo_en)
 
     def test_un_instante_que_no_es_un_numero_lanza_type_error(self) -> None:
-        """Comprueba que el instante tiene que ser un int o un float."""
+        """Comprueba que el instante tiene que ser un número."""
         for instante in ("1", True):
             with self.subTest(instante=instante), self.assertRaises(TypeError):
                 self.mundo.avanzar_hasta(instante)  # type: ignore[arg-type]

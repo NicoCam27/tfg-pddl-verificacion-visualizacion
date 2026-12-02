@@ -203,7 +203,7 @@ class Mundo:
             termina.
 
         Raises:
-            TypeError: Si ``instante`` no es un int o un float.
+            TypeError: Si ``instante`` no es un número.
             ValueError: Si ``instante`` es negativo o NaN, o anterior al tiempo
                 actual de la simulación (para volver atrás, hay que llamar antes a
                 ``reiniciar()``).

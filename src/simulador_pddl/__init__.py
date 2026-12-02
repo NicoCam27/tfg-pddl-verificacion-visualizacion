@@ -3,9 +3,9 @@
 La biblioteca ejecuta un plan generado por un planificador PDDL, clásico (una
 secuencia de pasos) o temporal (acciones con inicio y duración), sobre los objetos
 de un problema. El plan se escribe como una lista de acciones de esta biblioteca
-(véase ``simulador_pddl.acciones``). La biblioteca devuelve un informe que dice
-si el plan se puede ejecutar y si logra los objetivos del problema, y puede
-mostrar la ejecución en la terminal o en una ventana de pygame.
+(ver ``simulador_pddl.acciones``). La biblioteca devuelve un informe que dice si
+el plan se puede ejecutar y, si el problema tiene objetivos, si los logra. También
+puede mostrar la ejecución en la terminal o en una ventana de pygame.
 
 Todo lo que necesita un usuario se puede importar desde aquí:
     Objetos: Localizacion, Dron, Brazo, Caja, Contenido, Persona, Transportador.
@@ -14,12 +14,15 @@ Todo lo que necesita un usuario se puede importar desde aquí:
         SacarCajaDeTransportador.
     Objetivos: PersonaTieneContenido, DronEnLocalizacion,
         TransportadorEnLocalizacion.
-    Mundo: ejecuta un plan y devuelve su informe, con el veredicto.
-    Informe: InformeVerificacion (lo devuelve ``Mundo``) y EstadoObjetivo (el
-        estado de cada objetivo en el informe).
+    Mundo: recibe el plan y el problema, los comprueba, ejecuta el plan y devuelve
+        su informe, con el veredicto.
+    Informe: InformeVerificacion (lo devuelve Mundo: el veredicto, hasta qué
+        instante se ejecutó el plan y, si falla una acción, cuál y por qué) y
+        EstadoObjetivo (si se cumple cada objetivo y cuándo).
+
 ``Accion`` y ``Objetivo`` son las clases base abstractas de las acciones y los
-objetivos. Se exportan para anotar tipos (p. ej. ``list[Accion]``), no para definir
-acciones u objetivos nuevos.
+objetivos. Se exportan para anotar tipos, p. ej. una función que construye un plan
+(``def crear_plan() -> list[Accion]``), no para definir acciones u objetivos nuevos.
 
 Ejemplo:
     from simulador_pddl import (

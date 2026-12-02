@@ -23,7 +23,7 @@ def validar_inicio_sim(inicio_sim: object) -> None:
     """Lanza un error si ``inicio_sim`` no es un número finito, 0 o mayor.
 
     Raises:
-        TypeError: Si ``inicio_sim`` no es un int o un float.
+        TypeError: Si ``inicio_sim`` no es un número.
         ValueError: Si ``inicio_sim`` es negativo, NaN o infinito.
     """
     numero = validar_numero(inicio_sim, "inicio_sim")
@@ -40,7 +40,7 @@ def validar_duracion_sim(duracion_sim: object) -> None:
     """Lanza un error si ``duracion_sim`` no es un número finito mayor que 0.
 
     Raises:
-        TypeError: Si ``duracion_sim`` no es un int o un float.
+        TypeError: Si ``duracion_sim`` no es un número.
         ValueError: Si ``duracion_sim`` es 0, negativo, NaN o infinito.
     """
     numero = validar_numero(duracion_sim, "duracion_sim")
