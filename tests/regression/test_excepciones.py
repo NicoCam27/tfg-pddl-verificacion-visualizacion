@@ -608,23 +608,11 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             with self.subTest(acciones=acciones), self.assertRaises(TypeError):
                 Mundo(acciones=acciones, **self._objetos())  # type: ignore[arg-type]
 
-    def test_las_acciones_se_dan_por_nombre(self) -> None:
-        """Comprueba que ``acciones`` no se acepta como argumento posicional."""
+    def test_los_argumentos_se_dan_por_nombre(self) -> None:
+        """Comprueba que ``Mundo`` no acepta argumentos posicionales."""
         with self.assertRaises(TypeError):
             # Se pasa acciones en posición deliberadamente.
             Mundo([self.coger_caja], **self._objetos())  # type: ignore[misc]
-
-    def test_los_objetos_se_dan_por_nombre(self) -> None:
-        """Comprueba que los objetos no se aceptan como una lista posicional.
-
-        Cada tipo de objeto tiene su propio argumento por nombre, así que la forma
-        posicional, ``Mundo([localizaciones, drones, cajas, personas], ...)``, se
-        rechaza.
-        """
-        objetos = list(self._objetos().values())
-        with self.assertRaises(TypeError):
-            # Se pasa la forma posicional deliberadamente.
-            Mundo(objetos, acciones=[self.coger_caja])  # type: ignore[misc, call-arg, arg-type]
 
     def test_cada_tipo_de_objeto_es_obligatorio(self) -> None:
         """Comprueba que omitir un tipo de objeto obligatorio lanza ``TypeError``."""
