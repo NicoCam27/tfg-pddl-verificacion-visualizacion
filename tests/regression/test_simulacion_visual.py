@@ -99,7 +99,7 @@ def crear_mundo() -> Mundo:
     ]
 
     return Mundo(
-        acciones,
+        acciones=acciones,
         localizaciones=[deposito, loc1, loc2],
         drones=[dron],
         cajas=[caja1, caja2],
@@ -236,7 +236,7 @@ class TestDibujoSinPantalla(unittest.TestCase):
             Transportador("transportador2", deposito, 2),
         ]
         mundo = Mundo(
-            [],
+            acciones=[],
             localizaciones=[deposito],
             drones=[],
             cajas=[],
@@ -275,7 +275,7 @@ class TestDibujoSinPantalla(unittest.TestCase):
             for i in range(numero_personas)
         ]
         mundo = Mundo(
-            [],
+            acciones=[],
             localizaciones=localizaciones,
             drones=[],
             cajas=[],
@@ -386,7 +386,7 @@ class TestDibujoSinPantalla(unittest.TestCase):
                 ),
             ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=localizaciones,
             drones=[dron],
             cajas=cajas,

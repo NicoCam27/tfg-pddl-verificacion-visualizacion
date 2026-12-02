@@ -112,7 +112,7 @@ class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
                 duracion_sim=0.9,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
@@ -148,7 +148,7 @@ class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
                 duracion_sim=0.9,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
@@ -177,7 +177,7 @@ class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
                 duracion_sim=0.2,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
@@ -235,7 +235,7 @@ class TestExclusividadDeTransportadorEntreDrones(unittest.TestCase):
                 duracion_sim=0.5,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
@@ -273,7 +273,7 @@ class TestSolapamientoDentroDeUnDron(unittest.TestCase):
         El plan se ejecuta y se detiene al empezar la segunda acción, con
         ``mensaje`` como error.
         """
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertEqual(informe.veredicto, informe.NO_EJECUTABLE)
@@ -364,7 +364,7 @@ class TestSolapamientoDentroDeUnDron(unittest.TestCase):
                 self.dron, self.derecha, self.caja_b, inicio_sim=0, duracion_sim=1
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
@@ -409,7 +409,7 @@ class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):
             CogerCaja(dron=dron, brazo=brazo, caja=caja, inicio_sim=0, duracion_sim=1),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[caja],
@@ -457,7 +457,7 @@ class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1],
             drones=[dron],
             cajas=[],
@@ -551,7 +551,7 @@ class TestInicioSimultaneoDeDescargaYCarga(unittest.TestCase):
         acciones += sacar + meter if descargas_primero else meter + sacar
 
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=drones,
             cajas=cajas,

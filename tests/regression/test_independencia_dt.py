@@ -102,7 +102,7 @@ def crear_cadena_corta() -> Mundo:
     objetivos = [PersonaTieneContenido(persona, COMIDA)]
 
     return Mundo(
-        acciones,
+        acciones=acciones,
         localizaciones=[deposito, localizacion1],
         drones=[dron],
         cajas=[caja],
@@ -133,7 +133,7 @@ def crear_mover_largo() -> Mundo:
     ]
 
     return Mundo(
-        acciones,
+        acciones=acciones,
         localizaciones=[deposito, localizacion1],
         drones=[dron],
         cajas=[],
@@ -178,7 +178,7 @@ def crear_carrera_por_transportador() -> Mundo:
     ]
 
     return Mundo(
-        acciones,
+        acciones=acciones,
         localizaciones=[deposito],
         drones=[dron1, dron2],
         cajas=[caja],

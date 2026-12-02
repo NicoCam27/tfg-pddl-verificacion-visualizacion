@@ -69,7 +69,7 @@ class BasePlanDeEntrega(unittest.TestCase):
             self.dron, self.brazo, self.caja, self.persona, inicio_sim=3
         )
         return Mundo(
-            [self.coger, self.mover, self.entregar],
+            acciones=[self.coger, self.mover, self.entregar],
             localizaciones=[self.deposito, self.loc1],
             drones=[self.dron],
             cajas=[self.caja],
@@ -175,7 +175,7 @@ class TestAvanzarHasta(BasePlanDeEntrega):
         deposito, loc1 = Localizacion("deposito"), Localizacion("loc1")
         dron = Dron("dron1", deposito, [])
         mundo = Mundo(
-            [
+            acciones=[
                 Mover(dron, deposito, loc1, inicio_sim=0),
                 Mover(dron, deposito, loc1, inicio_sim=1),
             ],

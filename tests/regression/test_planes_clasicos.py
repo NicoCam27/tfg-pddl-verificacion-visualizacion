@@ -87,7 +87,7 @@ def construir_mundo(duracion_paso: float, *, omitir_regreso: bool = False) -> Mu
         paso(numero * duracion_paso, duracion_paso) for numero, paso in enumerate(pasos)
     ]
     return Mundo(
-        acciones,
+        acciones=acciones,
         localizaciones=[deposito, loc1, loc2],
         drones=[dron],
         cajas=[caja1, caja2],
@@ -123,7 +123,7 @@ class TestPlanesClasicos(unittest.TestCase):
         caja = Caja("caja1", deposito, COMIDA)
         persona = Persona("persona1", loc1, COMIDA)
         mundo = Mundo(
-            [
+            acciones=[
                 CogerCaja(dron, brazo, caja, 0),
                 Mover(dron, deposito, loc1, 1),
                 EntregarCaja(dron, brazo, caja, persona, 2),

@@ -78,7 +78,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[caja],
@@ -116,7 +116,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             EntregarCaja(dron2, brazo2, caja2, persona, inicio_sim=2, duracion_sim=2),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron1, dron2],
             cajas=[caja1, caja2],
@@ -151,7 +151,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             EntregarCaja(dron, brazo, caja, persona, inicio_sim=1, duracion_sim=1),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[caja],
@@ -184,7 +184,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             EntregarCaja(dron, brazo, caja, persona, inicio_sim=0, duracion_sim=1),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[localizacion1, localizacion2],
             drones=[dron],
             cajas=[caja],
@@ -218,7 +218,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             EntregarCaja(dron, brazo, caja, persona, inicio_sim=2, duracion_sim=1),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[caja],
@@ -262,7 +262,7 @@ class TestSoltar(unittest.TestCase):
             Soltar(dron=dron, brazo=brazo, caja=caja, inicio_sim=2, duracion_sim=1),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1],
             drones=[dron],
             cajas=[caja],
@@ -300,7 +300,7 @@ class TestSoltar(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron1, dron2],
             cajas=[caja],
@@ -324,7 +324,7 @@ class TestSoltar(unittest.TestCase):
             Soltar(dron=dron, brazo=brazo, caja=caja, inicio_sim=1, duracion_sim=2),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[caja],
@@ -362,7 +362,7 @@ class TestCogerCajaQueYaEsDelDron(unittest.TestCase):
     def ejecutar(self, acciones: list[Any]) -> InformeVerificacion:
         """Ejecuta las acciones como un plan y devuelve su informe."""
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[self.deposito],
             drones=[self.dron],
             cajas=[self.caja],
@@ -466,7 +466,7 @@ class TestBrazoOcupado(unittest.TestCase):
     def ejecutar(self, acciones: list[Any]) -> InformeVerificacion:
         """Ejecuta las acciones como un plan y devuelve su informe."""
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[self.deposito],
             drones=[self.dron],
             cajas=[self.caja1, self.caja2],
@@ -556,7 +556,7 @@ class TestIdaYVueltaTransportador(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[caja],
@@ -616,7 +616,7 @@ class TestIdaYVueltaTransportador(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[caja_a, caja_b],
@@ -649,7 +649,7 @@ class TestCajaQueNoEstaEnElBrazoNiEnElTransportador(unittest.TestCase):
     def ejecutar(self, acciones: list[Any]) -> InformeVerificacion:
         """Ejecuta las acciones como un plan y devuelve su informe."""
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[self.localizacion1, self.localizacion2],
             drones=[self.dron],
             cajas=[self.caja],
@@ -729,7 +729,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[],
@@ -767,7 +767,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[],
@@ -817,7 +817,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron1, dron2],
             cajas=[caja],
@@ -844,7 +844,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[],
@@ -880,7 +880,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron1, dron2],
             cajas=[],
@@ -920,7 +920,7 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito],
             drones=[dron],
             cajas=[],
@@ -964,7 +964,7 @@ class TestMoverTransportadorDePrincipioAFin(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1],
             drones=[dron],
             cajas=[],
@@ -1005,7 +1005,7 @@ class TestMoverTransportadorDePrincipioAFin(unittest.TestCase):
             ),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1, origen_incorrecto],
             drones=[dron],
             cajas=[],
@@ -1039,7 +1039,7 @@ class TestOrigenDeMover(unittest.TestCase):
             Mover(dron, localizacion1, localizacion2, inicio_sim=0, duracion_sim=3)
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1, localizacion2],
             drones=[dron],
             cajas=[],
@@ -1072,7 +1072,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
 
         acciones = [Mover(dron, deposito, localizacion1, inicio_sim=0, duracion_sim=1)]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1],
             drones=[dron],
             cajas=[],
@@ -1109,7 +1109,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
             Mover(dron, deposito, localizacion1, inicio_sim=1, duracion_sim=1),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1],
             drones=[dron],
             cajas=cajas,
@@ -1140,7 +1140,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
             Mover(dron, deposito, localizacion1, inicio_sim=1, duracion_sim=1),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1],
             drones=[dron],
             cajas=[caja],
@@ -1180,7 +1180,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
             Mover(dron, deposito, localizacion1, inicio_sim=1, duracion_sim=1),
         ]
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1],
             drones=[dron],
             cajas=[],
@@ -1243,7 +1243,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=4,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
 
         mundo._simulacion._reproducir()
         # A mitad de PonerCajaEnTransportador.
@@ -1283,7 +1283,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=1,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
@@ -1325,7 +1325,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=1,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
@@ -1369,7 +1369,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=1,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
@@ -1414,7 +1414,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=1,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertFalse(informe.ejecutable)
@@ -1457,7 +1457,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=1,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
         informe = ejecutar_plan(mundo)
 
         self.assertTrue(informe.ejecutable, informe.error)
@@ -1490,7 +1490,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=1,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
 
         mundo._simulacion._reproducir()
         mundo._simulacion._actualizar(3.0)
@@ -1533,7 +1533,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=4,
             ),
         ]
-        mundo = Mundo(acciones, **self._objetos())
+        mundo = Mundo(acciones=acciones, **self._objetos())
 
         mundo._simulacion._reproducir()
         # A mitad de SacarCajaDeTransportador.
@@ -1549,7 +1549,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
                 duracion_sim=1,
             ),
         ]
-        informe = ejecutar_plan(Mundo(coger, **self._objetos()))
+        informe = ejecutar_plan(Mundo(acciones=coger, **self._objetos()))
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertIs(self.transportador.propietario_actual, self.dron2)

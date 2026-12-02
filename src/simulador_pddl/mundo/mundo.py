@@ -57,8 +57,8 @@ class Mundo:
     problema. ``reiniciar()`` devuelve los objetos al estado en que estaban al
     construir este mundo.
 
-    Todos los argumentos menos ``acciones`` se pasan por nombre, para que cada
-    lista diga lo que contiene. Cada lista puede ser una lista o una tupla.
+    Todos los argumentos se pasan por nombre, para que cada lista diga lo que
+    contiene. Cada lista puede ser una lista o una tupla.
     Después, cada una se lee con una propiedad de solo lectura del mismo nombre,
     que devuelve una copia (p. ej. ``mundo.drones``). Así se puede consultar cómo
     ha quedado el problema aunque sus objetos se crearan dentro de la llamada.
@@ -94,7 +94,7 @@ class Mundo:
 
     Example:
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[deposito, localizacion1],
             drones=[dron],
             cajas=[caja],
@@ -108,8 +108,8 @@ class Mundo:
 
     def __init__(
         self,
-        acciones: Sequence[Accion],
         *,
+        acciones: Sequence[Accion],
         localizaciones: Sequence[Localizacion],
         drones: Sequence[Dron],
         cajas: Sequence[Caja],
@@ -121,7 +121,7 @@ class Mundo:
         # Mundo es solo la fachada pública: Simulacion comprueba el plan y lo
         # ejecuta. Las excepciones de la sección Raises salen de esa comprobación.
         self._simulacion = Simulacion(
-            acciones,
+            acciones=acciones,
             localizaciones=localizaciones,
             drones=drones,
             cajas=cajas,

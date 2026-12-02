@@ -102,7 +102,7 @@ objetivos = [
 ]
 
 nuevo_mundo = Mundo(
-    acciones,
+    acciones=acciones,
     localizaciones=localizaciones,
     drones=drones,
     cajas=cajas,
@@ -238,7 +238,7 @@ objetivos = [
 ]
 
 nuevo_mundo = Mundo(
-    acciones,
+    acciones=acciones,
     localizaciones=localizaciones,
     drones=drones,
     cajas=cajas,
@@ -326,7 +326,7 @@ def plan_planificador_b(p):   # El plan de otro planificador
 
 for crear_plan in (plan_planificador_a, plan_planificador_b):
     p = crear_problema()      # Objetos nuevos para cada plan
-    mundo = Mundo(crear_plan(p), ..., objetivos=crear_objetivos(p))
+    mundo = Mundo(acciones=crear_plan(p), ..., objetivos=crear_objetivos(p))
     informe = mundo.simulacion_texto()
 ```
 

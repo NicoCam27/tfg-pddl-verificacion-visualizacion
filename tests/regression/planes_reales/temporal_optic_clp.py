@@ -76,7 +76,7 @@ acciones = [
 ]
 
 mundo = Mundo(
-    acciones,
+    acciones=acciones,
     localizaciones=[deposito, loc1, loc2, loc3],
     drones=[dron1, dron2],
     cajas=[caja1, caja2, caja3],

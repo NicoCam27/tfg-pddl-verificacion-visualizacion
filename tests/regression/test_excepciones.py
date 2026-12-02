@@ -559,7 +559,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
 
     def test_argumentos_validos_construyen_un_mundo(self) -> None:
         """Comprueba que el plan y el problema de partida de las pruebas son válidos."""
-        Mundo([self.coger_caja], **self._objetos(), objetivos=[self.objetivo])
+        Mundo(acciones=[self.coger_caja], **self._objetos(), objetivos=[self.objetivo])
 
     def test_acciones_objetos_y_objetivos_pueden_ser_tuplas(self) -> None:
         """Comprueba que cada lista que recibe ``Mundo`` se puede dar como una tupla.
@@ -567,7 +567,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         La simulación guarda siempre listas propias, aunque reciba tuplas.
         """
         mundo = Mundo(
-            (self.coger_caja,),
+            acciones=(self.coger_caja,),
             localizaciones=(self.deposito,),
             drones=(self.dron,),
             cajas=(self.caja,),
@@ -596,7 +596,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             {self.coger_caja},
         ):
             with self.subTest(acciones=acciones), self.assertRaises(TypeError):
-                Mundo(acciones, **self._objetos())  # type: ignore[arg-type]
+                Mundo(acciones=acciones, **self._objetos())  # type: ignore[arg-type]
 
     def test_tipo_interno_de_la_lista_de_acciones_incorrecto(self) -> None:
         """Comprueba que ``acciones`` solo puede contener acciones."""
@@ -606,19 +606,25 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             [self.coger_caja, None],
         ):
             with self.subTest(acciones=acciones), self.assertRaises(TypeError):
-                Mundo(acciones, **self._objetos())  # type: ignore[arg-type]
+                Mundo(acciones=acciones, **self._objetos())  # type: ignore[arg-type]
+
+    def test_las_acciones_se_dan_por_nombre(self) -> None:
+        """Comprueba que ``acciones`` no se acepta como argumento posicional."""
+        with self.assertRaises(TypeError):
+            # Se pasa acciones en posición deliberadamente.
+            Mundo([self.coger_caja], **self._objetos())  # type: ignore[misc]
 
     def test_los_objetos_se_dan_por_nombre(self) -> None:
         """Comprueba que los objetos no se aceptan como una lista posicional.
 
         Cada tipo de objeto tiene su propio argumento por nombre, así que la forma
-        posicional, ``Mundo(acciones, [localizaciones, drones, cajas, personas])``,
-        se rechaza.
+        posicional, ``Mundo([localizaciones, drones, cajas, personas], ...)``, se
+        rechaza.
         """
         objetos = list(self._objetos().values())
         with self.assertRaises(TypeError):
             # Se pasa la forma posicional deliberadamente.
-            Mundo([self.coger_caja], objetos)  # type: ignore[misc, call-arg, arg-type]
+            Mundo(objetos, acciones=[self.coger_caja])  # type: ignore[misc, call-arg, arg-type]
 
     def test_cada_tipo_de_objeto_es_obligatorio(self) -> None:
         """Comprueba que omitir un tipo de objeto obligatorio lanza ``TypeError``."""
@@ -626,12 +632,12 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             objetos = self._objetos()
             del objetos[ausente]
             with self.subTest(ausente=ausente), self.assertRaises(TypeError):
-                Mundo([self.coger_caja], **objetos)
+                Mundo(acciones=[self.coger_caja], **objetos)
 
     def test_acciones_none(self) -> None:
         """Comprueba que dar ``None`` como ``acciones`` lanza ``TypeError``."""
         with self.assertRaises(TypeError):
-            Mundo(None, **self._objetos())  # type: ignore[arg-type]
+            Mundo(acciones=None, **self._objetos())  # type: ignore[arg-type]
 
     def test_tipo_interno_de_los_objetos_incorrecto(self) -> None:
         """Comprueba que cada tipo de objeto es una lista o tupla de su propio tipo."""
@@ -652,18 +658,22 @@ class TestExcepcionesSimulacion(unittest.TestCase):
                     self.subTest(nombre=nombre, incorrecto=incorrecto),
                     self.assertRaises(TypeError),
                 ):
-                    Mundo([self.coger_caja], **objetos)
+                    Mundo(acciones=[self.coger_caja], **objetos)
 
         # Una lista cada vez recibe un objeto de otro tipo.
         for nombre in ("localizaciones", "drones", "cajas", "personas", "contenidos"):
             objetos = self._objetos()
             objetos[nombre].append(self.transportador)
             with self.subTest(elemento_incorrecto=nombre), self.assertRaises(TypeError):
-                Mundo([self.coger_caja], **objetos)
+                Mundo(acciones=[self.coger_caja], **objetos)
 
         # Lo mismo para la lista opcional de transportadores.
         with self.assertRaises(TypeError):
-            Mundo([self.coger_caja], **self._objetos(), transportadores=[self.caja])  # type: ignore[list-item]
+            Mundo(
+                acciones=[self.coger_caja],
+                **self._objetos(),
+                transportadores=[self.caja],  # type: ignore[list-item]
+            )
 
     def test_accion_con_un_objeto_no_declarado(self) -> None:
         """Comprueba que una acción solo puede usar los objetos que se dieron."""
@@ -700,7 +710,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         for tipo, (accion, mensaje) in no_declarado.items():
             with self.subTest(no_declarado=tipo):
                 with self.assertRaises(ValueError) as contexto:
-                    Mundo([accion], **self._objetos())
+                    Mundo(acciones=[accion], **self._objetos())
                 self.assertEqual(str(contexto.exception), mensaje)
 
     def test_accion_de_transportador_sin_lista_de_transportadores(self) -> None:
@@ -710,7 +720,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         )
 
         with self.assertRaises(ValueError) as contexto:
-            Mundo([coger], **self._objetos())
+            Mundo(acciones=[coger], **self._objetos())
         self.assertEqual(
             str(contexto.exception),
             "la acción CogerTransportador no se puede realizar si no se dan "
@@ -719,7 +729,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
 
         # Con la lista, pero sin ese transportador en ella.
         with self.assertRaises(ValueError) as contexto:
-            Mundo([coger], **self._objetos(), transportadores=[])
+            Mundo(acciones=[coger], **self._objetos(), transportadores=[])
         self.assertEqual(
             str(contexto.exception),
             "el transportador transportador1 no aparece en la lista de "
@@ -736,7 +746,11 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             [self.objetivo, "objetivo"],
         ):
             with self.subTest(objetivos=objetivos), self.assertRaises(TypeError):
-                Mundo([self.coger_caja], **self._objetos(), objetivos=objetivos)  # type: ignore[arg-type]
+                Mundo(
+                    acciones=[self.coger_caja],
+                    **self._objetos(),
+                    objetivos=objetivos,  # type: ignore[arg-type]
+                )
 
     def test_el_error_de_un_argumento_opcional_menciona_none(self) -> None:
         """Comprueba que el error de los argumentos opcionales menciona ``None``.
@@ -749,14 +763,14 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         for nombre in ("transportadores", "objetivos"):
             with self.subTest(nombre=nombre):
                 with self.assertRaises(TypeError) as contexto:
-                    Mundo([self.coger_caja], **self._objetos(), **{nombre: 5})  # type: ignore[arg-type]
+                    Mundo(acciones=[self.coger_caja], **self._objetos(), **{nombre: 5})  # type: ignore[arg-type]
                 self.assertEqual(
                     str(contexto.exception),
                     f"'{nombre}' debe ser una lista, una tupla o None, se recibió 5",
                 )
 
         with self.assertRaises(TypeError) as contexto:
-            Mundo([self.coger_caja], **{**self._objetos(), "drones": 5})  # type: ignore[arg-type]
+            Mundo(acciones=[self.coger_caja], **{**self._objetos(), "drones": 5})  # type: ignore[arg-type]
         self.assertEqual(
             str(contexto.exception),
             "'drones' debe ser una lista o una tupla, se recibió 5",
@@ -789,7 +803,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         for tipo, (cambio, mensaje) in no_declarado.items():
             with self.subTest(no_declarado=tipo):
                 with self.assertRaises(ValueError) as contexto:
-                    Mundo([self.coger_caja], **{**self._objetos(), **cambio})
+                    Mundo(acciones=[self.coger_caja], **{**self._objetos(), **cambio})
                 self.assertEqual(str(contexto.exception), mensaje)
 
     def test_objeto_en_una_localizacion_no_declarada(self) -> None:
@@ -833,7 +847,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         for tipo, (cambio, mensaje) in no_declarada.items():
             with self.subTest(no_declarada=tipo):
                 with self.assertRaises(ValueError) as contexto:
-                    Mundo([self.coger_caja], **{**self._objetos(), **cambio})
+                    Mundo(acciones=[self.coger_caja], **{**self._objetos(), **cambio})
                 self.assertEqual(str(contexto.exception), mensaje)
 
     def test_brazo_de_dos_drones(self) -> None:
@@ -846,7 +860,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
 
         with self.assertRaises(ValueError) as contexto:
             Mundo(
-                [self.coger_caja],
+                acciones=[self.coger_caja],
                 **{**self._objetos(), "drones": [self.dron, otro_dron]},
             )
 
@@ -862,13 +876,13 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         En el mundo nuevo no estaría ni en curso ni pendiente, así que nunca
         terminaría y el plan no llegaría a acabar.
         """
-        primer_mundo = Mundo([self.coger_caja], **self._objetos())
+        primer_mundo = Mundo(acciones=[self.coger_caja], **self._objetos())
 
         for instante, caso in ((0, "empezada"), (1, "terminada")):
             with self.subTest(caso=caso):
                 primer_mundo.avanzar_hasta(instante)
                 with self.assertRaises(ValueError) as contexto:
-                    Mundo([self.coger_caja], **self._objetos())
+                    Mundo(acciones=[self.coger_caja], **self._objetos())
                 self.assertEqual(
                     str(contexto.exception),
                     f"la acción {self.coger_caja.desc!r} ya empezó en otro mundo: "
@@ -882,7 +896,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         pasos del plan, y es al ejecutarlo cuando la segunda choca con la primera.
         """
         with self.assertRaises(ValueError) as contexto:
-            Mundo([self.coger_caja, self.coger_caja], **self._objetos())
+            Mundo(acciones=[self.coger_caja, self.coger_caja], **self._objetos())
         self.assertEqual(
             str(contexto.exception),
             f"la acción {self.coger_caja.desc!r} aparece más de una vez en la "
@@ -890,7 +904,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         )
 
         otra_igual = CogerCaja(self.dron, self.brazo, self.caja, inicio_sim=0)
-        mundo = Mundo([self.coger_caja, otra_igual], **self._objetos())
+        mundo = Mundo(acciones=[self.coger_caja, otra_igual], **self._objetos())
         informe = mundo.avanzar_hasta(0)
         self.assertEqual(informe.veredicto, InformeVerificacion.NO_EJECUTABLE)
         self.assertIs(informe.accion_fallida, otra_igual)
@@ -973,7 +987,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         for caso, (cambio, mensaje) in repetido.items():
             with self.subTest(repetido=caso):
                 with self.assertRaises(ValueError) as contexto:
-                    Mundo([self.coger_caja], **{**self._objetos(), **cambio})
+                    Mundo(acciones=[self.coger_caja], **{**self._objetos(), **cambio})
                 self.assertEqual(str(contexto.exception), mensaje)
 
     def test_objetivo_con_un_objeto_no_declarado(self) -> None:
@@ -1031,7 +1045,11 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         for tipo, (objetivo, mensaje) in no_declarado.items():
             with self.subTest(no_declarado=tipo):
                 with self.assertRaises(ValueError) as contexto:
-                    Mundo([self.coger_caja], **self._objetos(), objetivos=[objetivo])
+                    Mundo(
+                        acciones=[self.coger_caja],
+                        **self._objetos(),
+                        objetivos=[objetivo],
+                    )
                 self.assertEqual(str(contexto.exception), mensaje)
 
     def test_objetivo_con_un_contenido_que_la_persona_no_necesita(self) -> None:
@@ -1044,7 +1062,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         objetivo = PersonaTieneContenido(self.persona, MEDICINA)
 
         with self.assertRaises(ValueError) as contexto:
-            Mundo([self.coger_caja], **self._objetos(), objetivos=[objetivo])
+            Mundo(acciones=[self.coger_caja], **self._objetos(), objetivos=[objetivo])
 
         self.assertIn("persona1", str(contexto.exception))
         self.assertIn("medicina", str(contexto.exception))
@@ -1060,7 +1078,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         objetos = self._objetos() | {"personas": [persona_sin_necesidades]}
 
         with self.assertRaises(ValueError) as contexto:
-            Mundo([self.coger_caja], **objetos, objetivos=[objetivo])  # type: ignore[arg-type]
+            Mundo(acciones=[self.coger_caja], **objetos, objetivos=[objetivo])  # type: ignore[arg-type]
 
         self.assertIn("la persona persona2 no necesita nada", str(contexto.exception))
 
@@ -1076,7 +1094,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             self.dron, self.brazo, self.caja, self.persona, inicio_sim=1
         )
         mundo = Mundo(
-            [self.coger_caja, entregar_caja],
+            acciones=[self.coger_caja, entregar_caja],
             **self._objetos(),
             objetivos=[self.objetivo],
         )
@@ -1086,7 +1104,9 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             mundo.simulacion_texto()
         self.assertNotIn(COMIDA, self.persona.necesidades)
 
-        mundo_siguiente = Mundo([], **self._objetos(), objetivos=[self.objetivo])
+        mundo_siguiente = Mundo(
+            acciones=[], **self._objetos(), objetivos=[self.objetivo]
+        )
 
         self.assertEqual(
             mundo_siguiente.verificar().veredicto, InformeVerificacion.VALIDO

@@ -92,7 +92,7 @@ class TestPlanesPlanificadoresReales(unittest.TestCase):
 
         def crear_mundo(plan: dict[str, Any]) -> Mundo:
             return Mundo(
-                plan["acciones"],
+                acciones=plan["acciones"],
                 localizaciones=plan["ubicaciones"],
                 drones=plan["drones"],
                 cajas=plan["cajas"],

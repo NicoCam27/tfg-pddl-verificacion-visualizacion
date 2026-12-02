@@ -43,7 +43,7 @@ Ejemplo:
     objetivos = [PersonaTieneContenido(persona1, comida)]
 
     mundo = Mundo(
-        acciones,
+        acciones=acciones,
         localizaciones=[deposito, localizacion1],
         drones=[dron1],
         cajas=[caja1],

@@ -538,7 +538,7 @@ def construir_mundo(problema: Problema) -> Mundo:
         for tipo, *nombres in problema.objetivos
     ]
     return Mundo(
-        acciones,
+        acciones=acciones,
         localizaciones=localizaciones,
         drones=drones,
         cajas=cajas,

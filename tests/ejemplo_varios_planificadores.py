@@ -57,7 +57,7 @@ def plan_planificador_b(p):
 for crear_plan in (plan_planificador_a, plan_planificador_b):
     p = crear_problema()  # Objetos nuevos para cada plan
     mundo = Mundo(
-        crear_plan(p),
+        acciones=crear_plan(p),
         localizaciones=[p.deposito, p.loc1, p.loc2],
         drones=[p.dron],
         cajas=[p.caja],

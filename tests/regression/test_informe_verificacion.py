@@ -78,7 +78,7 @@ def crear_mundo_que_falla(*, al_terminar: bool) -> Mundo:
             Mover(dron, deposito, loc1, 1, 1),
         ]
     return Mundo(
-        acciones,
+        acciones=acciones,
         localizaciones=[deposito, loc1],
         drones=[dron],
         cajas=[caja1, caja2],
@@ -177,7 +177,7 @@ class TestInformeNoSigueALaSimulacion(unittest.TestCase):
         caja = Caja("caja1", deposito, COMIDA)
         persona = Persona("persona1", deposito, COMIDA)
         self.mundo = Mundo(
-            [
+            acciones=[
                 CogerCaja(dron, brazo, caja, 0, 1),
                 EntregarCaja(dron, brazo, caja, persona, 1, 1),
             ],
@@ -241,7 +241,7 @@ class TestExplicacionFalloNoSigueALaSimulacion(unittest.TestCase):
         self.otro_sitio = Localizacion("otro_sitio")
         self.dron = Dron("dron1", self.deposito, [Brazo("brazo")])
         self.mundo = Mundo(
-            [Mover(self.dron, self.deposito, self.otro_sitio, 0, 1)],
+            acciones=[Mover(self.dron, self.deposito, self.otro_sitio, 0, 1)],
             localizaciones=[self.deposito, self.meta, self.otro_sitio],
             drones=[self.dron],
             cajas=[],
@@ -282,7 +282,7 @@ class TestEjecucionSinTerminar(unittest.TestCase):
         # La caja se entrega en t=3, cuando termina EntregarCaja, y siguen dos
         # movimientos más.
         self.mundo = Mundo(
-            [
+            acciones=[
                 CogerCaja(dron, brazo, caja, 0, 1),
                 Mover(dron, deposito, localizacion1, 1, 1),
                 EntregarCaja(dron, brazo, caja, persona, 2, 1),
@@ -354,7 +354,7 @@ class TestPlanSinObjetivos(unittest.TestCase):
         localizacion1 = Localizacion("localizacion1")
         dron = Dron("dron1", deposito, [Brazo("brazo")])
         mundo = Mundo(
-            [Mover(dron, deposito, localizacion1, 0, 1)],
+            acciones=[Mover(dron, deposito, localizacion1, 0, 1)],
             localizaciones=[deposito, localizacion1],
             drones=[dron],
             cajas=[],
@@ -407,7 +407,7 @@ class TestPlanSinObjetivos(unittest.TestCase):
         """Comprueba que un plan vacío sin objetivos es ``"EJECUTABLE"``."""
         deposito = Localizacion("deposito")
         mundo = Mundo(
-            [],
+            acciones=[],
             localizaciones=[deposito],
             drones=[Dron("dron1", deposito, [Brazo("brazo")])],
             cajas=[],
@@ -434,7 +434,7 @@ class TestPeriodosDeObjetivos(unittest.TestCase):
     def ejecutar_plan(self, movimientos: list[Accion]) -> InformeVerificacion:
         """Ejecuta los movimientos. El objetivo es que el dron esté en el depósito."""
         mundo = Mundo(
-            movimientos,
+            acciones=movimientos,
             localizaciones=[self.deposito, self.localizacion1],
             drones=[self.dron],
             cajas=[],
@@ -497,7 +497,7 @@ class TestInstanteObjetivoDeEntrega(unittest.TestCase):
         self.caja = Caja("caja1", deposito, COMIDA)
         self.persona = Persona("persona1", deposito, COMIDA)
         self.mundo = Mundo(
-            [
+            acciones=[
                 CogerCaja(dron, self.brazo, self.caja, 0, 1),
                 EntregarCaja(dron, self.brazo, self.caja, self.persona, 2, 3),
             ],

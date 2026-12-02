@@ -100,9 +100,9 @@ class Simulacion:
     usuario solo utiliza ``Mundo``, todos los miembros de ``Simulacion`` salvo el
     constructor son privados.
 
-    Todos los argumentos menos ``acciones`` se pasan por nombre, como en ``Mundo``.
-    Cada uno es una lista o una tupla, salvo ``transportadores`` y ``objetivos``,
-    que también pueden ser ``None``.
+    Todos los argumentos se pasan por nombre, como en ``Mundo``. Cada uno es una
+    lista o una tupla, salvo ``transportadores`` y ``objetivos``, que también
+    pueden ser ``None``.
 
     Args:
         acciones: Las acciones del plan.
@@ -126,8 +126,8 @@ class Simulacion:
 
     def __init__(
         self,
-        acciones: Sequence[Accion],
         *,
+        acciones: Sequence[Accion],
         localizaciones: Sequence[Localizacion],
         drones: Sequence[Dron],
         cajas: Sequence[Caja],

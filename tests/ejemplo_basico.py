@@ -52,7 +52,7 @@ objetivos = [
 ]
 
 nuevo_mundo = Mundo(
-    acciones,
+    acciones=acciones,
     localizaciones=localizaciones,
     drones=drones,
     cajas=cajas,

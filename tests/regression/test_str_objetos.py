@@ -67,7 +67,7 @@ class TestStrObjetos(unittest.TestCase):
     def ejecutar_plan(self, acciones: list[Accion]) -> None:
         """Ejecuta las acciones como un plan y comprueba que es ejecutable."""
         mundo = Mundo(
-            acciones,
+            acciones=acciones,
             localizaciones=[self.deposito],
             drones=[self.dron],
             cajas=[self.caja],
@@ -249,7 +249,7 @@ class TestReprMundoEInforme(unittest.TestCase):
         loc1 = Localizacion("loc1")
         dron = Dron("dron1", deposito, [Brazo("brazo")])
         self.mundo = Mundo(
-            [Mover(dron, deposito, loc1, 0, 1)],
+            acciones=[Mover(dron, deposito, loc1, 0, 1)],
             localizaciones=[deposito, loc1],
             drones=[dron],
             cajas=[],

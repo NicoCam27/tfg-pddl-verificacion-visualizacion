@@ -112,7 +112,7 @@ def crear_mundo(*, objetivos: str = "alcanzables", con_error: bool = False) -> M
         lista_objetivos.append(DronEnLocalizacion(dron, loc2))
 
     return Mundo(
-        acciones,
+        acciones=acciones,
         localizaciones=[deposito, loc1, loc2],
         drones=[dron],
         cajas=[caja],
@@ -139,7 +139,7 @@ def crear_mundo_con_dos_brazos() -> Mundo:
     persona = Persona("persona1", deposito, COMIDA)
 
     return Mundo(
-        [
+        acciones=[
             CogerCaja(dron, izquierdo, caja1, 0, 2),
             EntregarCaja(dron, derecho, caja2, persona, 1, 1),
             Mover(dron, deposito, loc1, 3, 1),
@@ -527,7 +527,7 @@ class TestObjetosDeLaLista(unittest.TestCase):
         caja = Caja("caja1", deposito, COMIDA)
         transportador = Transportador("transportador1", deposito, 2)
         mundo = Mundo(
-            [
+            acciones=[
                 CogerCaja(dron, brazo, caja, 0, 1),
                 PonerCajaEnTransportador(dron, brazo, caja, transportador, 1, 1),
                 CogerTransportador(dron, brazo, transportador, 2, 1),
@@ -701,7 +701,7 @@ class TestPanelLateral(unittest.TestCase):
         idas = [(deposito, loc1), (loc1, deposito)] * 6
         personas = [Persona(f"persona{i}", deposito, COMIDA) for i in range(12)]
         self.mundo_largo = Mundo(
-            [
+            acciones=[
                 Mover(dron, origen, destino, i, 1)
                 for i, (origen, destino) in enumerate(idas)
             ],
