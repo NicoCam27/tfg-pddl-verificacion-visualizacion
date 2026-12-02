@@ -1,21 +1,3 @@
-"""Resultado de verificar un plan: si se pudo ejecutar y si resolvió el problema.
-
-Son dos preguntas distintas, y este módulo las mantiene separadas. Un plan es
-ejecutable si ninguna de sus acciones falla, y eso solo se sabe al llegar a su
-final. Resuelve el problema si además su estado final cumple todos los
-objetivos. Así, un plan vacío nunca falla, pero solo resuelve el problema si
-los objetivos ya se cumplen al inicio.
-
-Las dos respuestas dan uno de cinco veredictos: ``"NO EJECUTABLE"`` si falla
-una acción, ``"INCOMPLETO"`` si la ejecución se detiene antes del final sin que
-falle ninguna (p. ej. porque se cierra la ventana de una simulación visual),
-``"EJECUTABLE"`` si termina sin objetivos que comprobar, ``"NO RESUELVE"`` si
-termina sin cumplirlos todos y ``"VÁLIDO"`` si los cumple.
-
-``InformeVerificacion`` es el informe de una ejecución, con su veredicto, y
-``EstadoObjetivo`` anota cómo le fue a cada objetivo.
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -26,14 +8,15 @@ if TYPE_CHECKING:
 
 
 class EstadoObjetivo:
-    """EstadoObjetivo anota cómo le fue a un objetivo a lo largo de una ejecución.
+    """EstadoObjetivo es el estado de un objetivo a lo largo de una ejecución.
 
+    El informe tiene uno por objetivo (``InformeVerificacion.estados_objetivos``).
     ``logrado_en`` y ``roto_en`` describen el último periodo en el que se cumplió
     el objetivo. Juntos distinguen un objetivo que nunca se cumplió de uno que se
     cumplió y que después el plan deshizo, dos defectos muy distintos. Si el
-    objetivo se cumple, se rompe y se vuelve a cumplir, solo se guarda el último
-    periodo, para que el informe nunca dé a entender que el objetivo se cumplió
-    durante un hueco en el que no se cumplía.
+    objetivo se cumple, deja de cumplirse y se vuelve a cumplir, solo se guarda el
+    último periodo, para que el informe nunca dé a entender que el objetivo se
+    cumplió durante un hueco en el que no se cumplía.
 
     Args:
         objetivo: El objetivo que se sigue.
@@ -54,13 +37,19 @@ class EstadoObjetivo:
         return f"[{marca}] {self._objetivo._describir()}"
 
     def _observar(self, *, cumplido: bool, tiempo_simulacion: float) -> None:
-        """Anota si el objetivo se cumple en ``tiempo_simulacion``."""
+        """Anota si el objetivo se cumple en ``tiempo_simulacion``.
+
+        ``cumplido`` es el resultado de ``Objetivo._se_cumple()`` en ese instante.
+        Actualiza el último periodo en que se cumple el objetivo y, mientras no se
+        cumple, guarda por qué (``Objetivo._explicar_fallo()``).
+        """
         if cumplido and not self._cumplido:
-            # Ahora empieza un nuevo periodo en el que se cumple el objetivo.
+            # Empieza un nuevo periodo en el que se cumple el objetivo. El final
+            # del anterior ya no cuenta: solo se guarda el último periodo.
             self._logrado_en = tiempo_simulacion
             self._roto_en = None
         elif not cumplido and self._cumplido:
-            # Ahora termina ese periodo: el plan ha deshecho el objetivo.
+            # Termina ese periodo: el plan ha deshecho el objetivo.
             self._roto_en = tiempo_simulacion
 
         self._cumplido = cumplido
@@ -74,14 +63,14 @@ class EstadoObjetivo:
         self._explicacion_fallo = None
 
     def _texto_tiempos(self) -> str:
-        """Devuelve, como texto, cuándo se logró y cuándo se rompió el objetivo."""
+        """Devuelve un texto con cuándo se logró y dejó de cumplirse el objetivo."""
         if self._cumplido:
             # Mientras se cumple, _logrado_en nunca es None: _observar() lo pone al
             # empezar cada periodo en que se cumple el objetivo.
             return f"cumplido desde t={self._logrado_en:.2f}s"
 
         # Si no se cumple, los dos tiempos son None (nunca se cumplió) o los dos
-        # tienen valor (se cumplió y después se rompió).
+        # tienen valor (se cumplió y después dejó de cumplirse).
         if self._roto_en is not None:
             return (
                 f"se cumplió en t={self._logrado_en:.2f}s "
@@ -114,17 +103,17 @@ class EstadoObjetivo:
         """Cuándo dejó de cumplirse el objetivo, o ``None``.
 
         Es el final del último periodo en que se cumplió, en segundos de
-        simulación. Es ``None`` si el objetivo se cumple ahora o si nunca se cumplió.
+        simulación. Es ``None`` si el objetivo se cumplía en la última observación
+        (``cumplido``) o si nunca se cumplió.
         """
         return self._roto_en
 
     @property
     def explicacion_fallo(self) -> str | None:
-        """Por qué no se cumple el objetivo, o ``None`` mientras se cumpla.
+        """Por qué no se cumplía el objetivo, o ``None`` si se cumplía.
 
-        Cada vez que se observa el objetivo y no se cumple,
-        ``Objetivo._explicar_fallo()`` escribe la explicación, que se guarda como
-        texto. Así, un informe muestra la explicación de su instante
+        La explicación se guarda como texto en cada observación en que el
+        objetivo no se cumple, así que un informe muestra la de su instante
         (``InformeVerificacion.instante``), aunque después la simulación siga
         avanzando o se reinicie.
         """
@@ -134,6 +123,12 @@ class EstadoObjetivo:
 class InformeVerificacion:
     """InformeVerificacion es el informe de la ejecución de un plan, con su veredicto.
 
+    Responde a dos preguntas distintas, que mantiene separadas: si el plan se pudo
+    ejecutar y si resolvió el problema. Un plan es ejecutable si ninguna de sus
+    acciones falla, y eso solo se sabe al llegar a su final. Resuelve el problema
+    si además su estado final cumple todos los objetivos. Así, un plan vacío nunca
+    falla, pero solo resuelve el problema si los objetivos ya se cumplen al inicio.
+
     ``veredicto`` es uno de cinco textos, que se muestran al usuario. Cada texto
     tiene una constante de la clase, indicada entre paréntesis, para que el código
     compare con la constante y no con el texto. Las condiciones se comprueban en
@@ -141,19 +136,22 @@ class InformeVerificacion:
 
     * ``"NO EJECUTABLE"`` (``NO_EJECUTABLE``): falló una acción.
     * ``"INCOMPLETO"`` (``INCOMPLETO``): no falló ninguna acción, pero la
-      ejecución se detuvo antes del final del plan (p. ej. porque se cerró la
-      ventana de una simulación visual), así que las acciones restantes y el
-      estado final no llegaron a comprobarse.
+      ejecución se detuvo antes del final del plan (p. ej. porque se pidió a
+      ``Mundo.avanzar_hasta()`` un instante anterior o se cerró la ventana de
+      una simulación visual), así que las acciones restantes y el estado final
+      no llegaron a comprobarse.
     * ``"EJECUTABLE"`` (``EJECUTABLE``): el plan entero se ejecutó sin errores,
-      pero el problema no tiene objetivos, así que no había nada más que comprobar.
+      pero el problema no tiene objetivos, así que solo se pudo comprobar que se
+      ejecuta, no que lo resuelva.
     * ``"NO RESUELVE"`` (``NO_RESUELVE``): el plan entero se ejecutó, pero algún
       objetivo no se cumple.
     * ``"VÁLIDO"`` (``VALIDO``): el plan entero se ejecutó y se cumplen todos los
       objetivos.
 
-    Todos los argumentos se pasan por nombre, y se pueden leer después mediante
-    una propiedad de solo lectura con el mismo nombre: un informe no se puede
-    cambiar una vez creado.
+    El usuario no lo crea: lo devuelven los métodos de ``Mundo`` que ejecutan el
+    plan. Cada argumento se puede leer después mediante una propiedad de solo
+    lectura con el mismo nombre, así que un informe no se puede cambiar una vez
+    creado.
 
     Args:
         ejecutable: Si no ha fallado ninguna acción.
@@ -165,8 +163,8 @@ class InformeVerificacion:
             ``None`` si no falló ninguna.
         fallo_en: El instante en que falló la acción, o ``None`` si no falló
             ninguna.
-        estados_objetivos: El estado de cada objetivo, en el orden en que se
-            dieron los objetivos.
+        estados_objetivos: El estado de cada objetivo, en el mismo orden que la
+            lista ``objetivos`` de ``Mundo``
         acciones_totales: El número de acciones del plan.
         acciones_terminadas: El número de acciones que terminaron.
     """
@@ -196,9 +194,8 @@ class InformeVerificacion:
         self._error = error
         self._accion_fallida = accion_fallida
         self._fallo_en = fallo_en
-        # Simulacion ya pasa una lista nueva con copias de sus estados, para que el
-        # informe no cambie cuando la simulación avance o se reinicie, así que aquí
-        # no hace falta copiarla.
+        # Simulacion._crear_informe() ya pasa una lista nueva con copias de sus
+        # estados, así que aquí no hace falta copiarla.
         self._estados_objetivos = estados_objetivos
         self._acciones_totales = acciones_totales
         self._acciones_terminadas = acciones_terminadas
@@ -214,7 +211,12 @@ class InformeVerificacion:
     # ------------------------------------------------------------------
 
     def resumen(self) -> str:
-        """Devuelve el veredicto y sus motivos, como texto de varias líneas."""
+        """Devuelve el veredicto y sus motivos, como texto de varias líneas.
+
+        Dice cómo terminó la ejecución y el estado de cada objetivo, con sus
+        tiempos y, si no se cumple, por qué. ``Mundo.simulacion_texto()`` lo
+        imprime al terminar, y ``str(informe)`` devuelve el mismo texto.
+        """
         lineas = [f"Veredicto: {self.veredicto}"]
 
         if self._error is not None:
@@ -260,7 +262,11 @@ class InformeVerificacion:
 
     @property
     def ejecutable(self) -> bool:
-        """Si no ha fallado ninguna acción."""
+        """Si no ha fallado ninguna acción hasta el instante del informe.
+
+        Solo dice que el plan entero se ejecuta sin fallos si además
+        ``completado`` es ``True``.
+        """
         return self._ejecutable
 
     @property
@@ -290,8 +296,9 @@ class InformeVerificacion:
         """La acción que falló, o ``None`` si ninguna falló.
 
         Es la misma acción que se dio en el plan, no una copia, así que se puede
-        buscar en la lista de acciones, p. ej. con ``acciones.index()``. El mensaje
-        de ``error`` dice por qué falló.
+        buscar en la lista de acciones, p. ej. con
+        ``mundo.acciones.index(informe.accion_fallida)``. La propiedad ``error``
+        dice por qué falló.
         """
         return self._accion_fallida
 
@@ -307,7 +314,7 @@ class InformeVerificacion:
 
     @property
     def estados_objetivos(self) -> list[EstadoObjetivo]:
-        """El estado de cada objetivo, en el orden en que se dieron los objetivos.
+        """El estado de cada objetivo, en el mismo orden que ``Mundo.objetivos``.
 
         Devuelve una copia de la lista, así que añadirle o quitarle estados no
         cambia el informe.
@@ -321,7 +328,7 @@ class InformeVerificacion:
 
     @property
     def acciones_terminadas(self) -> int:
-        """El número de acciones que terminaron."""
+        """El número de acciones que habían terminado en el instante del informe."""
         return self._acciones_terminadas
 
     # ------------------------------------------------------------------
@@ -330,17 +337,17 @@ class InformeVerificacion:
 
     @property
     def tiene_objetivos(self) -> bool:
-        """Si el problema recibió algún objetivo."""
+        """Si el problema tiene algún objetivo."""
         return len(self._estados_objetivos) > 0
 
     @property
     def objetivos_no_cumplidos(self) -> list[EstadoObjetivo]:
-        """El estado de cada objetivo que no se cumplía al crear el informe."""
+        """El estado de cada objetivo que no se cumplía en el instante del informe."""
         return [estado for estado in self._estados_objetivos if not estado.cumplido]
 
     @property
     def objetivos_cumplidos(self) -> list[EstadoObjetivo]:
-        """El estado de cada objetivo que se cumplía al crear el informe."""
+        """El estado de cada objetivo que se cumplía en el instante del informe."""
         return [estado for estado in self._estados_objetivos if estado.cumplido]
 
     @property
@@ -348,10 +355,9 @@ class InformeVerificacion:
         """El veredicto de la ejecución: una de las cinco constantes de la clase."""
         if not self._ejecutable:
             return self.NO_EJECUTABLE
-        # Aquí ya no ha fallado ninguna acción, de modo que un plan sin terminar se
-        # detuvo antes de tiempo, p. ej. porque se cerró la ventana. Esto se mira
-        # antes que los objetivos: las acciones que quedan no se llegaron a
-        # intentar, y un objetivo cumplido a mitad del plan aún podía deshacerse.
+        # Un plan que se detuvo sin fallar se mira antes que los objetivos: las
+        # acciones que quedan no se llegaron a intentar, y un objetivo cumplido a
+        # mitad del plan aún podía deshacerse.
         if not self._completado:
             return self.INCOMPLETO
         # Sin objetivos el plan no puede llamarse válido, solo ejecutable:

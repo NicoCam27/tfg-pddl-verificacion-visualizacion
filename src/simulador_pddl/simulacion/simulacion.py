@@ -1,34 +1,3 @@
-"""Simulación: valida un plan y dirige su ejecución a lo largo del tiempo.
-
-Una ``Simulacion`` se construye a partir de las acciones del plan, los objetos
-del problema y, si los hay, sus objetivos. Al construirse comprueba que cada
-acción y cada objetivo solo se refieren a objetos declarados, que los drones,
-las cajas, las personas y los transportadores están en localizaciones
-declaradas, que las cajas y las personas solo usan contenidos declarados, que
-ningún brazo pertenece a dos drones, que no hay dos objetos con el mismo nombre,
-que ninguna acción aparece dos veces en el plan, que ninguna acción ha empezado
-ya en otra simulación y que ningún objetivo es imposible de lograr desde el
-estado inicial. Que ningún dron se mueva mientras hace otra cosa, ni un brazo
-haga dos cosas a la vez, se comprueba al ejecutar, cuando empieza cada acción.
-
-Después, ``_avanzar_hasta()`` aplica en orden temporal los efectos ``at start`` y
-``at end`` de cada acción hasta un instante dado (``_actualizar()`` lo usa para
-avanzar tic a tic), y ``_crear_informe()`` devuelve el informe con el veredicto
-(ver ``InformeVerificacion``). Un plan clásico, sin tiempos, se simula igual: sus
-pasos se numeran desde 0, y el paso ``i`` es una acción con ``inicio_sim=i`` y
-``duracion_sim=1``. ``_reiniciar()`` vuelve al estado capturado cuando se
-construyó la simulación.
-
-``Mundo`` es el punto de entrada público y la única clase que crea una
-``Simulacion``: ``Mundo.verificar()`` ejecuta el plan sin imprimir nada,
-``Mundo.simulacion_texto()`` lo ejecuta en una terminal,
-``Mundo.simulacion_visual()`` lo ejecuta en una ventana de pygame, donde el
-``Renderizador`` lo dibuja y el ``PanelControl`` muestra sus controles, y
-``Mundo.avanzar_hasta()`` lo ejecuta solo hasta un instante, sin imprimir nada.
-Como el usuario solo utiliza ``Mundo``, nunca una ``Simulacion``, todos los
-miembros de ``Simulacion`` salvo el constructor son privados.
-"""
-
 from __future__ import annotations
 
 import copy
@@ -78,10 +47,10 @@ def _lista_tipada[T](
     el usuario modifica después su lista. ``nombre_argumento`` es el argumento de
     ``Mundo`` del que viene la lista, y aparece en el mensaje de error.
 
-    Si ``admite_none`` es verdadero, el mensaje dice "una lista, una tupla o None"
-    en lugar de "una lista o una tupla", porque ese argumento de ``Mundo`` también
-    acepta ``None``, como ``transportadores`` y ``objetivos``. ``None`` nunca llega
-    a esta función: ``Simulacion`` lo trata antes de llamarla.
+    Si ``admite_none`` es ``True``, el mensaje dice ``"una lista, una tupla o None"``
+    en lugar de ``"una lista o una tupla"``, porque ese argumento de ``Mundo``
+    también acepta ``None`` (solo ``transportadores`` y ``objetivos``). ``None``
+    nunca llega a esta función: ``Simulacion`` lo trata antes de llamarla.
 
     Raises:
         TypeError: Si ``lista_recibida`` no es una lista o una tupla, o contiene algo
@@ -109,15 +78,31 @@ def _lista_tipada[T](
 
 
 class Simulacion:
-    """Simulacion valida un plan y lo ejecuta a lo largo del tiempo simulado.
+    """Simulacion comprueba un plan y lo ejecuta a lo largo del tiempo simulado.
 
-    Al construirla se comprueban el plan y los objetivos (ver el docstring del
-    módulo) y se captura el estado del mundo, para que ``_reiniciar()`` pueda
-    volver a él. Una simulación empieza en pausa, en el instante 0.
+    Al construirse lanza una excepción si encuentra un error que se puede ver sin
+    ejecutar el plan: tipos incorrectos, referencias a objetos no declarados, un
+    brazo en dos drones, nombres o acciones repetidos, acciones que ya empezaron
+    en otra simulación u objetivos imposibles. La lista completa está en el
+    ``Raises:`` de ``Mundo``. Que ningún dron se mueva mientras hace otra cosa, ni
+    un brazo haga dos cosas a la vez, se comprueba en cambio al ejecutar, cuando
+    empieza cada acción: un plan así es ``"NO EJECUTABLE"``, no una excepción.
 
-    Todos los argumentos menos ``acciones`` se pasan por nombre. Cada uno es una
-    lista o una tupla, salvo ``transportadores`` y ``objetivos``, que también
-    pueden ser ``None``.
+    Una simulación empieza en pausa, en el instante 0. ``_avanzar_hasta()`` aplica
+    en orden temporal los efectos ``at start`` y ``at end`` de cada acción hasta
+    un instante dado (``_actualizar()`` lo usa para avanzar tic a tic), y
+    ``_crear_informe()`` devuelve el informe con el veredicto
+    (``InformeVerificacion``). ``_reiniciar()`` vuelve al instante 0, con los
+    objetos en el estado capturado al construir la simulación (``InstantaneaMundo``).
+
+    ``Mundo`` es la única clase que crea una ``Simulacion``, y sus métodos la
+    ejecutan sin imprimir nada, en la terminal o en una ventana de pygame. Como el
+    usuario solo utiliza ``Mundo``, todos los miembros de ``Simulacion`` salvo el
+    constructor son privados.
+
+    Todos los argumentos menos ``acciones`` se pasan por nombre, como en ``Mundo``.
+    Cada uno es una lista o una tupla, salvo ``transportadores`` y ``objetivos``,
+    que también pueden ser ``None``.
 
     Args:
         acciones: Las acciones del plan.
@@ -135,10 +120,8 @@ class Simulacion:
             el plan puede resultar ejecutable, pero nunca válido.
     """
 
-    # Acciones que ocupan el dron entero: mientras se mueve no puede hacer nada
-    # más. Las demás (coger o soltar una caja o un transportador, entregar una caja
-    # y meter o sacar una caja de un transportador) solo ocupan un brazo, así que
-    # dos brazos distintos pueden trabajar a la vez.
+    # Los movimientos ocupan el dron entero, y las demás acciones solo su brazo
+    # (ver _error_de_solapamiento()).
     _TIPOS_ACCION_DRON_ENTERO = (Mover, MoverTransportador)
 
     def __init__(
@@ -191,8 +174,6 @@ class Simulacion:
             EstadoObjetivo(objetivo) for objetivo in self._objetivos
         ]
 
-        # _reiniciar() vuelve al estado del momento en que se construyó esta
-        # Simulacion, no al del momento en que se crearon los objetos.
         self._instantanea_inicial = InstantaneaMundo._capturar(
             self._drones, self._cajas, self._personas, self._todos_los_transportadores
         )
@@ -215,11 +196,12 @@ class Simulacion:
         self._error: str | None = None
         self._accion_fallida: Accion | None = None
 
-        # Funciones opcionales que se llaman con cada acción justo después de que
-        # empiece o termine, si no son None. Solo _simulacion_texto() les da valor,
-        # para imprimir en la terminal una línea por cada acción que empieza o
-        # termina. Así _actualizar() no imprime nada por su cuenta, y la simulación
-        # visual ejecuta el mismo código sin escribir en la terminal.
+        # Las funciones que se llaman con cada acción justo después de que empiece
+        # o termine, o None si no hay que llamar a ninguna. Solo _simulacion_texto()
+        # les da valor, mientras ejecuta el plan, para imprimir en la terminal una
+        # línea por cada acción que empieza o termina. Así _avanzar_hasta() no
+        # imprime nada por su cuenta, y las demás formas de ejecutar el plan usan el
+        # mismo código sin escribir en la terminal.
         self._al_iniciar_accion: Callable[[Accion], None] | None = None
         self._al_terminar_accion: Callable[[Accion], None] | None = None
 
@@ -245,11 +227,11 @@ class Simulacion:
     def _exigir_dentro(objeto: ObjetoDominio, coleccion: Sequence[object]) -> None:
         """Lanza ``ValueError`` si ``objeto`` no está en ``coleccion``."""
         if objeto not in coleccion:
-            msg_no_mencionado = (
+            msg_no_declarado = (
                 f"{con_articulo(objeto)} no aparece en la lista de "
                 f"{tipo_en_plural(objeto)} dada"
             )
-            raise ValueError(msg_no_mencionado)
+            raise ValueError(msg_no_declarado)
 
     def _exigir_lista_de_transportadores(self, accion: Accion) -> None:
         """Lanza ``ValueError`` si el problema no tiene lista de transportadores."""
@@ -261,7 +243,7 @@ class Simulacion:
             raise ValueError(msg_sin_transportadores)
 
     def _exigir_objetos_declarados(self, accion: Accion) -> None:
-        """Lanza ``ValueError`` si la acción usa un objeto que no se declaró.
+        """Lanza ``ValueError`` si ``accion`` usa un objeto que no se declaró.
 
         También si usa un transportador y el problema no tiene lista de
         transportadores.
@@ -321,9 +303,9 @@ class Simulacion:
         Cada dron, caja, persona y transportador tiene que estar en una
         localización declarada, y cada caja y cada necesidad tienen que usar un
         contenido declarado. Una localización o un contenido mal escritos (p. ej.
-        ``"deposto"`` por ``"deposito"``) harían que el plan pareciera no válido,
-        o dejarían un objeto que la ventana no puede dibujar, así que se rechazan
-        al construir.
+        ``"deposto"`` por ``"deposito"``) harían fallar el plan por un error del
+        problema, o dejarían un objeto que la ventana no puede dibujar, así que se
+        rechazan al construir.
         """
         objetos: list[Dron | Caja | Persona | Transportador] = [
             *self._drones,
@@ -364,8 +346,9 @@ class Simulacion:
 
         En el dominio, cada brazo es de un solo dron. Dos drones con el mismo
         objeto ``Brazo`` compartirían lo que sujeta el brazo, y la comprobación
-        de solapamientos, que agrupa las acciones por dron, no los detendría: un
-        plan imposible podría resultar ejecutable sin ningún error.
+        de solapamientos, que agrupa las acciones por dron, no detectaría que los
+        dos lo usan a la vez: un plan imposible podría resultar ejecutable sin
+        ningún error.
         """
         duenos: dict[Brazo, Dron] = {}
         for dron in self._drones:
@@ -469,18 +452,17 @@ class Simulacion:
             admite_none=True,
         )
         for objetivo in lista_objetivos:
-            # Un objetivo sobre un objeto no declarado nunca se podría lograr, así
-            # que se rechaza al construir en lugar de dar el plan por no válido.
-            # También se rechaza un objetivo que ningún plan puede lograr desde el
-            # estado inicial (p. ej. que una persona posea un contenido que no
-            # necesita): eso lo comprueba _validar_alcanzable().
+            # Un objetivo sobre un objeto no declarado, o que ningún plan puede
+            # lograr desde el estado inicial (p. ej. que una persona posea un
+            # contenido que no necesita), daría siempre "NO RESUELVE", así que se
+            # rechaza al construir: el error está en el problema, no en el plan.
             for referenciado in objetivo.objetos.values():
-                self._exigir_declarado(referenciado, objetivo)
+                self._exigir_declarado_en_objetivo(referenciado, objetivo)
             objetivo._validar_alcanzable()
 
         return lista_objetivos
 
-    def _exigir_declarado(
+    def _exigir_declarado_en_objetivo(
         self, referenciado: ObjetoReferenciado, objetivo: Objetivo
     ) -> None:
         """Lanza ``ValueError`` si ``referenciado`` no se declaró.
@@ -497,12 +479,12 @@ class Simulacion:
             raise ValueError(msg_sin_transportadores)
 
         if referenciado not in self._lista_declarada(referenciado):
-            msg_objeto_no_mencionado = (
+            msg_no_declarado = (
                 f"el objetivo {objetivo._describir()!r} se refiere "
                 f"{con_preposicion_a(con_articulo(referenciado))}, que no aparece "
                 f"en la lista de {tipo_en_plural(referenciado)} dada"
             )
-            raise ValueError(msg_objeto_no_mencionado)
+            raise ValueError(msg_no_declarado)
 
     # ------------------------------------------------------------------
     # Ejecución del plan
@@ -527,13 +509,12 @@ class Simulacion:
         Se aplican todos los sucesos de ``tiempo_objetivo``, así que una acción que
         empieza en ese instante queda recién empezada. Si el plan termina antes,
         el reloj se detiene en el instante de su último suceso y la simulación se
-        pone en pausa. Si falla una acción, se detiene en ella. No hace nada
-        después de que una acción haya fallado.
+        pone en pausa. Si falla una acción, el reloj se queda en el instante del
+        fallo. No hace nada después de que una acción haya fallado.
 
-        Lo llaman ``_actualizar()``, que antes comprueba que la simulación no está
-        en pausa, y ``Mundo.verificar()``, ``Mundo.avanzar_hasta()``,
-        ``_simulacion_texto()`` y ``_saltar_a_accion()`` de la ventana, que avanzan
-        aunque lo esté. Por eso este método no mira la pausa.
+        No mira la pausa, porque solo la respeta ``_actualizar()``, que la
+        comprueba antes de llamarlo. Las demás llamadas avanzan aunque la
+        simulación esté en pausa.
         """
         if self._tiene_error:
             return
@@ -565,8 +546,8 @@ class Simulacion:
                 return
 
         # Si el plan ha terminado, el reloj se queda en el instante de su último
-        # suceso y no avanza hasta el final del tic, que no tiene por qué ser un
-        # instante del plan: depende de dt y del redondeo de las sumas.
+        # suceso y no avanza hasta tiempo_objetivo, que no tiene por qué ser un
+        # instante del plan (p. ej. el final de un tic, o math.inf).
         if self._terminada:
             self._reproduciendo = False
             return
@@ -635,11 +616,11 @@ class Simulacion:
         """Devuelve el error si ``accion`` choca con una acción en curso, o ``None``.
 
         El recurso que no se puede compartir es el brazo, no el dron: un dron con
-        dos brazos puede coger dos cajas a la vez, y los planificadores que
-        paralelizan (lpg-td) lo hacen. Lo que sí ocupa el dron entero es moverse,
-        porque se lleva consigo todo lo que sujeta. Una acción que termina en el
-        mismo instante en que empieza ``accion`` ya no está en curso, porque los
-        finales se procesan antes que los inicios.
+        dos brazos puede coger dos cajas a la vez, y un planificador temporal puede
+        generar planes así. Lo que sí ocupa el dron entero es moverse, porque se
+        lleva consigo todo lo que sujeta. Una acción que termina en el mismo instante
+        en que empieza ``accion`` ya no está en curso, porque los finales se procesan
+        antes que los inicios.
         """
         for activa in self._acciones_activas:
             if activa.dron is not accion.dron:
@@ -669,8 +650,8 @@ class Simulacion:
     def _iniciar_accion(self, accion: Accion) -> None:
         """Aplica los efectos ``at start`` de ``accion``.
 
-        Si choca con una acción en curso del mismo dron o del mismo brazo, o si
-        sus efectos fallan, detiene la simulación con el mensaje de error.
+        Si choca con una acción en curso (``_error_de_solapamiento()``) o si sus
+        efectos fallan, detiene la simulación con el mensaje de error.
         """
         error = self._error_de_solapamiento(accion)
         if error is None:
@@ -705,7 +686,7 @@ class Simulacion:
         self._acciones_activas.remove(accion)
 
         # Los efectos ``at end`` ya se han aplicado, así que este es el momento de
-        # comprobar si un objetivo se acaba de lograr o de romper.
+        # comprobar si un objetivo se acaba de lograr o ha dejado de cumplirse.
         self._evaluar_objetivos()
 
         if self._al_terminar_accion is not None:
@@ -715,8 +696,8 @@ class Simulacion:
         """Anota si cada objetivo se cumple en el instante actual.
 
         Se llama al construir y al reiniciar la simulación y después de cada
-        suceso, no solo cuando termina el plan: así se distingue un objetivo que
-        nunca se cumplió de uno que se cumplió y que después el plan deshizo.
+        suceso que se aplica sin errores: así se distingue un objetivo que nunca
+        se cumplió de uno que se cumplió y que después el plan deshizo.
         """
         for estado_objetivo in self._estados_objetivos:
             estado_objetivo._observar(
@@ -745,7 +726,7 @@ class Simulacion:
         self._reproduciendo = False
 
     def _reiniciar(self) -> None:
-        """Vuelve al instante 0 y al estado del mundo al construir la simulación.
+        """Vuelve al instante 0, con los objetos en su estado inicial.
 
         También olvida lo que pasó en la ejecución: qué acciones empezaron o
         terminaron, el error, si lo hubo, y cuándo se cumplió cada objetivo.
@@ -767,8 +748,8 @@ class Simulacion:
         for estado_objetivo in self._estados_objetivos:
             estado_objetivo._reiniciar()
 
-        # El mundo se ha restaurado, así que los objetivos vuelven a empezar desde
-        # su estado inicial, no desde el que quedó al final de la ejecución.
+        # Con los objetos ya restaurados, se anota qué objetivos se cumplen en el
+        # estado inicial: alguno puede cumplirse antes de empezar el plan.
         self._evaluar_objetivos()
 
     # ------------------------------------------------------------------
@@ -780,9 +761,9 @@ class Simulacion:
 
         El informe dice si el plan es ejecutable hasta ahora y si resuelve el
         problema. Los objetivos no se evalúan de nuevo, porque su estado ya
-        corresponde al del mundo: se evalúan tras el inicio y el final de cada
-        acción, los únicos momentos en que el mundo cambia. Antes de que el plan
-        termine, el veredicto es ``"INCOMPLETO"``
+        corresponde al de los objetos: se evalúan tras el inicio y el final de
+        cada acción, los únicos momentos en que cambian los objetos. Antes de que
+        el plan termine, el veredicto es ``"INCOMPLETO"``
         (``InformeVerificacion.INCOMPLETO``), salvo que ya haya fallado una
         acción: solo una ejecución terminada puede decir si el plan es válido.
         """
@@ -793,8 +774,9 @@ class Simulacion:
             error=self._error,
             accion_fallida=self._accion_fallida,
             # Después de un error el reloj ya no avanza, así que sigue en el
-            # instante del suceso que falló. No se deduce de la acción (si había
-            # empezado), porque eso cambia al reiniciar, y el informe no.
+            # instante del suceso que falló. No se deduce de los tiempos de la
+            # acción (su inicio o su final, según si había empezado), porque eso
+            # cambia al reiniciar, y el informe no.
             fallo_en=self._tiempo_simulacion if self._tiene_error else None,
             # Copias, no los estados de la propia simulación: _reiniciar() y las
             # actualizaciones posteriores los cambian, y un informe tiene que
@@ -815,12 +797,9 @@ class Simulacion:
         ``NO TERMINA`` con ella, en el instante en que falló, antes del error.
 
         Returns:
-            El ``InformeVerificacion`` de la ejecución. La ejecución siempre llega
-            al final del plan o se detiene en la primera acción que falla, así que
-            el veredicto nunca es ``"INCOMPLETO"``: ``informe.ejecutable`` dice si
-            se aplicaron todas las acciones, e ``informe.es_valido`` si, además,
-            se cumplen todos los objetivos al final (un plan sin objetivos es
-            ``"EJECUTABLE"``, nunca ``"VÁLIDO"``).
+            El ``InformeVerificacion`` de la ejecución. Su veredicto nunca es
+            ``"INCOMPLETO"``, porque la ejecución siempre llega al final del plan
+            o se detiene en la primera acción que falla.
         """
         # Los drones narran mediante logging, no con print(), para que la
         # biblioteca no diga nada cuando la usa otro código. _simulacion_texto()
@@ -829,7 +808,7 @@ class Simulacion:
         logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
 
         # Solo durante esta ejecución: al terminar vuelven a None, para que una
-        # simulación visual posterior no imprima nada en la terminal.
+        # ejecución posterior con otro método no imprima nada en la terminal.
         self._al_iniciar_accion = lambda accion: print(
             f"[t={self._tiempo_simulacion:6.2f}s] INICIA  {accion.desc}"
         )
@@ -881,7 +860,6 @@ class Simulacion:
         tanto si falló al empezar como al terminar. Así las cuentas siempre suman
         el total del plan.
         """
-        # La acción que falló no cuenta como pendiente ni como empezada.
         otras = [
             accion for accion in self._acciones if accion is not self._accion_fallida
         ]
@@ -916,7 +894,7 @@ class Simulacion:
     def _puede_reproducir(self) -> bool:
         """Si pulsar reproducir haría algo.
 
-        El panel de control lo usa para atenuar el botón de reproducir.
+        La ventana lo usa para atenuar el botón de reproducir del panel de control.
         """
         return not self._tiene_error and not self._terminada
 

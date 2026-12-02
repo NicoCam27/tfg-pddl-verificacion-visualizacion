@@ -1,11 +1,3 @@
-"""Instantánea y restauración del estado de la simulación.
-
-Una ``InstantaneaMundo`` captura, de cada objeto que participa en una simulación
-(drones, brazos, cajas, personas y, si los hay, transportadores), el estado que
-la simulación puede cambiar, y más tarde puede devolver todos los objetos a ese
-mismo estado, que es lo que hace falta para reiniciar una simulación.
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -27,6 +19,9 @@ def _copiar_valor(valor: object) -> object:
     restaurar. Si la instantánea y el mundo compartieran una lista, cambiar el
     mundo después de un reinicio cambiaría también la instantánea, y un segundo
     reinicio ya no volvería al estado inicial.
+
+    La copia es superficial a propósito: los objetos de la lista siguen siendo
+    las mismas instancias que reciben las acciones del plan.
     """
     if isinstance(valor, list):
         return list(valor)
@@ -34,27 +29,30 @@ def _copiar_valor(valor: object) -> object:
 
 
 class InstantaneaMundo:
-    """InstantaneaMundo guarda el estado de un mundo para poder restaurarlo después.
+    """InstantaneaMundo guarda el estado de los objetos para restaurarlo después.
 
-    ``Simulacion`` crea una al construirse, con ``InstantaneaMundo._capturar()``
-    (no con el constructor), y la restaura en ``_reiniciar()``. El estado se
-    restaura en las mismas instancias.
+    ``Simulacion`` crea una instantánea al construirse, con
+    ``InstantaneaMundo._capturar()`` (no con el constructor), y en ``_reiniciar()``
+    la usa para devolver los objetos al estado guardado, en las mismas instancias:
+    son las que reciben las acciones del plan.
+
+    El estado guardado es el inicial del problema: el que tienen los objetos al
+    construir el ``Mundo``, no el que tenían al crearse. Los dos solo difieren si
+    otro mundo ya los usó.
 
     No guarda el estado de las acciones ni el de la propia simulación (el reloj,
     el error): ``Simulacion._reiniciar()`` los devuelve siempre al principio de
-    una ejecución, con todas las acciones sin empezar (``Accion._reiniciar()``),
-    que es como están siempre al construirla.
+    una ejecución, con el reloj a 0, sin error y con todas las acciones sin
+    empezar (``Accion._reiniciar()``). Las acciones están siempre así al construir
+    la simulación, porque ``Mundo`` rechaza una acción que ya empezó en otro mundo.
 
     Args:
-        registros: Para cada objeto, el valor de cada uno de sus atributos
-            privados que una simulación puede cambiar, indexado por el nombre
-            del atributo.
+        registros: Para cada objeto (el propio objeto, no una copia), el valor
+            de cada uno de sus atributos privados que una simulación puede
+            cambiar, indexado por el nombre del atributo.
     """
 
     def __init__(self, registros: dict[ObjetoDominio, dict[str, object]]) -> None:
-        # Las claves son los propios objetos, no copias. Solo su estado se guarda
-        # aparte, en los valores. Las acciones del plan apuntan a esas instancias,
-        # así que el estado tiene que volver a ellas.
         self._registros = registros
 
     def __repr__(self) -> str:
@@ -68,14 +66,13 @@ class InstantaneaMundo:
         personas: list[Persona],
         transportadores: list[Transportador],
     ) -> InstantaneaMundo:
-        """Captura el estado actual de cada objeto del mundo.
+        """Devuelve una instantánea con el estado actual de los objetos del mundo.
 
-        Las listas no se comprueban aquí: ``Simulacion`` las valida al
-        construirse, antes de capturar. ``transportadores`` nunca es ``None``: en
-        un problema sin transportadores, ``Simulacion`` pasa una lista vacía.
+        Los brazos no se pasan aparte: se capturan a través de sus drones. Las
+        listas no se comprueban aquí: ``Simulacion`` las valida al construirse,
+        antes de capturar. ``transportadores`` nunca es ``None``: en un problema
+        sin transportadores, ``Simulacion`` pasa una lista vacía.
         """
-        # Un registro por objeto: el valor de cada atributo privado, indexado por
-        # su nombre, para que _restaurar() lo escriba con setattr().
         registros: dict[ObjetoDominio, dict[str, object]] = {}
 
         # Solo se captura el estado que una simulación puede cambiar. Los
@@ -123,21 +120,22 @@ class InstantaneaMundo:
         return cls(registros)
 
     def _restaurar(self) -> None:
-        """Devuelve cada objeto capturado a su estado de la instantánea.
+        """Restaura el estado guardado en cada objeto capturado.
 
         Los atributos privados se escriben directamente, no mediante los métodos
         de los objetos, por dos razones. Muchos métodos solo cambian el estado en
         un sentido, el de la ejecución, y no tienen un método inverso:
         ``Persona._anadir_caja_poseida()`` quita una necesidad, pero ninguno la
-        devuelve. Y los que sí servirían tienen efectos o comprobaciones propios
-        de la ejecución: ``Dron._mover()`` mueve también lo que lleva el dron, y
-        ``Caja._asignar_a()`` exige que la caja esté disponible, cosa que a mitad
-        de la restauración puede no cumplirse todavía. La instantánea guarda un
-        estado que era coherente en conjunto, así que escribirlo atributo a
-        atributo, en cualquier orden, devuelve ese estado coherente.
+        devuelve. Además, los que sí servirían tienen efectos o comprobaciones
+        propios de la ejecución: ``Dron._mover()`` mueve también lo que lleva el
+        dron, y ``Caja._asignar_a()`` exige que la caja esté disponible, así que
+        habría que liberarla antes y el orden de las llamadas importaría. La
+        instantánea guarda un estado que era coherente en conjunto, así que
+        escribirlo atributo a atributo, en cualquier orden, recupera ese estado
+        coherente.
 
-        Las listas se escriben como copias, para que la instantánea se pueda
-        restaurar más de una vez.
+        Las listas se escriben como copias (``_copiar_valor()``), para que la
+        instantánea sirva para más de un reinicio.
         """
         for objeto_dominio, valores in self._registros.items():
             for atributo, valor in valores.items():
