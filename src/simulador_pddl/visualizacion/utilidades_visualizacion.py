@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pygame
+
+from simulador_pddl.visualizacion.colores import _COLOR_BORDE, _COLOR_TEXTO
+
+if TYPE_CHECKING:
+    from simulador_pddl.objetos.caja import Caja
+
+# El tamaño inicial de la ventana, en píxeles, y también el de diseño: a este
+# tamaño la escala es 1, y todo lo que se dibuja crece o encoge en proporción
+# a él.
+_ANCHO_POR_DEFECTO = 1400
+_ALTO_POR_DEFECTO = 850
+
+# El tamaño mínimo de la ventana, en píxeles: uno menor se sube a este. Con
+# _ANCHO_MINIMO, los controles del panel aún caben y se pueden pulsar (ver
+# PanelControl._redimensionar()).
+_ANCHO_MINIMO = 800
+_ALTO_MINIMO = 600
+
+# La ventana tiene dos escalas. El mundo tiene que caber a lo ancho y a lo alto,
+# así que su escala depende de los dos (ver Renderizador._escala). Los paneles son
+# franjas cuyas medidas solo dependen del ancho (ver _escala_paneles()).
+# Límites de la escala del mundo: por debajo el texto ya no se leería, y por
+# encima todo crecería sin necesidad.
+_ESCALA_MINIMA_MUNDO = 0.6
+_ESCALA_MAXIMA_MUNDO = 1.8
+# Límites de la escala de los paneles, para que se puedan usar en ventanas
+# estrechas y no crezcan sin límite en ventanas muy anchas.
+_ESCALA_MINIMA_PANELES = 0.7
+_ESCALA_MAXIMA_PANELES = 1.4
+
+# Los colores del botón. Los que comparte con otras partes de la ventana están en
+# colores.py.
+_COLOR_BOTON = (180, 180, 180)
+_COLOR_BOTON_DESACTIVADO = (120, 120, 120)
+
+# Medidas del botón, en píxeles.
+_RADIO_ESQUINA_BOTON = 8
+_GROSOR_BORDE_BOTON = 2
+# Espacio entre la etiqueta y cada lado del botón.
+_MARGEN_ETIQUETA_BOTON = 4
+
+
+def _escala_paneles(ancho_ventana: int) -> float:
+    """Devuelve la escala de los paneles para una ventana de ese ancho.
+
+    Es el ancho de la ventana respecto a ``_ANCHO_POR_DEFECTO`` (1 con la ventana
+    por defecto), limitado entre ``_ESCALA_MINIMA_PANELES`` y
+    ``_ESCALA_MAXIMA_PANELES``.
+    """
+    return max(
+        _ESCALA_MINIMA_PANELES,
+        min(_ESCALA_MAXIMA_PANELES, ancho_ventana / _ANCHO_POR_DEFECTO),
+    )
+
+
+def _truncar(fuente: pygame.font.Font, texto: str, ancho_maximo: int) -> str:
+    """Devuelve ``texto`` ajustado a ``ancho_maximo`` píxeles de ancho.
+
+    Si es más ancho, se acorta y termina en ``"..."``. Lo usan los textos de la
+    ventana que pueden no caber en su sitio: los de los dos paneles y el mensaje de
+    error que dibuja el ``Renderizador``.
+    """
+    if fuente.size(texto)[0] <= ancho_maximo:
+        return texto
+
+    while texto and fuente.size(texto + "...")[0] > ancho_maximo:
+        texto = texto[:-1]
+
+    return texto + "..."
+
+
+def _describir_caja(caja: Caja) -> str:
+    """Devuelve la caja como texto, p. ej. ``"caja1 (comida)"``.
+
+    Lo usan las ayudas emergentes del mundo y los detalles del panel lateral.
+    """
+    return f"{caja.nombre} ({caja.contenido})"
+
+
+class Boton:
+    """Boton es un botón de la ventana que se puede pulsar.
+
+    Se crea sin posición ni tamaño: ``_colocar()`` se los da antes de dibujarlo.
+
+    Args:
+        texto: La etiqueta del botón.
+    """
+
+    def __init__(self, texto: str) -> None:
+        self._activado = True
+        self._texto = texto
+
+        # Los pone _colocar(), a partir del tamaño de la ventana.
+        self._rectangulo: pygame.Rect
+        self._fuente: pygame.font.Font
+
+    def __repr__(self) -> str:
+        return f"Boton({self._texto!r}, activado={self._activado!r})"
+
+    def _colocar(
+        self, x: int, y: int, ancho: int, alto: int, tamano_fuente: int
+    ) -> None:
+        """Da al botón su posición, su tamaño y el tamaño de su etiqueta, en píxeles.
+
+        ``x`` e ``y`` son su esquina superior izquierda, en coordenadas de la ventana.
+        """
+        self._rectangulo = pygame.Rect(x, y, ancho, alto)
+        self._fuente = pygame.font.SysFont(None, tamano_fuente)
+
+    def _dibujar(self, pantalla: pygame.Surface) -> None:
+        """Dibuja el botón en ``pantalla``, más oscuro si está desactivado."""
+        color = _COLOR_BOTON if self._activado else _COLOR_BOTON_DESACTIVADO
+
+        # Relleno
+        pygame.draw.rect(
+            pantalla, color, self._rectangulo, border_radius=_RADIO_ESQUINA_BOTON
+        )
+        # Borde
+        pygame.draw.rect(
+            pantalla,
+            _COLOR_BORDE,
+            self._rectangulo,
+            _GROSOR_BORDE_BOTON,
+            border_radius=_RADIO_ESQUINA_BOTON,
+        )
+
+        ancho_etiqueta = self._rectangulo.width - 2 * _MARGEN_ETIQUETA_BOTON
+        etiqueta = _truncar(self._fuente, self._texto, ancho_etiqueta)
+        texto = self._fuente.render(etiqueta, True, _COLOR_TEXTO)
+
+        # Etiqueta, centrada en el botón
+        pantalla.blit(texto, texto.get_rect(center=self._rectangulo.center))
+
+    def _pulsado(self, evento: pygame.event.Event) -> bool:
+        """Devuelve si ``evento`` es un clic izquierdo dentro del botón.
+
+        Un botón desactivado nunca cuenta como pulsado, así que devuelve ``False``.
+        """
+        if not self._activado:
+            return False
+
+        return (
+            evento.type == pygame.MOUSEBUTTONDOWN
+            and evento.button == pygame.BUTTON_LEFT
+            and self._rectangulo.collidepoint(evento.pos)
+        )

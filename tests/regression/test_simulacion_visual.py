@@ -43,10 +43,17 @@ from simulador_pddl import (
     Transportador,
 )
 from simulador_pddl.simulacion import InformeVerificacion
-from simulador_pddl.visualizacion import panel_control, renderizador
+from simulador_pddl.visualizacion import renderizador
 from simulador_pddl.visualizacion.panel_control import PanelControl
 from simulador_pddl.visualizacion.panel_lateral import PanelLateral
 from simulador_pddl.visualizacion.renderizador import Renderizador
+from simulador_pddl.visualizacion.utilidades_visualizacion import (
+    _ALTO_MINIMO,
+    _ALTO_POR_DEFECTO,
+    _ANCHO_MINIMO,
+    _ANCHO_POR_DEFECTO,
+    _MARGEN_ETIQUETA_BOTON,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -282,11 +289,11 @@ class TestDibujoSinPantalla(unittest.TestCase):
             personas=personas,
             contenidos=CONTENIDOS,
         )
-        ancho, alto = Renderizador.ANCHO_MINIMO, Renderizador.ALTO_MINIMO
+        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
         pantalla = Renderizador(ancho, alto)
         self.addCleanup(pantalla._cerrar)
         pantalla._poner_localizaciones(mundo._simulacion._localizaciones)
-        pantalla._reservar_panel(PanelControl(ancho, alto)._alto_panel)
+        pantalla._reservar_panel_control(PanelControl(ancho, alto)._alto_panel)
 
         # Las líneas de cada ayuda, tal como las devuelve _recortar_ayuda().
         lineas: list[list[tuple[str, str | None]]] = []
@@ -396,11 +403,11 @@ class TestDibujoSinPantalla(unittest.TestCase):
         )
         mundo.avanzar_hasta(math.inf)
 
-        ancho, alto = Renderizador.ANCHO_MINIMO, Renderizador.ALTO_MINIMO
+        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
         pantalla = Renderizador(ancho, alto)
         self.addCleanup(pantalla._cerrar)
         pantalla._poner_localizaciones(mundo._simulacion._localizaciones)
-        pantalla._reservar_panel(PanelControl(ancho, alto)._alto_panel)
+        pantalla._reservar_panel_control(PanelControl(ancho, alto)._alto_panel)
 
         # El ratón se pone en el centro del transportador, que es donde se ancla su
         # ayuda.
@@ -458,8 +465,8 @@ class TestDibujoSinPantalla(unittest.TestCase):
             self.dibujar_fotograma()
 
         # Un tamaño menor que el mínimo se sube al mínimo.
-        self.assertEqual(self.renderizador._ancho, Renderizador.ANCHO_MINIMO)
-        self.assertEqual(self.renderizador._alto, Renderizador.ALTO_MINIMO)
+        self.assertEqual(self.renderizador._ancho, _ANCHO_MINIMO)
+        self.assertEqual(self.renderizador._alto, _ALTO_MINIMO)
 
     def test_el_mundo_deja_al_panel_el_espacio_que_ocupa(self) -> None:
         """Comprueba que el mundo termina justo donde empieza el panel.
@@ -474,7 +481,7 @@ class TestDibujoSinPantalla(unittest.TestCase):
                 self.control._redimensionar(
                     self.renderizador._ancho, self.renderizador._alto
                 )
-                self.renderizador._reservar_panel(self.control._alto_panel)
+                self.renderizador._reservar_panel_control(self.control._alto_panel)
 
                 arriba_panel = (
                     self.control._boton_reproducir._rectangulo.y
@@ -492,14 +499,14 @@ class TestDibujoSinPantalla(unittest.TestCase):
         """Comprueba que los controles se pueden usar con el ancho mínimo de ventana.
 
         ``PanelControl`` no impone un ancho mínimo a los botones ni al deslizador,
-        porque la ventana nunca es más estrecha que ``Renderizador.ANCHO_MINIMO``.
+        porque la ventana nunca es más estrecha que ``_ANCHO_MINIMO``.
         Si ese mínimo bajara, esta prueba avisaría de que ya no basta: cada etiqueta
         tiene que caber en su botón y cada tramo del deslizador tiene que medir al
         menos 24 píxeles, el tamaño mínimo de un objetivo de clic de WCAG 2.2.
         """
         self.renderizador._redimensionar(1, 1)
         self.control._redimensionar(self.renderizador._ancho, self.renderizador._alto)
-        self.assertEqual(self.control._ancho, Renderizador.ANCHO_MINIMO)
+        self.assertEqual(self.control._ancho, _ANCHO_MINIMO)
 
         for boton in (
             self.control._boton_reproducir,
@@ -508,9 +515,7 @@ class TestDibujoSinPantalla(unittest.TestCase):
         ):
             with self.subTest(boton=boton._texto):
                 ancho_etiqueta = boton._fuente.size(boton._texto)[0]
-                ancho_disponible = (
-                    boton._rectangulo.width - 2 * panel_control._MARGEN_ETIQUETA_BOTON
-                )
+                ancho_disponible = boton._rectangulo.width - 2 * _MARGEN_ETIQUETA_BOTON
                 self.assertLessEqual(ancho_etiqueta, ancho_disponible)
 
         deslizador = self.control._deslizador
@@ -679,9 +684,9 @@ class TestSimulacionVisualSinPantalla(unittest.TestCase):
 
         with mock.patch.object(
             Renderizador,
-            "_reservar_panel",
+            "_reservar_panel_control",
             autospec=True,
-            side_effect=Renderizador._reservar_panel,
+            side_effect=Renderizador._reservar_panel_control,
         ) as reservar_panel:
             self.ejecutar_ventana(3, {1: [cambio_tamano]})
 
@@ -921,25 +926,19 @@ class TestArgumentosDeEjecucion(unittest.TestCase):
 class TestDocumentacionDeLaVentana(unittest.TestCase):
     """El docstring de ``Mundo.simulacion_visual()`` da los tamaños de la ventana."""
 
-    def test_el_docstring_da_los_tamanos_de_renderizador(self) -> None:
-        """Comprueba que el docstring da los cuatro tamaños de ``Renderizador``.
+    def test_el_docstring_da_los_tamanos_de_la_ventana(self) -> None:
+        """Comprueba que el docstring da los cuatro tamaños de la ventana.
 
-        El docstring escribe los valores, porque el usuario no importa
-        ``Renderizador``. Si cambia una de sus constantes, esta prueba falla hasta
-        que se cambie también el docstring.
+        El docstring escribe los valores, porque las constantes son privadas. Si
+        cambia una de ellas, esta prueba falla hasta que se cambie también el
+        docstring.
         """
         # Los espacios se unifican, para que la prueba no dependa de dónde se
         # parten las líneas del docstring.
         documentacion = " ".join((Mundo.simulacion_visual.__doc__ or "").split())
         frases = (
-            (
-                f"usa {Renderizador.ANCHO_POR_DEFECTO}. Un ancho menor que "
-                f"{Renderizador.ANCHO_MINIMO} se sube"
-            ),
-            (
-                f"usa {Renderizador.ALTO_POR_DEFECTO}. Un alto menor que "
-                f"{Renderizador.ALTO_MINIMO} se sube"
-            ),
+            f"usa {_ANCHO_POR_DEFECTO}. Un ancho menor que {_ANCHO_MINIMO} se sube",
+            f"usa {_ALTO_POR_DEFECTO}. Un alto menor que {_ALTO_MINIMO} se sube",
         )
         for frase in frases:
             with self.subTest(frase=frase):

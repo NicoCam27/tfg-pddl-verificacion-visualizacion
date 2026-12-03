@@ -25,12 +25,12 @@ from simulador_pddl.visualizacion.colores import (
     _COLOR_TEXTO_CLARO,
     _COLOR_TRANSPORTADOR,
 )
-from simulador_pddl.visualizacion.panel_control import (
+from simulador_pddl.visualizacion.utilidades_visualizacion import (
     Boton,
-    PanelControl,
+    _describir_caja,
+    _escala_paneles,
     _truncar,
 )
-from simulador_pddl.visualizacion.renderizador import Renderizador
 
 if TYPE_CHECKING:
     from simulador_pddl.acciones.accion import Accion
@@ -207,7 +207,7 @@ def _detalles_dron(dron: Dron) -> list[str]:
     detalles = [f"En {dron.localizacion.nombre}"]
     for brazo in dron.brazos:
         if brazo.caja is not None:
-            sujeta = Renderizador._describir_caja(brazo.caja)
+            sujeta = _describir_caja(brazo.caja)
         elif brazo.transportador is not None:
             sujeta = brazo.transportador.nombre
         else:
@@ -231,7 +231,7 @@ def _detalles_transportador(transportador: Transportador) -> list[str]:
     else:
         llevado = f"Lo lleva {con_articulo(propietario)} con {con_articulo(brazo)}"
     cajas = transportador.cajas_dentro
-    nombres_cajas = ", ".join(Renderizador._describir_caja(caja) for caja in cajas)
+    nombres_cajas = ", ".join(_describir_caja(caja) for caja in cajas)
     return [
         f"En {transportador.localizacion.nombre}",
         llevado,
@@ -263,9 +263,7 @@ def _detalles_persona(persona: Persona) -> list[str]:
     Dicen dónde está, lo que todavía necesita y las cajas que se le han entregado.
     """
     necesidades = ", ".join(necesidad.nombre for necesidad in persona.necesidades)
-    cajas = ", ".join(
-        Renderizador._describir_caja(caja) for caja in persona.cajas_poseidas
-    )
+    cajas = ", ".join(_describir_caja(caja) for caja in persona.cajas_poseidas)
     return [
         f"En {persona.localizacion.nombre}",
         f"Necesita: {necesidades}" if necesidades else "No necesita nada",
@@ -377,13 +375,7 @@ class PanelLateral:
         cambia el tamaño de la ventana. Las medidas se escalan con el ancho de la
         ventana, como las del panel de control.
         """
-        escala = max(
-            PanelControl._ESCALA_MINIMA,
-            min(
-                PanelControl._ESCALA_MAXIMA,
-                ancho_ventana / PanelControl._ANCHO_REFERENCIA,
-            ),
-        )
+        escala = _escala_paneles(ancho_ventana)
         self._margen = int(12 * escala)
         self._desplazamiento_por_unidad_rueda = int(40 * escala)
         self._ancho_barra = int(10 * escala)
@@ -770,7 +762,7 @@ class PanelLateral:
                 "Cajas",
                 [
                     (
-                        Renderizador._describir_caja(caja),
+                        _describir_caja(caja),
                         _COLOR_CAJA_ENTREGADA
                         if caja.estado == Caja.ENTREGADA
                         else _COLOR_CAJA,

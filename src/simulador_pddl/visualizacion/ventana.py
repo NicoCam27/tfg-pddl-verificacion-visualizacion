@@ -36,7 +36,7 @@ def _ejecutar_ventana(
 
     control = PanelControl(renderizador._ancho, renderizador._alto)
     # El renderizador reserva el alto del panel para no dibujar el mundo debajo.
-    renderizador._reservar_panel(control._alto_panel)
+    renderizador._reservar_panel_control(control._alto_panel)
     # El panel lateral empieza cerrado, pero su botón ya ocupa la esquina superior
     # derecha del mundo.
     lateral = PanelLateral(renderizador._ancho, renderizador._alto, control._alto_panel)
@@ -61,7 +61,7 @@ def _ejecutar_ventana(
                 # su nuevo tamaño, que cambia con el de la ventana.
                 if renderizador._gestionar_evento(evento):
                     control._redimensionar(renderizador._ancho, renderizador._alto)
-                    renderizador._reservar_panel(control._alto_panel)
+                    renderizador._reservar_panel_control(control._alto_panel)
                     lateral._redimensionar(
                         renderizador._ancho, renderizador._alto, control._alto_panel
                     )

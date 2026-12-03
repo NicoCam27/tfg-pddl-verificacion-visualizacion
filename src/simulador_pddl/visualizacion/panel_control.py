@@ -4,7 +4,12 @@ from typing import TYPE_CHECKING, Literal
 
 import pygame
 
-from simulador_pddl.visualizacion.colores import _COLOR_BORDE, _COLOR_TEXTO
+from simulador_pddl.visualizacion.colores import _COLOR_TEXTO
+from simulador_pddl.visualizacion.utilidades_visualizacion import (
+    Boton,
+    _escala_paneles,
+    _truncar,
+)
 
 if TYPE_CHECKING:
     from simulador_pddl.simulacion.simulacion import Simulacion
@@ -14,17 +19,9 @@ type _ComandoPanel = Literal["reproducir", "pausar", "reiniciar"]
 
 # Los colores que solo usa el panel de control. Los que comparte con otras partes
 # de la ventana están en colores.py.
-_COLOR_BOTON = (180, 180, 180)
-_COLOR_BOTON_DESACTIVADO = (120, 120, 120)
 _COLOR_BARRA_DESLIZADOR = (50, 50, 50)
 _COLOR_MARCA_DESLIZADOR = (110, 110, 110)
 _COLOR_MANDO_DESLIZADOR = (70, 130, 255)
-
-# Medidas del botón, en píxeles.
-_RADIO_ESQUINA_BOTON = 8
-_GROSOR_BORDE_BOTON = 2
-# Espacio entre la etiqueta y cada lado del botón.
-_MARGEN_ETIQUETA_BOTON = 4
 
 # Medidas del deslizador, en píxeles.
 _GROSOR_BARRA_DESLIZADOR = 4
@@ -34,91 +31,6 @@ _SEPARACION_ETIQUETA_DESLIZADOR = 6
 
 # Espacio entre las dos líneas de texto del panel, en píxeles.
 _INTERLINEADO_PANEL = 4
-
-
-def _truncar(fuente: pygame.font.Font, texto: str, ancho_maximo: int) -> str:
-    """Devuelve ``texto`` ajustado a ``ancho_maximo`` píxeles de ancho.
-
-    Si es más ancho, se acorta y termina en ``"..."``. Lo usan los textos de la
-    ventana que pueden no caber en su sitio: los de los dos paneles y el mensaje de
-    error que dibuja el ``Renderizador``.
-    """
-    if fuente.size(texto)[0] <= ancho_maximo:
-        return texto
-
-    while texto and fuente.size(texto + "...")[0] > ancho_maximo:
-        texto = texto[:-1]
-
-    return texto + "..."
-
-
-class Boton:
-    """Boton es un botón de la ventana que se puede pulsar.
-
-    Se crea sin posición ni tamaño: ``_colocar()`` se los da antes de dibujarlo.
-
-    Args:
-        texto: La etiqueta del botón.
-    """
-
-    def __init__(self, texto: str) -> None:
-        self._activado = True
-        self._texto = texto
-
-        # Los pone _colocar(), a partir del tamaño de la ventana.
-        self._rectangulo: pygame.Rect
-        self._fuente: pygame.font.Font
-
-    def __repr__(self) -> str:
-        return f"Boton({self._texto!r}, activado={self._activado!r})"
-
-    def _colocar(
-        self, x: int, y: int, ancho: int, alto: int, tamano_fuente: int
-    ) -> None:
-        """Da al botón su posición, su tamaño y el tamaño de su etiqueta, en píxeles.
-
-        ``x`` e ``y`` son su esquina superior izquierda, en coordenadas de la ventana.
-        """
-        self._rectangulo = pygame.Rect(x, y, ancho, alto)
-        self._fuente = pygame.font.SysFont(None, tamano_fuente)
-
-    def _dibujar(self, pantalla: pygame.Surface) -> None:
-        """Dibuja el botón en ``pantalla``, más oscuro si está desactivado."""
-        color = _COLOR_BOTON if self._activado else _COLOR_BOTON_DESACTIVADO
-
-        # Relleno
-        pygame.draw.rect(
-            pantalla, color, self._rectangulo, border_radius=_RADIO_ESQUINA_BOTON
-        )
-        # Borde
-        pygame.draw.rect(
-            pantalla,
-            _COLOR_BORDE,
-            self._rectangulo,
-            _GROSOR_BORDE_BOTON,
-            border_radius=_RADIO_ESQUINA_BOTON,
-        )
-
-        ancho_etiqueta = self._rectangulo.width - 2 * _MARGEN_ETIQUETA_BOTON
-        etiqueta = _truncar(self._fuente, self._texto, ancho_etiqueta)
-        texto = self._fuente.render(etiqueta, True, _COLOR_TEXTO)
-
-        # Etiqueta, centrada en el botón
-        pantalla.blit(texto, texto.get_rect(center=self._rectangulo.center))
-
-    def _pulsado(self, evento: pygame.event.Event) -> bool:
-        """Devuelve si ``evento`` es un clic izquierdo dentro del botón.
-
-        Un botón desactivado nunca cuenta como pulsado, así que devuelve ``False``.
-        """
-        if not self._activado:
-            return False
-
-        return (
-            evento.type == pygame.MOUSEBUTTONDOWN
-            and evento.button == pygame.BUTTON_LEFT
-            and self._rectangulo.collidepoint(evento.pos)
-        )
 
 
 class Deslizador:
@@ -272,14 +184,6 @@ class PanelControl:
         alto_ventana: El alto de la ventana, en píxeles.
     """
 
-    # El ancho de la ventana por defecto: con él, el panel se dibuja a su tamaño de
-    # diseño (escala 1). Debe coincidir con Renderizador.ANCHO_POR_DEFECTO.
-    _ANCHO_REFERENCIA = 1400
-    # Límites de la escala, para que el panel se pueda usar en ventanas estrechas y
-    # no crezca sin límite en ventanas muy anchas.
-    _ESCALA_MINIMA = 0.7
-    _ESCALA_MAXIMA = 1.4
-
     def __init__(self, ancho_ventana: int, alto_ventana: int) -> None:
         # Los controles se crean sin posición ni tamaño: _redimensionar() los coloca.
         self._boton_reproducir = Boton("Reproducir")
@@ -309,21 +213,15 @@ class PanelControl:
         ventana. Los botones miden su ancho de diseño escalado, y el deslizador
         ocupa el resto del ancho.
 
-        La ventana mide al menos ``Renderizador.ANCHO_MINIMO`` de ancho, así que
-        los controles no necesitan un ancho mínimo propio: incluso con ese ancho,
-        la etiqueta más larga cabe en su botón y cada tramo del deslizador mide más
-        de 24 píxeles, el tamaño mínimo de un objetivo de clic que recomienda
-        WCAG 2.2.
+        La ventana mide al menos ``_ANCHO_MINIMO`` de ancho, así que los controles
+        no necesitan un ancho mínimo propio: incluso con ese ancho, la etiqueta más
+        larga cabe en su botón y cada tramo del deslizador mide más de 24 píxeles,
+        el tamaño mínimo de un objetivo de clic que recomienda WCAG 2.2.
         """
         self._ancho = ancho_ventana
         self._alto = alto_ventana
 
-        # La escala es el ancho de la ventana respecto al de referencia (1 con la
-        # ventana por defecto).
-        escala = max(
-            self._ESCALA_MINIMA,
-            min(self._ESCALA_MAXIMA, self._ancho / self._ANCHO_REFERENCIA),
-        )
+        escala = _escala_paneles(self._ancho)
 
         # Cada medida es su valor de diseño (a escala 1) multiplicado por la escala.
         # Todas están en píxeles salvo los tamaños de fuente: el texto dibujado es más

@@ -18,7 +18,13 @@ pueden pulsar para saltar a su inicio, los objetivos y los objetos.
 eventos, avanza la simulación y dibuja cada fotograma. Lo llama
 ``Mundo.simulacion_visual()``.
 
-Solo ``ventana.py`` crea estas clases, así que el paquete no exporta nada. Todos
+``utilidades_visualizacion.py`` reúne los valores de diseño de la ventana (sus
+tamaños y los límites de sus dos escalas), para tenerlos en un solo sitio, y lo
+que usa más de una de las tres clases: la función que calcula la escala de los
+dos paneles, ``Boton`` y las funciones que acortan un texto y describen una caja.
+Los colores compartidos están en ``colores.py``.
+
+Solo ``ventana.py`` crea las tres clases, así que el paquete no exporta nada. Todos
 sus módulos salvo ``colores.py`` importan pygame, y por eso ``Mundo`` solo importa
 ``ventana.py`` dentro de ``simulacion_visual()``.
 """

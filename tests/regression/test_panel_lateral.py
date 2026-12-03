@@ -60,6 +60,10 @@ from simulador_pddl.visualizacion.panel_lateral import (
     _texto_objetivos,
 )
 from simulador_pddl.visualizacion.renderizador import Renderizador
+from simulador_pddl.visualizacion.utilidades_visualizacion import (
+    _ALTO_MINIMO,
+    _ANCHO_MINIMO,
+)
 from simulador_pddl.visualizacion.ventana import _saltar_a_accion
 
 if TYPE_CHECKING:
@@ -653,7 +657,7 @@ class TestPanelLateral(unittest.TestCase):
 
         Abierto, se dibuja con cada pestaña.
         """
-        ancho, alto = Renderizador.ANCHO_MINIMO, Renderizador.ALTO_MINIMO
+        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
         renderizador = Renderizador(ancho, alto)
         self.addCleanup(renderizador._cerrar)
         control = PanelControl(ancho, alto)
@@ -694,7 +698,7 @@ class TestPanelLateral(unittest.TestCase):
         dibuja, así que conoce la zona de la lista, la de su barra, lo que mide la
         lista y, en la pestaña del plan, dónde está cada acción.
         """
-        ancho, alto = Renderizador.ANCHO_MINIMO, Renderizador.ALTO_MINIMO
+        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
         deposito = Localizacion("deposito")
         loc1 = Localizacion("loc1")
         dron = Dron("dron1", deposito, [])

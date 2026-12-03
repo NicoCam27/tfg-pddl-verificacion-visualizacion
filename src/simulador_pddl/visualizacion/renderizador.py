@@ -18,7 +18,16 @@ from simulador_pddl.visualizacion.colores import (
     _COLOR_TEXTO_CLARO,
     _COLOR_TRANSPORTADOR,
 )
-from simulador_pddl.visualizacion.panel_control import _truncar
+from simulador_pddl.visualizacion.utilidades_visualizacion import (
+    _ALTO_MINIMO,
+    _ALTO_POR_DEFECTO,
+    _ANCHO_MINIMO,
+    _ANCHO_POR_DEFECTO,
+    _ESCALA_MAXIMA_MUNDO,
+    _ESCALA_MINIMA_MUNDO,
+    _describir_caja,
+    _truncar,
+)
 
 if TYPE_CHECKING:
     from simulador_pddl.objetos import Dron, Localizacion, Persona, Transportador
@@ -67,40 +76,24 @@ class Renderizador:
 
     ``_ejecutar_ventana()`` (en ``ventana.py``) le da las localizaciones con
     ``_poner_localizaciones()`` y el espacio de los dos paneles con
-    ``_reservar_panel()`` y ``_reservar_panel_lateral()``, y en cada fotograma le
-    pasa los eventos con ``_gestionar_evento()`` y lo dibuja con ``_dibujar()``. Al
-    terminar, ``_cerrar()`` cierra la ventana.
+    ``_reservar_panel_control()`` y ``_reservar_panel_lateral()``, y en cada
+    fotograma le pasa los eventos con ``_gestionar_evento()`` y lo dibuja con
+    ``_dibujar()``. Al terminar, ``_cerrar()`` cierra la ventana.
 
     Args:
-        ancho: El ancho de la ventana, en píxeles. Opcional: ``ANCHO_POR_DEFECTO``
-            por defecto. Un ancho menor que ``ANCHO_MINIMO`` se sube a
-            ``ANCHO_MINIMO``.
-        alto: El alto de la ventana, en píxeles. Opcional: ``ALTO_POR_DEFECTO``
-            por defecto. Un alto menor que ``ALTO_MINIMO`` se sube a
-            ``ALTO_MINIMO``.
+        ancho: El ancho de la ventana, en píxeles. Opcional: ``_ANCHO_POR_DEFECTO``
+            por defecto. Un ancho menor que ``_ANCHO_MINIMO`` se sube a
+            ``_ANCHO_MINIMO``.
+        alto: El alto de la ventana, en píxeles. Opcional: ``_ALTO_POR_DEFECTO``
+            por defecto. Un alto menor que ``_ALTO_MINIMO`` se sube a
+            ``_ALTO_MINIMO``.
         titulo: El título de la ventana. Opcional: ``"Simulación PDDL"`` por
             defecto.
     """
 
-    # El tamaño inicial de la ventana, en píxeles, y también el de diseño: a este
-    # tamaño la escala es 1, y todo lo que se dibuja crece o encoge en proporción
-    # a él.
-    ANCHO_POR_DEFECTO = 1400
-    ALTO_POR_DEFECTO = 850
-    # Límites de la escala: por debajo el texto ya no se leería, y por encima todo
-    # crecería sin necesidad.
-    _ESCALA_MINIMA = 0.6
-    _ESCALA_MAXIMA = 1.8
-
-    # El tamaño mínimo de la ventana, en píxeles: uno menor se sube a este. Con
-    # ANCHO_MINIMO, los controles del panel aún caben y se pueden pulsar (ver
-    # PanelControl._redimensionar()).
-    ANCHO_MINIMO = 800
-    ALTO_MINIMO = 600
-
     # Espacio inferior reservado para el panel de control, en píxeles, hasta que
-    # _reservar_panel() da el que ocupa de verdad.
-    _ALTO_PANEL_INICIAL = 110
+    # _reservar_panel_control() da el que ocupa de verdad.
+    _ALTO_PANEL_CONTROL_INICIAL = 110
 
     # Espacio entre la cuadrícula de localizaciones y los bordes de la zona del
     # mundo, a escala 1, en píxeles.
@@ -140,8 +133,8 @@ class Renderizador:
     ) -> None:
         pygame.init()
 
-        ancho = self.ANCHO_POR_DEFECTO if ancho is None else ancho
-        alto = self.ALTO_POR_DEFECTO if alto is None else alto
+        ancho = _ANCHO_POR_DEFECTO if ancho is None else ancho
+        alto = _ALTO_POR_DEFECTO if alto is None else alto
 
         # Las localizaciones se guardan para poder recalcular la cuadrícula en
         # cada cambio de tamaño, sin que quien llama tenga que darlas otra vez.
@@ -160,9 +153,9 @@ class Renderizador:
         # si no hay ninguna.
         self._ayuda: tuple[list[_LineaAyuda], pygame.Rect] | None = None
 
-        self._ancho = max(self.ANCHO_MINIMO, ancho)
-        self._alto = max(self.ALTO_MINIMO, alto)
-        self._alto_panel = self._ALTO_PANEL_INICIAL
+        self._ancho = max(_ANCHO_MINIMO, ancho)
+        self._alto = max(_ALTO_MINIMO, alto)
+        self._alto_panel_control = self._ALTO_PANEL_CONTROL_INICIAL
         # El ancho que ocupa a la derecha el panel lateral (0 si está cerrado) y
         # el que ocupa su botón sobre el mundo, en la esquina superior derecha.
         # Los da _reservar_panel_lateral().
@@ -188,8 +181,8 @@ class Renderizador:
         """Crea las tres fuentes al tamaño que encaja con la ventana actual.
 
         Cada tamaño, en puntos, es el de la ventana por defecto multiplicado por
-        la escala, que va de ``_ESCALA_MINIMA`` a ``_ESCALA_MAXIMA``. Con los
-        valores actuales, cada fuente mide:
+        la escala, que va de ``_ESCALA_MINIMA_MUNDO`` a ``_ESCALA_MAXIMA_MUNDO``.
+        Con los valores actuales, cada fuente mide:
 
         * ``_fuente``, para los nombres de las localizaciones: 24 a escala 1, y 14
           como mínimo.
@@ -216,8 +209,8 @@ class Renderizador:
         Solo lo usa ``_gestionar_evento()``, para devolver la ventana al tamaño
         mínimo cuando el usuario la encoge por debajo de él.
         """
-        self._ancho = max(self.ANCHO_MINIMO, ancho)
-        self._alto = max(self.ALTO_MINIMO, alto)
+        self._ancho = max(_ANCHO_MINIMO, ancho)
+        self._alto = max(_ALTO_MINIMO, alto)
 
         self._pantalla = pygame.display.set_mode(
             (self._ancho, self._alto), pygame.RESIZABLE
@@ -226,13 +219,13 @@ class Renderizador:
         self._crear_fuentes()
         self._calcular_disposicion()
 
-    def _reservar_panel(self, alto: int) -> None:
-        """Reserva ``alto`` píxeles abajo para el panel y vuelve a colocar el mundo.
+    def _reservar_panel_control(self, alto: int) -> None:
+        """Reserva ``alto`` píxeles abajo para el panel de control y recoloca el mundo.
 
         Hay que volver a calcular la disposición porque las posiciones de las
         localizaciones se guardan, no se calculan en cada fotograma.
         """
-        self._alto_panel = alto
+        self._alto_panel_control = alto
         self._calcular_disposicion()
 
     def _reservar_panel_lateral(self, ancho: int, ancho_esquina: int) -> None:
@@ -240,7 +233,7 @@ class Renderizador:
 
         ``ancho_esquina`` es el ancho que ocupa su botón sobre el mundo, en la
         esquina superior derecha: el mensaje de error se acorta para no quedar
-        debajo. Como ``_reservar_panel()``, vuelve a colocar el mundo.
+        debajo. Como ``_reservar_panel_control()``, vuelve a colocar el mundo.
         """
         self._ancho_panel_lateral = ancho
         self._ancho_esquina = ancho_esquina
@@ -266,7 +259,7 @@ class Renderizador:
         # tamaño queda por debajo del mínimo: en Linux (X11/XWayland) el evento
         # llega mientras el usuario todavía está arrastrando, y llamar a set_mode
         # entraría en conflicto con el gestor de ventanas por el tamaño.
-        if self._ancho < self.ANCHO_MINIMO or self._alto < self.ALTO_MINIMO:
+        if self._ancho < _ANCHO_MINIMO or self._alto < _ALTO_MINIMO:
             self._redimensionar(evento.w, evento.h)
         else:
             self._crear_fuentes()
@@ -421,11 +414,6 @@ class Renderizador:
     # ------------------------------------------------------------------
     # Ayudas emergentes
     # ------------------------------------------------------------------
-
-    @staticmethod
-    def _describir_caja(caja: Caja) -> str:
-        """Devuelve la caja como texto para una ayuda, p. ej. ``"caja1 (comida)"``."""
-        return f"{caja.nombre} ({caja.contenido})"
 
     def _dejar_ayuda_pendiente(
         self, lineas: list[_LineaAyuda], rectangulo: pygame.Rect
@@ -691,7 +679,7 @@ class Renderizador:
             if por_entregar:
                 self._dibujar_cuenta(len(por_entregar), rectangulo)
                 self._dejar_ayuda_pendiente(
-                    [self._describir_caja(caja) for caja in por_entregar], rectangulo
+                    [_describir_caja(caja) for caja in por_entregar], rectangulo
                 )
 
     def _dibujar_transportadores(
@@ -758,7 +746,7 @@ class Renderizador:
                 lineas = [
                     (
                         transportador.nombre if indice == 0 else "",
-                        f"| {self._describir_caja(caja)}",
+                        f"| {_describir_caja(caja)}",
                     )
                     for indice, caja in enumerate(cajas_dibujadas_dentro)
                 ]
@@ -836,7 +824,7 @@ class Renderizador:
                     lineas.append(
                         (
                             persona.nombre if indice == 0 else "",
-                            f"| {self._describir_caja(caja)}",
+                            f"| {_describir_caja(caja)}",
                         )
                     )
 
@@ -942,17 +930,17 @@ class Renderizador:
     @property
     def _alto_mundo(self) -> int:
         """El alto que queda para el mundo, sin el panel de control, en píxeles."""
-        return self._alto - self._alto_panel
+        return self._alto - self._alto_panel_control
 
     @property
     def _escala(self) -> float:
         """Cuánto escalar los tamaños, respecto al tamaño de ventana por defecto.
 
         Es el menor de los dos cocientes, el del ancho y el del alto, para que todo
-        quepa en las dos direcciones, y se limita entre ``_ESCALA_MINIMA`` y
-        ``_ESCALA_MAXIMA``.
+        quepa en las dos direcciones, y se limita entre ``_ESCALA_MINIMA_MUNDO`` y
+        ``_ESCALA_MAXIMA_MUNDO``.
         """
         escala_sin_limitar = min(
-            self._ancho / self.ANCHO_POR_DEFECTO, self._alto / self.ALTO_POR_DEFECTO
+            self._ancho / _ANCHO_POR_DEFECTO, self._alto / _ALTO_POR_DEFECTO
         )
-        return max(self._ESCALA_MINIMA, min(self._ESCALA_MAXIMA, escala_sin_limitar))
+        return max(_ESCALA_MINIMA_MUNDO, min(_ESCALA_MAXIMA_MUNDO, escala_sin_limitar))

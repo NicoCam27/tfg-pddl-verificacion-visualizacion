@@ -124,6 +124,7 @@ ignore = [
 "src/simulador_pddl/visualizacion/renderizador.py" = ["FBT003"]
 "src/simulador_pddl/visualizacion/panel_control.py" = ["FBT003"]
 "src/simulador_pddl/visualizacion/panel_lateral.py" = ["FBT003"]
+"src/simulador_pddl/visualizacion/utilidades_visualizacion.py" = ["FBT003"]
 
 [tool.ruff.lint.flake8-type-checking]
 strict = true
