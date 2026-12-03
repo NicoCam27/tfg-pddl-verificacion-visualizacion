@@ -15,11 +15,20 @@ if TYPE_CHECKING:
 _ANCHO_POR_DEFECTO = 1400
 _ALTO_POR_DEFECTO = 850
 
-# El tamaño mínimo de la ventana, en píxeles: uno menor se sube a este. Con
-# _ANCHO_MINIMO, los controles del panel aún caben y se pueden pulsar (ver
-# PanelControl._redimensionar()).
+# El tamaño mínimo de la ventana, en píxeles: uno menor se sube a este. Con él,
+# los controles de los dos paneles aún caben y se pueden pulsar.
 _ANCHO_MINIMO = 800
 _ALTO_MINIMO = 600
+
+# Lo mínimo que mide, en píxeles, todo lo que se pulsa en los paneles, a lo ancho
+# y a lo alto: el tamaño mínimo de un objetivo de clic que recomienda WCAG 2.2. La
+# barra de la lista del panel lateral puede ser más estrecha, porque la rueda del
+# ratón hace lo mismo.
+_LADO_MINIMO_PULSABLE = 24
+
+# El tamaño mínimo, en puntos, de todas las fuentes de la ventana, para que el
+# texto se lea con la ventana al mínimo.
+_TAMANO_MINIMO_FUENTE = 18
 
 # La ventana tiene dos escalas. El mundo tiene que caber a lo ancho y a lo alto,
 # así que su escala depende de los dos (ver Renderizador._escala). Los paneles son
@@ -56,6 +65,15 @@ def _escala_paneles(ancho_ventana: int) -> float:
         _ESCALA_MINIMA_PANELES,
         min(_ESCALA_MAXIMA_PANELES, ancho_ventana / _ANCHO_POR_DEFECTO),
     )
+
+
+def _tamano_fuente(tamano_diseno: int, escala: float) -> int:
+    """Devuelve el tamaño de una fuente, en puntos, para una escala.
+
+    Es ``tamano_diseno`` (el tamaño a escala 1) multiplicado por ``escala``, pero
+    nunca menos que ``_TAMANO_MINIMO_FUENTE``.
+    """
+    return max(_TAMANO_MINIMO_FUENTE, int(tamano_diseno * escala))
 
 
 def _truncar(fuente: pygame.font.Font, texto: str, ancho_maximo: int) -> str:

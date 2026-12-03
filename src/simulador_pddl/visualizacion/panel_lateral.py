@@ -26,9 +26,11 @@ from simulador_pddl.visualizacion.colores import (
     _COLOR_TRANSPORTADOR,
 )
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
+    _LADO_MINIMO_PULSABLE,
     Boton,
     _describir_caja,
     _escala_paneles,
+    _tamano_fuente,
     _truncar,
 )
 
@@ -381,7 +383,9 @@ class PanelLateral:
 
         Lo llama ``__init__()`` y, después, ``_ejecutar_ventana()`` cada vez que
         cambia el tamaño de la ventana. Las medidas se escalan con el ancho de la
-        ventana, como las del panel de control.
+        ventana, como las del panel de control. El botón y las pestañas miden al
+        menos ``_LADO_MINIMO_PULSABLE`` de alto, y las fuentes no bajan del mínimo
+        de ``_tamano_fuente()``.
         """
         escala = _escala_paneles(ancho_ventana)
         self._margen = int(12 * escala)
@@ -399,11 +403,11 @@ class PanelLateral:
         )
 
         ancho_boton = int(150 * escala)
-        alto_boton = int(34 * escala)
-        tamano_fuente_boton = int(21 * escala)
-        tamano_fuente_texto = int(21 * escala)
-        tamano_fuente_detalle = int(18 * escala)
-        tamano_fuente_estado = int(26 * escala)
+        alto_boton = max(_LADO_MINIMO_PULSABLE, int(34 * escala))
+        tamano_fuente_boton = _tamano_fuente(21, escala)
+        tamano_fuente_texto = _tamano_fuente(21, escala)
+        tamano_fuente_detalle = _tamano_fuente(18, escala)
+        tamano_fuente_estado = _tamano_fuente(26, escala)
 
         self._boton._colocar(
             ancho_ventana - self._margen - ancho_boton,
@@ -657,7 +661,9 @@ class PanelLateral:
         Se reparten el ``ancho`` a partes iguales. La elegida es más clara y las
         demás, más oscuras. Debajo, una línea las separa de la lista.
         """
-        alto = self._fuente_texto.get_height() + self._margen
+        alto = max(
+            _LADO_MINIMO_PULSABLE, self._fuente_texto.get_height() + self._margen
+        )
         for indice, pestana in enumerate(_PESTANAS):
             izquierda = x + ancho * indice // len(_PESTANAS)
             derecha = x + ancho * (indice + 1) // len(_PESTANAS)

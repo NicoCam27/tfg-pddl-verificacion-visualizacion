@@ -66,6 +66,7 @@ from simulador_pddl.visualizacion.renderizador import Renderizador
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _ALTO_MINIMO,
     _ANCHO_MINIMO,
+    _LADO_MINIMO_PULSABLE,
 )
 from simulador_pddl.visualizacion.ventana import _saltar_a_accion
 
@@ -819,6 +820,45 @@ class TestPanelLateral(unittest.TestCase):
                     ]
                     self.assertEqual(textos, [esperados[pestana]] if esperados else [])
 
+    def test_todo_lo_que_se_pulsa_mide_al_menos_el_minimo(self) -> None:
+        """Comprueba que lo que se pulsa en los paneles mide al menos el mínimo.
+
+        Con la ventana más pequeña, los botones de los dos paneles, las pestañas y
+        las filas del plan miden al menos ``_LADO_MINIMO_PULSABLE`` de alto y de
+        ancho, y cada tramo del deslizador, de ancho. La barra de la lista no
+        cuenta: la rueda del ratón hace lo mismo.
+        """
+        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
+        control = PanelControl(ancho, alto)
+        lateral = PanelLateral(ancho, alto, control._alto_panel)
+        lateral._gestionar_evento(self.clic_en(lateral))
+        lateral._dibujar(self.renderizador._pantalla, self.simulacion)
+
+        pulsables = {
+            "botón del panel lateral": lateral._boton._rectangulo,
+            **{
+                f"botón {boton._texto}": boton._rectangulo
+                for boton in (
+                    control._boton_reproducir,
+                    control._boton_pausar,
+                    control._boton_reiniciar,
+                )
+            },
+            **{
+                f"pestaña {pestana}": rectangulo
+                for pestana, rectangulo in lateral._rectangulos_pestanas.items()
+            },
+            **{
+                f"fila {numero}": fila
+                for numero, (fila, _) in enumerate(lateral._filas_plan, start=1)
+            },
+        }
+        for nombre, rectangulo in pulsables.items():
+            with self.subTest(pulsable=nombre):
+                self.assertGreaterEqual(rectangulo.width, _LADO_MINIMO_PULSABLE)
+                self.assertGreaterEqual(rectangulo.height, _LADO_MINIMO_PULSABLE)
+        self.assertGreaterEqual(control._deslizador._ancho_tramo, _LADO_MINIMO_PULSABLE)
+
     def test_cambiar_de_pestana_vuelve_al_principio_de_la_lista(self) -> None:
         """Comprueba que la lista de la otra pestaña se ve desde su principio."""
         lateral = self.panel_con_lista_larga()
@@ -928,8 +968,15 @@ class TestPanelLateral(unittest.TestCase):
         lateral._gestionar_evento(raton(pygame.MOUSEBUTTONDOWN, barra.midtop))
         self.assertEqual(lateral._desplazamiento, 0)
         lateral._gestionar_evento(raton(pygame.MOUSEBUTTONUP, barra.midtop))
+        # Un clic se da en un píxel entero, así que el del centro de la barra puede
+        # quedar medio píxel lejos de su centro real. Cada píxel que baja el mando
+        # desplaza la lista maximo / recorrido píxeles, así que se admite un error de
+        # ese tamaño.
+        recorrido = barra.height - lateral._mando_lista.height
         lateral._gestionar_evento(raton(pygame.MOUSEBUTTONDOWN, barra.center))
-        self.assertAlmostEqual(lateral._desplazamiento, maximo / 2, delta=1)
+        self.assertAlmostEqual(
+            lateral._desplazamiento, maximo / 2, delta=maximo / recorrido
+        )
 
     def test_arrastrar_la_barra_desplaza_la_lista(self) -> None:
         """Comprueba que la lista sigue al ratón mientras se arrastra la barra.

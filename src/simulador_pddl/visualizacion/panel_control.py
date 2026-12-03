@@ -6,8 +6,10 @@ import pygame
 
 from simulador_pddl.visualizacion.colores import _COLOR_TEXTO
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
+    _LADO_MINIMO_PULSABLE,
     Boton,
     _escala_paneles,
+    _tamano_fuente,
     _truncar,
 )
 
@@ -215,8 +217,10 @@ class PanelControl:
 
         La ventana mide al menos ``_ANCHO_MINIMO`` de ancho, así que los controles
         no necesitan un ancho mínimo propio: incluso con ese ancho, la etiqueta más
-        larga cabe en su botón y cada tramo del deslizador mide más de 24 píxeles,
-        el tamaño mínimo de un objetivo de clic que recomienda WCAG 2.2.
+        larga cabe en su botón y cada tramo del deslizador mide más de
+        ``_LADO_MINIMO_PULSABLE`` (24 píxeles), el tamaño mínimo de un objetivo de
+        clic que recomienda WCAG 2.2. El alto de los botones sí tiene ese mínimo, y
+        las fuentes, el de ``_tamano_fuente()``.
         """
         self._ancho = ancho_ventana
         self._alto = alto_ventana
@@ -229,15 +233,15 @@ class PanelControl:
         margen_lateral = int(20 * escala)
         separacion_botones = int(12 * escala)
         ancho_boton = int(140 * escala)
-        alto_boton = int(40 * escala)
-        tamano_fuente_botones = int(23 * escala)
+        alto_boton = max(_LADO_MINIMO_PULSABLE, int(40 * escala))
+        tamano_fuente_botones = _tamano_fuente(23, escala)
         # La franja de los botones va del borde superior de los botones al borde
         # inferior de la ventana: incluye el margen de debajo.
         alto_franja_botones = int(62 * escala)
         separacion_botones_deslizador = int(34 * escala)
-        tamano_fuente_deslizador = int(20 * escala)
+        tamano_fuente_deslizador = _tamano_fuente(20, escala)
         radio_mando = int(10 * escala)
-        tamano_fuente_info = int(21 * escala)
+        tamano_fuente_info = _tamano_fuente(21, escala)
 
         # Botones: los tres seguidos, desde el margen izquierdo, a la misma altura.
         y_botones = self._alto - alto_franja_botones

@@ -54,7 +54,9 @@ from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _ALTO_POR_DEFECTO,
     _ANCHO_MINIMO,
     _ANCHO_POR_DEFECTO,
+    _LADO_MINIMO_PULSABLE,
     _MARGEN_ETIQUETA_BOTON,
+    _TAMANO_MINIMO_FUENTE,
 )
 
 if TYPE_CHECKING:
@@ -789,10 +791,33 @@ class TestDibujoSinPantalla(unittest.TestCase):
                 self.assertLessEqual(ancho_etiqueta, ancho_disponible)
 
         deslizador = self.control._deslizador
-        self.assertGreaterEqual(deslizador._ancho_tramo, 24)
+        self.assertGreaterEqual(deslizador._ancho_tramo, _LADO_MINIMO_PULSABLE)
         self.assertLessEqual(deslizador._x + deslizador._ancho, self.control._ancho)
 
         self.dibujar_fotograma()
+
+    def test_ninguna_fuente_baja_del_minimo(self) -> None:
+        """Comprueba que ninguna fuente de la ventana baja del tamaño mínimo.
+
+        Con la ventana más pequeña, la escala de cada fuente daría tamaños menores
+        que el mínimo. Se crean el renderizador y los dos paneles, y cada fuente que
+        piden a pygame tiene que medir al menos ``_TAMANO_MINIMO_FUENTE``.
+        """
+        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
+        with mock.patch(
+            "pygame.font.SysFont", wraps=pygame.font.SysFont
+        ) as crear_fuente:
+            pantalla = Renderizador(ancho, alto)
+            self.addCleanup(pantalla._cerrar)
+            control = PanelControl(ancho, alto)
+            PanelLateral(ancho, alto, control._alto_panel)
+
+        # Cada llamada es SysFont(nombre, tamano): args[1] es el tamaño.
+        tamanos = [llamada.args[1] for llamada in crear_fuente.call_args_list]
+        # Las tres del mundo, las de los tres botones, el deslizador y las líneas
+        # del panel de control, y las cuatro del panel lateral y su botón.
+        self.assertGreaterEqual(len(tamanos), 12)
+        self.assertGreaterEqual(min(tamanos), _TAMANO_MINIMO_FUENTE)
 
     def test_repr_de_la_ventana_y_del_panel(self) -> None:
         """Comprueba ``repr()`` del renderizador, el panel, un botón y el deslizador."""

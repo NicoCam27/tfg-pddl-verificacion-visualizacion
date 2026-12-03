@@ -26,6 +26,7 @@ from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _ESCALA_MAXIMA_MUNDO,
     _ESCALA_MINIMA_MUNDO,
     _describir_caja,
+    _tamano_fuente,
     _truncar,
 )
 
@@ -122,10 +123,6 @@ class Renderizador:
     _ESPACIADO_MINIMO_AYUDA = 2
     _SEPARACION_MINIMA_COLUMNAS_AYUDA = 6
 
-    # Tamaño mínimo, en puntos, de la fuente pequeña, para que se lea con la
-    # ventana al mínimo.
-    _TAMANO_MINIMO_FUENTE_PEQUENA = 18
-
     def __init__(
         self,
         ancho: int | None = None,
@@ -182,22 +179,19 @@ class Renderizador:
         """Crea las tres fuentes al tamaño que encaja con la ventana actual.
 
         Cada tamaño, en puntos, es el de la ventana por defecto multiplicado por
-        la escala, que va de ``_ESCALA_MINIMA_MUNDO`` a ``_ESCALA_MAXIMA_MUNDO``.
-        Con los valores actuales, cada fuente mide:
+        la escala, que va de ``_ESCALA_MINIMA_MUNDO`` a ``_ESCALA_MAXIMA_MUNDO``,
+        y nunca baja de ``_TAMANO_MINIMO_FUENTE`` (ver ``_tamano_fuente()``):
 
-        * ``_fuente``, para los nombres de las localizaciones: 24 a escala 1, y 14
-          como mínimo.
+        * ``_fuente``, para los nombres de las localizaciones: 24 a escala 1.
         * ``_fuente_pequena``, para el resto de etiquetas y la ayuda emergente: 20
-          a escala 1, y nunca baja de ``_TAMANO_MINIMO_FUENTE_PEQUENA`` (18), para
-          que se lea con la ventana al mínimo (800 x 600), donde la cuenta daría 12.
-        * ``_fuente_error``, para el mensaje de error: 26 a escala 1, y 15 como
-          mínimo.
+          a escala 1.
+        * ``_fuente_error``, para el mensaje de error: 26 a escala 1.
         """
-        self._fuente = pygame.font.SysFont(None, int(24 * self._escala))
+        self._fuente = pygame.font.SysFont(None, _tamano_fuente(24, self._escala))
         self._fuente_pequena = pygame.font.SysFont(
-            None, max(self._TAMANO_MINIMO_FUENTE_PEQUENA, int(20 * self._escala))
+            None, _tamano_fuente(20, self._escala)
         )
-        self._fuente_error = pygame.font.SysFont(None, int(26 * self._escala))
+        self._fuente_error = pygame.font.SysFont(None, _tamano_fuente(26, self._escala))
 
     def _poner_localizaciones(self, localizaciones: list[Localizacion]) -> None:
         """Guarda las localizaciones y calcula sus posiciones en la cuadrícula."""
