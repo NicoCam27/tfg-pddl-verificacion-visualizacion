@@ -186,10 +186,10 @@ class Simulacion:
         self._reproduciendo = False
         # Las acciones que han empezado y todavía no han terminado.
         self._acciones_activas: list[Accion] = []
-        # La línea de estado del panel de la simulación visual (PanelControl): la
-        # descripción de la última acción que empezó, o "Simulación preparada" si
-        # todavía no ha empezado ninguna ("Simulación reiniciada" después de un
-        # reinicio).
+        # La línea de estado del panel de control de la simulación visual
+        # (PanelControl): la descripción de la última acción que empezó,
+        # o "Simulación preparada" si todavía no ha empezado ninguna
+        # ("Simulación reiniciada" después de un reinicio).
         self._texto_estado = "Simulación preparada"
         # El mensaje de error de la acción que falló y la propia acción, o None si
         # ninguna falló. El panel lateral de la simulación visual marca esa acción.
