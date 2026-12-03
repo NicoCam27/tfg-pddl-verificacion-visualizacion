@@ -44,13 +44,15 @@ from simulador_pddl import (
     Transportador,
 )
 from simulador_pddl.simulacion import InformeVerificacion
-from simulador_pddl.visualizacion.panel_control import PanelControl
+from simulador_pddl.visualizacion.panel_control import (
+    PanelControl,
+    _texto_recuento_acciones,
+)
 from simulador_pddl.visualizacion.panel_lateral import (
     _AVISO_SIN_ACCIONES,
     _AVISO_SIN_OBJETIVOS,
     _AVISO_SIN_OBJETOS,
     PanelLateral,
-    _clase_accion,
     _clase_objetivo,
     _detalles_accion,
     _detalles_caja,
@@ -67,6 +69,7 @@ from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _ALTO_MINIMO,
     _ANCHO_MINIMO,
     _LADO_MINIMO_PULSABLE,
+    _clase_accion,
 )
 from simulador_pddl.visualizacion.ventana import _saltar_a_accion
 
@@ -380,14 +383,14 @@ class TestAccionesDelPlan(unittest.TestCase):
         mundo = crear_mundo()
         mundo.avanzar_hasta(1.5)
         self.assertEqual(
-            mundo._simulacion._texto_recuento_acciones(),
+            _texto_recuento_acciones(mundo._simulacion),
             "Pendientes: 1 | En curso: 1 | Terminadas: 1/3",
         )
 
         mundo = crear_mundo_con_dos_brazos()
         mundo.avanzar_hasta(math.inf)
         self.assertEqual(
-            mundo._simulacion._texto_recuento_acciones(),
+            _texto_recuento_acciones(mundo._simulacion),
             "Pendientes: 1 | Interrumpidas: 1 | Fallida: 1 | Terminadas: 0/3",
         )
 

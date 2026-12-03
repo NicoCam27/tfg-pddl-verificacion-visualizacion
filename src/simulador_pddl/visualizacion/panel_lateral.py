@@ -26,8 +26,14 @@ from simulador_pddl.visualizacion.colores import (
     _COLOR_TRANSPORTADOR,
 )
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
+    _EN_EJECUCION,
+    _FALLIDA,
+    _INTERRUMPIDA,
     _LADO_MINIMO_PULSABLE,
+    _SIN_EMPEZAR,
+    _TERMINADA,
     Boton,
+    _clase_accion,
     _describir_caja,
     _escala_ventana,
     _tamano_fuente,
@@ -79,14 +85,7 @@ _COLORES_OBJETIVO: dict[str, _Color] = {
     _NO_LOGRADO: _COLOR_FALLO,
 }
 
-# Cómo va cada acción del plan, que se muestra con su color. Si falla una acción,
-# las que estaban en ejecución ya no van a terminar: quedan interrumpidas.
-_SIN_EMPEZAR = "sin empezar"
-_EN_EJECUCION = "en ejecución"
-_TERMINADA = "terminada"
-_INTERRUMPIDA = "interrumpida"
-_FALLIDA = "fallida"
-
+# El color de cada estado de una acción del plan (ver _clase_accion()).
 _COLORES_ACCION: dict[str, _Color] = {
     _SIN_EMPEZAR: _COLOR_PENDIENTE,
     _EN_EJECUCION: _COLOR_NEUTRO,
@@ -134,6 +133,11 @@ def _estado_del_plan(informe: InformeVerificacion) -> str:
     return informe.veredicto
 
 
+def _texto_tiempo(simulacion: Simulacion) -> str:
+    """Devuelve el tiempo simulado, p. ej. ``"Tiempo: 1.50 s"``."""
+    return f"Tiempo: {simulacion._tiempo_simulacion:.2f} s"
+
+
 def _texto_objetivos(informe: InformeVerificacion) -> str:
     """Devuelve cuántos objetivos se cumplen, p. ej. ``"Objetivos cumplidos: 1/2"``."""
     if not informe.tiene_objetivos:
@@ -174,23 +178,6 @@ def _detalles_objetivo(estado: EstadoObjetivo, clase: str) -> list[str]:
     if estado.explicacion_fallo is not None:
         detalles.append(f"Ahora: {estado.explicacion_fallo}")
     return detalles
-
-
-def _clase_accion(accion: Accion, simulacion: Simulacion) -> str:
-    """Devuelve cómo va una acción del plan.
-
-    Puede estar sin empezar, en ejecución, terminada, interrumpida o fallida. La
-    acción que falló está fallida, tanto si falló al empezar como al terminar.
-    Las demás que estaban en ejecución ya no van a terminar, así que quedan
-    interrumpidas, y las que no habían empezado siguen sin empezar.
-    """
-    if accion is simulacion._accion_fallida:
-        return _FALLIDA
-    if accion.terminada:
-        return _TERMINADA
-    if accion.iniciada:
-        return _INTERRUMPIDA if simulacion._tiene_error else _EN_EJECUCION
-    return _SIN_EMPEZAR
 
 
 def _detalles_accion(accion: Accion, error: str | None) -> list[str]:
@@ -607,7 +594,7 @@ class PanelLateral:
         y = self._boton._rectangulo.bottom + self._margen
 
         # El tiempo simulado
-        y = self._dibujar_linea(pantalla, simulacion._texto_tiempo(), x, y, ancho_texto)
+        y = self._dibujar_linea(pantalla, _texto_tiempo(simulacion), x, y, ancho_texto)
         # El estado del plan
         y = self._dibujar_estado(pantalla, _estado_del_plan(informe), x, y, ancho_texto)
         # Cuántos objetivos se cumplen

@@ -1,13 +1,20 @@
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING, Literal
 
 import pygame
 
 from simulador_pddl.visualizacion.colores import _COLOR_TEXTO
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
+    _EN_EJECUCION,
+    _FALLIDA,
+    _INTERRUMPIDA,
     _LADO_MINIMO_PULSABLE,
+    _SIN_EMPEZAR,
+    _TERMINADA,
     Boton,
+    _clase_accion,
     _escala_ventana,
     _tamano_fuente,
     _truncar,
@@ -33,6 +40,29 @@ _SEPARACION_ETIQUETA_DESLIZADOR = 6
 
 # Espacio entre las dos líneas de texto del panel, en píxeles.
 _INTERLINEADO_PANEL = 4
+
+
+def _texto_recuento_acciones(simulacion: Simulacion) -> str:
+    """Devuelve cuántas acciones del plan hay en cada estado, como texto.
+
+    Clasifica cada acción con ``_clase_accion()``, como la lista del plan del panel
+    lateral. Mientras no falla ninguna acción, da las pendientes, las que están en
+    curso y las terminadas. Si falla una, ninguna sigue en curso: da las
+    interrumpidas y la que falló.
+    """
+    cuentas = Counter(
+        _clase_accion(accion, simulacion) for accion in simulacion._acciones
+    )
+    if cuentas[_FALLIDA]:
+        empezadas = (
+            f"Interrumpidas: {cuentas[_INTERRUMPIDA]} | Fallida: {cuentas[_FALLIDA]}"
+        )
+    else:
+        empezadas = f"En curso: {cuentas[_EN_EJECUCION]}"
+    return (
+        f"Pendientes: {cuentas[_SIN_EMPEZAR]} | {empezadas} | "
+        f"Terminadas: {cuentas[_TERMINADA]}/{len(simulacion._acciones)}"
+    )
 
 
 class Deslizador:
@@ -300,7 +330,7 @@ class PanelControl:
 
         lineas = (
             (
-                simulacion._texto_recuento_acciones(),
+                _texto_recuento_acciones(simulacion),
                 y_botones - 2 * self._alto_linea_info,
             ),
             (simulacion._texto_estado, y_botones - self._alto_linea_info),

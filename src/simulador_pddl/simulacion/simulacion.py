@@ -217,7 +217,11 @@ class Simulacion:
         )
 
     def __str__(self) -> str:
-        return f"Simulacion({self._texto_tiempo()}, {self._texto_recuento_acciones()})"
+        terminadas = sum(accion.terminada for accion in self._acciones)
+        return (
+            f"Simulacion(tiempo_simulacion={self._tiempo_simulacion:.2f}, "
+            f"acciones_terminadas={terminadas}/{len(self._acciones)})"
+        )
 
     # ------------------------------------------------------------------
     # Validación al construir
@@ -847,39 +851,6 @@ class Simulacion:
         finally:
             self._al_iniciar_accion = None
             self._al_terminar_accion = None
-
-    # ------------------------------------------------------------------
-    # Texto que se muestra
-    # ------------------------------------------------------------------
-
-    def _texto_recuento_acciones(self) -> str:
-        """Devuelve cuántas acciones están pendientes, en curso y terminadas.
-
-        Si ha fallado una acción, ninguna sigue en curso: las que habían empezado
-        y no han terminado quedan interrumpidas, y la que falló se cuenta aparte,
-        tanto si falló al empezar como al terminar. Así las cuentas siempre suman
-        el total del plan.
-        """
-        otras = [
-            accion for accion in self._acciones if accion is not self._accion_fallida
-        ]
-        pendientes = sum(not accion.iniciada for accion in otras)
-        empezadas = sum(accion._en_curso for accion in otras)
-        terminadas = sum(accion.terminada for accion in self._acciones)
-
-        if self._accion_fallida is None:
-            empezadas_y_fallida = f"En curso: {empezadas}"
-        else:
-            empezadas_y_fallida = f"Interrumpidas: {empezadas} | Fallida: 1"
-        return (
-            f"Pendientes: {pendientes} | "
-            f"{empezadas_y_fallida} | "
-            f"Terminadas: {terminadas}/{len(self._acciones)}"
-        )
-
-    def _texto_tiempo(self) -> str:
-        """Devuelve el tiempo simulado actual, como texto."""
-        return f"Tiempo: {self._tiempo_simulacion:.2f} s"
 
     # ------------------------------------------------------------------
     # Consultas del estado

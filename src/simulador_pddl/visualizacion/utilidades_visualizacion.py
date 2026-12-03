@@ -7,7 +7,9 @@ import pygame
 from simulador_pddl.visualizacion.colores import _COLOR_BORDE, _COLOR_TEXTO
 
 if TYPE_CHECKING:
+    from simulador_pddl.acciones.accion import Accion
     from simulador_pddl.objetos.caja import Caja
+    from simulador_pddl.simulacion.simulacion import Simulacion
 
 # El tamaño inicial de la ventana, en píxeles, y también el de diseño: a este
 # tamaño la escala es 1, y todo lo que se dibuja crece o encoge en proporción
@@ -46,6 +48,14 @@ _RADIO_ESQUINA_BOTON = 8
 _GROSOR_BORDE_BOTON = 2
 # Espacio entre la etiqueta y cada lado del botón.
 _MARGEN_ETIQUETA_BOTON = 4
+
+# Cómo va cada acción del plan (ver _clase_accion()). Si falla una acción, las que
+# estaban en ejecución ya no van a terminar: quedan interrumpidas.
+_SIN_EMPEZAR = "sin empezar"
+_EN_EJECUCION = "en ejecución"
+_TERMINADA = "terminada"
+_INTERRUMPIDA = "interrumpida"
+_FALLIDA = "fallida"
 
 
 def _escala_ventana(ancho_ventana: int, alto_ventana: int) -> float:
@@ -86,6 +96,25 @@ def _truncar(fuente: pygame.font.Font, texto: str, ancho_maximo: int) -> str:
         texto = texto[:-1]
 
     return texto + "..."
+
+
+def _clase_accion(accion: Accion, simulacion: Simulacion) -> str:
+    """Devuelve cómo va una acción del plan.
+
+    Puede estar sin empezar, en ejecución, terminada, interrumpida o fallida. La
+    acción que falló está fallida, tanto si falló al empezar como al terminar.
+    Las demás que estaban en ejecución ya no van a terminar, así que quedan
+    interrumpidas, y las que no habían empezado siguen sin empezar. La usan el
+    recuento de acciones del panel de control y la lista del plan del panel
+    lateral.
+    """
+    if accion is simulacion._accion_fallida:
+        return _FALLIDA
+    if accion.terminada:
+        return _TERMINADA
+    if accion.iniciada:
+        return _INTERRUMPIDA if simulacion._tiene_error else _EN_EJECUCION
+    return _SIN_EMPEZAR
 
 
 def _describir_caja(caja: Caja) -> str:

@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import io
 import logging
+import math
 import unittest
 from typing import TYPE_CHECKING
 
@@ -239,7 +240,10 @@ class TestReprAcciones(unittest.TestCase):
 
 
 class TestReprMundoEInforme(unittest.TestCase):
-    """``repr()`` del mundo, su simulación, su instantánea y su informe."""
+    """``repr()`` del mundo, su simulación, su instantánea y su informe.
+
+    También ``str()`` de la simulación.
+    """
 
     def setUp(self) -> None:
         """Silencia el registro y crea un mundo con una acción y un objetivo."""
@@ -269,6 +273,19 @@ class TestReprMundoEInforme(unittest.TestCase):
             "Simulacion(acciones=1, objetivos=1, tiempo_simulacion=0.0)",
         )
 
+    def test_str_de_la_simulacion(self) -> None:
+        """Comprueba ``str()`` de la simulación: el tiempo y las acciones terminadas."""
+        simulacion = self.mundo._simulacion
+        self.assertEqual(
+            str(simulacion),
+            "Simulacion(tiempo_simulacion=0.00, acciones_terminadas=0/1)",
+        )
+        self.mundo.avanzar_hasta(math.inf)
+        self.assertEqual(
+            str(simulacion),
+            "Simulacion(tiempo_simulacion=1.00, acciones_terminadas=1/1)",
+        )
+
     def test_instantanea(self) -> None:
         """Comprueba que la instantánea muestra cuántos objetos capturó."""
         # Un dron y su brazo: el mundo no tiene cajas, personas ni transportadores.
@@ -278,7 +295,11 @@ class TestReprMundoEInforme(unittest.TestCase):
         )
 
     def test_informe_y_estado_de_objetivo(self) -> None:
-        """Comprueba que el informe muestra su veredicto y cada estado, su objetivo."""
+        """Comprueba que el informe muestra su veredicto y cada estado, su objetivo.
+
+        ``str()`` de cada estado lleva además una marca: ``[OK]`` si el objetivo se
+        cumple y ``[--]`` si no.
+        """
         antes = self.mundo._simulacion._crear_informe()
         self.assertEqual(repr(antes), "InformeVerificacion(veredicto='INCOMPLETO')")
         self.assertEqual(
@@ -295,8 +316,17 @@ class TestReprMundoEInforme(unittest.TestCase):
             "EstadoObjetivo(DronEnLocalizacion(Dron('dron1'), Localizacion('loc1')), "
             "cumplido=True)",
         )
-        # str() de un informe sigue siendo su resumen.
+        # str() de un informe es su resumen.
         self.assertEqual(str(despues), despues.resumen())
+
+        self.assertEqual(
+            str(antes.estados_objetivos[0]),
+            "[--] el dron dron1 está en la localización loc1",
+        )
+        self.assertEqual(
+            str(despues.estados_objetivos[0]),
+            "[OK] el dron dron1 está en la localización loc1",
+        )
 
 
 if __name__ == "__main__":

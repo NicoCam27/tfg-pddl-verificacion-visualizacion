@@ -188,8 +188,3 @@ class Accion(ABC):
         Es de solo lectura: se construye a partir de los atributos de la subclase en
         cada llamada, así que cambiar el diccionario devuelto no cambia la acción.
         """
-
-    @property
-    def _en_curso(self) -> bool:
-        """Si la acción ha empezado y todavía no ha terminado."""
-        return self._iniciada and not self._terminada
