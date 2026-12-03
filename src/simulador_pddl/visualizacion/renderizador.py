@@ -364,7 +364,8 @@ class Renderizador:
         # localización (0.75 radios a la izquierda y 0.35 más abajo), para dejar libre
         # el centro, donde van el nombre de la localización y los drones, y no tapar
         # las cajas, que van abajo. Todos los de una localización comparten ese
-        # sitio: se dibujan juntos, como una pila (ver _dibujar_transportadores()).
+        # sitio: se dibujan juntos, como una pila (ver
+        # _dibujar_grupo_de_transportadores()).
         for transportador in transportadores:
             if transportador.propietario_actual is None:
                 x, y = self._posiciones_localizaciones[transportador.localizacion]
@@ -680,9 +681,10 @@ class Renderizador:
     def _dibujar(self, simulacion: Simulacion) -> None:
         """Dibuja el estado actual de la simulación, de abajo arriba.
 
-        Primero el mundo (localizaciones, cajas, transportadores, personas y
-        drones) y, si una acción ha fallado, el error. La ayuda pendiente no se
-        dibuja aquí: ``_dibujar_ayuda()`` la dibuja después de los paneles.
+        Primero el mundo (localizaciones, cajas, transportadores sueltos, personas y
+        drones, cada uno con lo que sujeta) y, si una acción ha fallado, el error.
+        La ayuda pendiente no se dibuja aquí: ``_dibujar_ayuda()`` la dibuja después
+        de los paneles.
         """
         posiciones = self._obtener_posiciones_dibujo(simulacion)
 
@@ -692,19 +694,19 @@ class Renderizador:
         transportadores = simulacion._todos_los_transportadores
 
         # Cada fotograma empieza sin ayuda. Al dibujar las localizaciones, las cajas,
-        # los transportadores y las personas, el que tiene el ratón encima guarda su
-        # ayuda en _ayuda (_dejar_ayuda_pendiente()). Si son varios, gana el último,
-        # que queda encima de los demás. _dibujar_ayuda() la dibuja después de
-        # dibujar los paneles.
+        # los transportadores, las personas y lo que sujetan los drones, el que tiene
+        # el ratón encima guarda su ayuda en _ayuda (_dejar_ayuda_pendiente()). Si
+        # son varios, gana el último, que queda encima de los demás. _dibujar_ayuda()
+        # la dibuja después de dibujar los paneles.
         self._ayuda = None
 
         self._pantalla.fill(_COLOR_FONDO)
 
         self._dibujar_localizaciones()
         self._dibujar_cajas(cajas, drones, transportadores)
-        self._dibujar_transportadores(transportadores, posiciones)
+        self._dibujar_transportadores_sueltos(transportadores, posiciones)
         self._dibujar_personas(personas)
-        self._dibujar_drones(drones, posiciones)
+        self._dibujar_drones(drones, transportadores, posiciones)
 
         error = simulacion._error
         if error is not None:
@@ -789,14 +791,14 @@ class Renderizador:
                     [_describir_caja(caja) for caja in por_entregar], rectangulo
                 )
 
-    def _dibujar_transportadores(
+    def _dibujar_transportadores_sueltos(
         self, transportadores: list[Transportador], posiciones: _PosicionesDibujo
     ) -> None:
-        """Dibuja los transportadores: primero los sueltos y después los sujetos.
+        """Dibuja los transportadores sueltos, agrupados por localización.
 
-        Los sueltos de una misma localización se dibujan juntos (ver
-        ``_dibujar_transportadores_sueltos()``). Los sujetos van después, encima:
-        si un dron pasa con uno por encima de otro suelto, se ve el que lleva.
+        Los de una misma localización se dibujan juntos (ver
+        ``_dibujar_grupo_de_transportadores()``). Los que sujeta un dron los dibuja
+        ``_dibujar_drones()``, después, encima de su dron.
         """
         sueltos: dict[Localizacion, list[Transportador]] = {}
         for transportador in transportadores:
@@ -804,15 +806,9 @@ class Renderizador:
                 sueltos.setdefault(transportador.localizacion, []).append(transportador)
 
         for grupo in sueltos.values():
-            self._dibujar_transportadores_sueltos(grupo, posiciones[grupo[0]])
+            self._dibujar_grupo_de_transportadores(grupo, posiciones[grupo[0]])
 
-        for transportador in transportadores:
-            if transportador.propietario_actual is not None:
-                self._dibujar_transportador_sujeto(
-                    transportador, posiciones[transportador]
-                )
-
-    def _dibujar_transportadores_sueltos(
+    def _dibujar_grupo_de_transportadores(
         self, grupo: list[Transportador], posicion: tuple[float, float]
     ) -> None:
         """Dibuja los transportadores sueltos de una localización en ``posicion``.
@@ -1011,12 +1007,17 @@ class Renderizador:
             self._dejar_ayuda_pendiente(lineas, rectangulo)
 
     def _dibujar_drones(
-        self, drones: list[Dron], posiciones: _PosicionesDibujo
+        self,
+        drones: list[Dron],
+        transportadores: list[Transportador],
+        posiciones: _PosicionesDibujo,
     ) -> None:
-        """Dibuja cada dron como un círculo con su nombre y las cajas que sujeta.
+        """Dibuja cada dron como un círculo con su nombre y, encima, lo que sujeta.
 
-        Las cajas van donde las coloca ``_obtener_posiciones_dibujo()``, en la fila
-        de lo que sujeta, junto con sus transportadores.
+        Lo que sujeta (ver ``_carga_de()``) va donde lo coloca
+        ``_obtener_posiciones_dibujo()``, y se dibuja justo después de su dron para
+        que todo quede en la misma capa, por encima del dron y de lo que se dibuja
+        antes. Cada caja sujeta tiene su ayuda, como cada transportador sujeto.
         """
         radio_dron = self._radio_dron
         lado_caja = self._lado_caja_sujeta
@@ -1048,10 +1049,11 @@ class Renderizador:
                 ),
             )
 
-            for brazo in dron.brazos:
-                if brazo.caja is None:
+            for objeto in self._carga_de(dron, transportadores):
+                if not isinstance(objeto, Caja):
+                    self._dibujar_transportador_sujeto(objeto, posiciones[objeto])
                     continue
-                x_caja, y_caja = posiciones[brazo.caja]
+                x_caja, y_caja = posiciones[objeto]
                 rectangulo = pygame.Rect(
                     int(x_caja) - lado_caja // 2,
                     int(y_caja) - lado_caja // 2,
@@ -1062,6 +1064,7 @@ class Renderizador:
                 pygame.draw.rect(
                     self._pantalla, _COLOR_BORDE, rectangulo, _GROSOR_BORDE_FINO
                 )
+                self._dejar_ayuda_pendiente([_describir_caja(objeto)], rectangulo)
 
     def _dibujar_cuenta(self, cuenta: int, rectangulo: pygame.Rect) -> None:
         """Dibuja un número centrado en ``rectangulo``."""

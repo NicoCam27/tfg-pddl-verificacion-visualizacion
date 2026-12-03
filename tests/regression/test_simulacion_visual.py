@@ -405,6 +405,71 @@ class TestDibujoSinPantalla(unittest.TestCase):
                     ([(transportador.nombre, None)], mock.ANY),
                 )
 
+    def test_lo_que_sujeta_un_dron_se_dibuja_encima_de_el(self) -> None:
+        """Comprueba que lo que sujeta un dron se dibuja después del dron.
+
+        Un dron con una persona en su localización sujeta un transportador y una
+        caja. Los dos se dibujan después del círculo del dron y del de la persona,
+        así que nada de lo que se dibuja antes los tapa. La caja sujeta tiene su
+        ayuda, como el transportador.
+        """
+        deposito = Localizacion("deposito")
+        brazos = [Brazo("brazo1"), Brazo("brazo2")]
+        dron = Dron("dron1", deposito, brazos)
+        transportador = Transportador("transportador1", deposito, 2)
+        caja = Caja("caja1", deposito, COMIDA)
+        persona = Persona("persona1", deposito, COMIDA)
+        mundo = Mundo(
+            acciones=[
+                CogerTransportador(
+                    dron, brazos[0], transportador, inicio_sim=0, duracion_sim=1
+                ),
+                CogerCaja(dron, brazos[1], caja, inicio_sim=0, duracion_sim=1),
+            ],
+            localizaciones=[deposito],
+            drones=[dron],
+            cajas=[caja],
+            personas=[persona],
+            contenidos=CONTENIDOS,
+            transportadores=[transportador],
+        )
+        mundo.avanzar_hasta(1)
+        self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
+
+        # El color de cada círculo y rectángulo, en el orden en que se dibujan.
+        colores: list[object] = []
+
+        def apuntar(dibujar: Callable[..., pygame.Rect]) -> Callable[..., pygame.Rect]:
+            def dibujar_y_apuntar(*args: object, **kwargs: object) -> pygame.Rect:
+                colores.append(args[1])
+                return dibujar(*args, **kwargs)
+
+            return dibujar_y_apuntar
+
+        with (
+            mock.patch("pygame.draw.circle", apuntar(pygame.draw.circle)),
+            mock.patch("pygame.draw.rect", apuntar(pygame.draw.rect)),
+        ):
+            self.renderizador._dibujar(mundo._simulacion)
+
+        ultimo_de_debajo = max(
+            colores.index(color)
+            for color in (
+                renderizador._COLOR_DRON,
+                renderizador._COLOR_PERSONA,
+            )
+        )
+        self.assertGreater(
+            colores.index(renderizador._COLOR_TRANSPORTADOR), ultimo_de_debajo
+        )
+        self.assertGreater(colores.index(renderizador._COLOR_CAJA), ultimo_de_debajo)
+
+        posicion = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)[caja]
+        with mock.patch("pygame.mouse.get_pos", return_value=posicion):
+            self.renderizador._dibujar(mundo._simulacion)
+        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
+        self.assertEqual(self.renderizador._ayuda, (["caja1 (comida)"], mock.ANY))
+
     def test_los_transportadores_sueltos_de_una_localizacion_se_agrupan(self) -> None:
         """Comprueba que los transportadores sueltos de una localización se agrupan.
 
