@@ -232,6 +232,50 @@ class TestDibujoSinPantalla(unittest.TestCase):
             lineas_del_transportador(), [("transportador1", "| caja1 (comida)")]
         )
 
+    def test_un_nombre_largo_se_acorta_al_circulo_y_la_ayuda_lo_da_entero(
+        self,
+    ) -> None:
+        """Comprueba que el nombre de una localización cabe en su círculo.
+
+        Un nombre más ancho que el círculo se acorta y termina en ``"..."``, y uno
+        corto se dibuja entero. Con el ratón sobre la localización, su ayuda da el
+        nombre entero.
+        """
+        largo = Localizacion("deposito_central_de_la_ciudad_norte_y_alrededores")
+        corto = Localizacion("loc1")
+        mundo = Mundo(
+            acciones=[],
+            localizaciones=[largo, corto],
+            drones=[],
+            cajas=[],
+            personas=[],
+            contenidos=CONTENIDOS,
+        )
+        self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
+        fuente = self.renderizador._fuente
+        posicion = self.renderizador._posiciones_localizaciones[largo]
+
+        with (
+            mock.patch.object(
+                self.renderizador, "_fuente", mock.Mock(wraps=fuente)
+            ) as fuente_espiada,
+            mock.patch("pygame.mouse.get_pos", return_value=posicion),
+        ):
+            self.renderizador._dibujar(mundo._simulacion)
+
+        # Los nombres que se han dibujado, en el orden de las localizaciones.
+        nombre_largo, nombre_corto = (
+            llamada.args[0] for llamada in fuente_espiada.render.call_args_list
+        )
+        self.assertTrue(nombre_largo.endswith("..."))
+        self.assertLessEqual(
+            fuente.size(nombre_largo)[0], 2 * self.renderizador._radio_localizacion
+        )
+        self.assertEqual(nombre_corto, "loc1")
+
+        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
+        self.assertEqual(self.renderizador._ayuda, ([largo.nombre], mock.ANY))
+
     def test_la_ayuda_es_la_del_elemento_de_encima(self) -> None:
         """Comprueba que, si dos elementos se solapan, se ve la ayuda del de encima.
 

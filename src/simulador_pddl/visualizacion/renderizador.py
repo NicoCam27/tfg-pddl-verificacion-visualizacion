@@ -697,10 +697,11 @@ class Renderizador:
         personas = simulacion._personas
         transportadores = simulacion._todos_los_transportadores
 
-        # Cada fotograma empieza sin ayuda. Al dibujar las cajas, los transportadores
-        # y las personas, el que tiene el ratón encima guarda su ayuda en _ayuda
-        # (_dejar_ayuda_pendiente()). Si son varios, gana el último, que queda encima
-        # de los demás. _dibujar_ayuda() la dibuja después de dibujar los paneles.
+        # Cada fotograma empieza sin ayuda. Al dibujar las localizaciones, las cajas,
+        # los transportadores y las personas, el que tiene el ratón encima guarda su
+        # ayuda en _ayuda (_dejar_ayuda_pendiente()). Si son varios, gana el último,
+        # que queda encima de los demás. _dibujar_ayuda() la dibuja después de
+        # dibujar los paneles.
         self._ayuda = None
 
         self._pantalla.fill(_COLOR_FONDO)
@@ -716,14 +717,29 @@ class Renderizador:
             self._dibujar_error(error)
 
     def _dibujar_localizaciones(self) -> None:
-        """Dibuja cada localización como un círculo con su nombre."""
-        for localizacion, (x, y) in self._posiciones_localizaciones.items():
-            pygame.draw.circle(
-                self._pantalla, _COLOR_LOCALIZACION, (x, y), self._radio_localizacion
-            )
+        """Dibuja cada localización como un círculo con su nombre.
 
-            texto = self._fuente.render(localizacion.nombre, True, _COLOR_TEXTO_CLARO)
+        Un nombre que no cabe en el círculo se acorta. La ayuda de la localización
+        lo da entero, y también sirve cuando un dron, que se dibuja en el centro,
+        tapa el nombre.
+        """
+        radio = self._radio_localizacion
+        # El nombre va en el centro, donde el círculo es más ancho, y se deja un
+        # margen de una décima del radio a cada lado para que no toque el borde.
+        ancho_maximo = int(radio * 1.8)
+
+        for localizacion, (x, y) in self._posiciones_localizaciones.items():
+            pygame.draw.circle(self._pantalla, _COLOR_LOCALIZACION, (x, y), radio)
+
+            nombre = _truncar(self._fuente, localizacion.nombre, ancho_maximo)
+            texto = self._fuente.render(nombre, True, _COLOR_TEXTO_CLARO)
             self._pantalla.blit(texto, texto.get_rect(center=(x, y)))
+
+            # La zona de la ayuda es el cuadrado que rodea el círculo. Como las
+            # localizaciones se dibujan antes que todo lo demás, cualquier figura
+            # que esté encima da su propia ayuda.
+            circulo = pygame.Rect(x - radio, y - radio, 2 * radio, 2 * radio)
+            self._dejar_ayuda_pendiente([localizacion.nombre], circulo)
 
     def _dibujar_cajas(
         self,
