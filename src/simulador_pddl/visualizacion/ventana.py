@@ -31,24 +31,34 @@ def _ejecutar_ventana(
     del deslizador, y dibuja el mundo, los dos paneles y, por último, la ayuda
     emergente.
     """
-    renderizador = Renderizador(ancho=ancho, alto=alto, titulo=titulo)
-    renderizador._poner_localizaciones(simulacion._localizaciones)
-
-    control = PanelControl(renderizador._ancho, renderizador._alto)
-    # El renderizador reserva el alto del panel para no dibujar el mundo debajo.
-    renderizador._reservar_panel_control(control._alto_panel)
-    # El panel lateral empieza cerrado, pero su botón ya ocupa la esquina superior
-    # derecha del mundo.
-    lateral = PanelLateral(renderizador._ancho, renderizador._alto, control._alto_panel)
-    renderizador._reservar_panel_lateral(lateral._ancho_ocupado, lateral._ancho_esquina)
-    # "Reproducir" se crea activado, pero puede no quedar nada que reproducir
-    # (p. ej. si simulacion_texto() ya ejecutó el plan). Se iguala aquí al
-    # estado de la simulación para que el primer fotograma ya lo respete.
-    control._boton_reproducir._activado = simulacion._puede_reproducir
-    reloj = pygame.time.Clock()
-
-    en_curso = True
+    # pygame se arranca aquí porque lo necesitan las tres clases: el renderizador
+    # para abrir la ventana y los paneles para crear sus fuentes. Todo lo demás va
+    # dentro del try, para que pygame se apague aunque falle la construcción de un
+    # panel.
+    pygame.init()
     try:
+        renderizador = Renderizador(ancho=ancho, alto=alto, titulo=titulo)
+        renderizador._poner_localizaciones(simulacion._localizaciones)
+
+        control = PanelControl(renderizador._ancho, renderizador._alto)
+        # El renderizador reserva el alto del panel para no dibujar el mundo
+        # debajo.
+        renderizador._reservar_panel_control(control._alto_panel)
+        # El panel lateral empieza cerrado, pero su botón ya ocupa la esquina
+        # superior derecha del mundo.
+        lateral = PanelLateral(
+            renderizador._ancho, renderizador._alto, control._alto_panel
+        )
+        renderizador._reservar_panel_lateral(
+            lateral._ancho_ocupado, lateral._ancho_esquina
+        )
+        # "Reproducir" se crea activado, pero puede no quedar nada que reproducir
+        # (p. ej. si simulacion_texto() ya ejecutó el plan). Se iguala aquí al
+        # estado de la simulación para que el primer fotograma ya lo respete.
+        control._boton_reproducir._activado = simulacion._puede_reproducir
+        reloj = pygame.time.Clock()
+
+        en_curso = True
         while en_curso:
             for evento in pygame.event.get():
                 if evento.type == pygame.QUIT:
@@ -112,7 +122,7 @@ def _ejecutar_ventana(
 
             pygame.display.flip()
     finally:
-        renderizador._cerrar()
+        pygame.quit()
 
 
 def _aplicar_comando(simulacion: Simulacion, comando: _ComandoPanel | None) -> None:

@@ -71,15 +71,16 @@ _RADIO_ESQUINA_CONTORNO_SUJETO = 6
 class Renderizador:
     """Renderizador dibuja el estado de una ``Simulacion`` en una ventana de pygame.
 
-    Crear un renderizador arranca pygame y abre la ventana, que se puede
-    redimensionar. Los argumentos no se comprueban aquí: los comprueba
-    ``Mundo.simulacion_visual()`` antes de abrir la ventana.
+    Crear un renderizador abre la ventana, que se puede redimensionar. Los
+    argumentos no se comprueban aquí: los comprueba ``Mundo.simulacion_visual()``
+    antes de abrir la ventana.
 
-    ``_ejecutar_ventana()`` (en ``ventana.py``) le da las localizaciones con
+    Lo crea y lo maneja ``_ejecutar_ventana()`` (en ``ventana.py``), que arranca
+    pygame antes de crearlo y lo apaga al terminar. Le da las localizaciones con
     ``_poner_localizaciones()`` y el espacio de los dos paneles con
     ``_reservar_panel_control()`` y ``_reservar_panel_lateral()``, y en cada
     fotograma le pasa los eventos con ``_gestionar_evento()`` y lo dibuja con
-    ``_dibujar()``. Al terminar, ``_cerrar()`` cierra la ventana.
+    ``_dibujar()``.
 
     Args:
         ancho: El ancho de la ventana, en píxeles. Opcional: ``_ANCHO_POR_DEFECTO``
@@ -128,8 +129,6 @@ class Renderizador:
         alto: int | None = None,
         titulo: str = "Simulación PDDL",
     ) -> None:
-        pygame.init()
-
         ancho = _ANCHO_POR_DEFECTO if ancho is None else ancho
         alto = _ALTO_POR_DEFECTO if alto is None else alto
 
@@ -232,10 +231,6 @@ class Renderizador:
         self._ancho_panel_lateral = ancho
         self._ancho_esquina = ancho_esquina
         self._calcular_disposicion()
-
-    def _cerrar(self) -> None:
-        """Cierra la ventana y apaga pygame."""
-        pygame.quit()
 
     def _gestionar_evento(self, evento: pygame.event.Event) -> bool:
         """Atiende ``evento`` si es un cambio de tamaño de la ventana.

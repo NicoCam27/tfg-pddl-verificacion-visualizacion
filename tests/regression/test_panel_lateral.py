@@ -579,8 +579,9 @@ class TestPanelLateral(unittest.TestCase):
         self.addCleanup(logging.disable, logging.NOTSET)
         self.mundo = crear_mundo()
         self.simulacion = self.mundo._simulacion
+        pygame.init()
+        self.addCleanup(pygame.quit)
         self.renderizador = Renderizador(*TAMANO_VENTANA)
-        self.addCleanup(self.renderizador._cerrar)
         self.renderizador._poner_localizaciones(self.simulacion._localizaciones)
         self.control = PanelControl(*TAMANO_VENTANA)
         self.lateral = PanelLateral(*TAMANO_VENTANA, self.control._alto_panel)
@@ -662,8 +663,9 @@ class TestPanelLateral(unittest.TestCase):
         Abierto, se dibuja con cada pestaña.
         """
         ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
+        pygame.init()
+        self.addCleanup(pygame.quit)
         renderizador = Renderizador(ancho, alto)
-        self.addCleanup(renderizador._cerrar)
         control = PanelControl(ancho, alto)
         lateral = PanelLateral(ancho, alto, control._alto_panel)
 
@@ -720,8 +722,9 @@ class TestPanelLateral(unittest.TestCase):
             contenidos=CONTENIDOS,
             objetivos=[PersonaTieneContenido(persona, COMIDA) for persona in personas],
         )
+        pygame.init()
+        self.addCleanup(pygame.quit)
         renderizador = Renderizador(ancho, alto)
-        self.addCleanup(renderizador._cerrar)
         lateral = PanelLateral(ancho, alto, PanelControl(ancho, alto)._alto_panel)
         lateral._gestionar_evento(self.clic_en(lateral))
         # Las pestañas se colocan al dibujar el panel.

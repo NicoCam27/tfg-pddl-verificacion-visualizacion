@@ -135,8 +135,9 @@ class TestDibujoSinPantalla(unittest.TestCase):
         self.addCleanup(logging.disable, logging.NOTSET)
         self.mundo = crear_mundo()
         self.simulacion = self.mundo._simulacion
+        pygame.init()
+        self.addCleanup(pygame.quit)
         self.renderizador = Renderizador(*TAMANO_VENTANA)
-        self.addCleanup(self.renderizador._cerrar)
         self.renderizador._poner_localizaciones(self.simulacion._localizaciones)
         self.control = PanelControl(self.renderizador._ancho, self.renderizador._alto)
 
@@ -551,8 +552,9 @@ class TestDibujoSinPantalla(unittest.TestCase):
             contenidos=CONTENIDOS,
         )
         ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
+        pygame.init()
+        self.addCleanup(pygame.quit)
         pantalla = Renderizador(ancho, alto)
-        self.addCleanup(pantalla._cerrar)
         pantalla._poner_localizaciones(mundo._simulacion._localizaciones)
         pantalla._reservar_panel_control(PanelControl(ancho, alto)._alto_panel)
 
@@ -665,8 +667,9 @@ class TestDibujoSinPantalla(unittest.TestCase):
         mundo.avanzar_hasta(math.inf)
 
         ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
+        pygame.init()
+        self.addCleanup(pygame.quit)
         pantalla = Renderizador(ancho, alto)
-        self.addCleanup(pantalla._cerrar)
         pantalla._poner_localizaciones(mundo._simulacion._localizaciones)
         pantalla._reservar_panel_control(PanelControl(ancho, alto)._alto_panel)
 
@@ -716,8 +719,9 @@ class TestDibujoSinPantalla(unittest.TestCase):
         línea de una sola columna puede ocupar todo el ancho.
         """
         ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
+        pygame.init()
+        self.addCleanup(pygame.quit)
         pantalla = Renderizador(ancho, alto)
-        self.addCleanup(pantalla._cerrar)
         alto_panel = PanelControl(ancho, alto)._alto_panel
         pantalla._reservar_panel_control(alto_panel)
         ancho_panel_lateral = PanelLateral(ancho, alto, alto_panel)._rectangulo.width
@@ -889,8 +893,9 @@ class TestDibujoSinPantalla(unittest.TestCase):
         with mock.patch(
             "pygame.font.SysFont", wraps=pygame.font.SysFont
         ) as crear_fuente:
-            pantalla = Renderizador(ancho, alto)
-            self.addCleanup(pantalla._cerrar)
+            pygame.init()
+            self.addCleanup(pygame.quit)
+            Renderizador(ancho, alto)
             control = PanelControl(ancho, alto)
             PanelLateral(ancho, alto, control._alto_panel)
 
@@ -1176,6 +1181,24 @@ class TestSimulacionVisualSinPantalla(unittest.TestCase):
         pygame.init()
         boton = getattr(PanelControl(*TAMANO_VENTANA), nombre_boton)
         return evento_raton(pygame.MOUSEBUTTONDOWN, boton._rectangulo.center)
+
+    def test_pygame_se_apaga_aunque_falle_la_creacion_de_un_panel(self) -> None:
+        """Comprueba que la ventana apaga pygame aunque falle antes del bucle.
+
+        Si la construcción del panel de control lanza una excepción, la excepción
+        llega a quien llamó a ``simulacion_visual()``, pero pygame queda apagado,
+        porque la ventana lo arranca y lo apaga ella misma.
+        """
+        with (
+            mock.patch(
+                "simulador_pddl.visualizacion.ventana.PanelControl",
+                side_effect=RuntimeError("fallo al crear el panel"),
+            ),
+            self.assertRaises(RuntimeError),
+        ):
+            self.mundo.simulacion_visual()
+
+        self.assertFalse(pygame.get_init())
 
     def test_plan_reproducido_hasta_el_final_es_valido(self) -> None:
         """Comprueba que un plan reproducido hasta el final es ``"VÁLIDO"``."""
