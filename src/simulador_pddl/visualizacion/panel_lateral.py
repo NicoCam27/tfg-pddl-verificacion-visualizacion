@@ -99,6 +99,14 @@ _PESTANA_OBJETIVOS = "Objetivos"
 _PESTANA_OBJETOS = "Objetos"
 _PESTANAS = (_PESTANA_PLAN, _PESTANA_OBJETIVOS, _PESTANA_OBJETOS)
 
+# Lo que dice cada pestaña cuando no tiene nada que listar. La de objetos no muestra
+# las localizaciones, así que no puede decir que no hay objetos.
+_AVISO_SIN_ACCIONES = "El plan no tiene acciones."
+_AVISO_SIN_OBJETIVOS = (
+    "El problema no tiene objetivos, así que solo se comprueba que el plan se ejecuta."
+)
+_AVISO_SIN_OBJETOS = "No hay drones, transportadores, cajas ni personas."
+
 # Espacio entre las líneas de texto del panel, en píxeles.
 _INTERLINEADO = 6
 
@@ -692,6 +700,8 @@ class PanelLateral:
         cada una, para saber cuál se pulsa.
         """
         self._filas_plan = []
+        if not simulacion._acciones:
+            return self._dibujar_aviso(pantalla, _AVISO_SIN_ACCIONES, x, y)
         for numero, accion in enumerate(simulacion._acciones, start=1):
             clase = _clase_accion(accion, simulacion)
             error = simulacion._error if clase == _FALLIDA else None
@@ -716,6 +726,8 @@ class PanelLateral:
         self, pantalla: pygame.Surface, informe: InformeVerificacion, x: int, y: int
     ) -> int:
         """Dibuja los objetivos desde ``y`` y devuelve la ``y`` siguiente."""
+        if not informe.estados_objetivos:
+            return self._dibujar_aviso(pantalla, _AVISO_SIN_OBJETIVOS, x, y)
         for estado in informe.estados_objetivos:
             clase = _clase_objetivo(estado, informe)
             fila = self._dibujar_fila(
@@ -785,6 +797,8 @@ class PanelLateral:
                 ],
             ),
         ]
+        if not any(filas for _, filas in grupos):
+            return self._dibujar_aviso(pantalla, _AVISO_SIN_OBJETOS, x, y)
         for titulo, filas in grupos:
             if not filas:
                 continue
@@ -795,6 +809,22 @@ class PanelLateral:
                 fila = self._dibujar_fila(pantalla, color, nombre, detalles, x, y)
                 y = fila.bottom + self._margen
         return y
+
+    def _dibujar_aviso(
+        self, pantalla: pygame.Surface, texto: str, x: int, y: int
+    ) -> int:
+        """Dibuja ``texto`` en ``(x, y)`` y devuelve la ``y`` siguiente.
+
+        Es lo que muestra una pestaña que no tiene nada que listar, para que su
+        lista no quede en blanco. Se parte en líneas, porque el panel es estrecho.
+        """
+        for linea in _partir_en_lineas(
+            self._fuente_texto, texto, self._zona_lista.width
+        ):
+            superficie = self._fuente_texto.render(linea, True, _COLOR_TEXTO_DETALLE)
+            pantalla.blit(superficie, (x, y))
+            y += superficie.get_height()
+        return y + _INTERLINEADO
 
     def _dibujar_fila(
         self,

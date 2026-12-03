@@ -46,6 +46,9 @@ from simulador_pddl import (
 from simulador_pddl.simulacion import InformeVerificacion
 from simulador_pddl.visualizacion.panel_control import PanelControl
 from simulador_pddl.visualizacion.panel_lateral import (
+    _AVISO_SIN_ACCIONES,
+    _AVISO_SIN_OBJETIVOS,
+    _AVISO_SIN_OBJETOS,
     PanelLateral,
     _clase_accion,
     _clase_objetivo,
@@ -774,6 +777,47 @@ class TestPanelLateral(unittest.TestCase):
         # Las dos primeras líneas son las de la cabecera: el tiempo y los objetivos.
         titulos = [llamada.args[2] for llamada in dibujar_linea.call_args_list][2:]
         self.assertEqual(titulos, ["Drones (1)", "Cajas (1)", "Personas (1)"])
+
+    def test_una_pestana_sin_nada_que_listar_lo_dice(self) -> None:
+        """Comprueba que una pestaña vacía muestra un aviso en lugar de nada.
+
+        Un problema sin acciones, sin objetivos y sin drones, transportadores, cajas
+        ni personas deja vacías las tres pestañas: cada una dice por qué. En un
+        problema con todo eso, ninguna pestaña muestra aviso.
+        """
+        deposito = Localizacion("deposito")
+        vacio = Mundo(
+            acciones=[],
+            localizaciones=[deposito],
+            drones=[],
+            cajas=[],
+            personas=[],
+            contenidos=CONTENIDOS,
+        )
+        avisos = {
+            "Plan": _AVISO_SIN_ACCIONES,
+            "Objetivos": _AVISO_SIN_OBJETIVOS,
+            "Objetos": _AVISO_SIN_OBJETOS,
+        }
+        self.lateral._gestionar_evento(self.clic_en(self.lateral))
+
+        for mundo, esperados in ((vacio, avisos), (self.mundo, {})):
+            for pestana in avisos:
+                with self.subTest(vacio=mundo is vacio, pestana=pestana):
+                    self.lateral._elegir_pestana(pestana)
+                    with mock.patch.object(
+                        PanelLateral,
+                        "_dibujar_aviso",
+                        autospec=True,
+                        side_effect=PanelLateral._dibujar_aviso,
+                    ) as dibujar_aviso:
+                        self.lateral._dibujar(
+                            self.renderizador._pantalla, mundo._simulacion
+                        )
+                    textos = [
+                        llamada.args[2] for llamada in dibujar_aviso.call_args_list
+                    ]
+                    self.assertEqual(textos, [esperados[pestana]] if esperados else [])
 
     def test_cambiar_de_pestana_vuelve_al_principio_de_la_lista(self) -> None:
         """Comprueba que la lista de la otra pestaña se ve desde su principio."""
