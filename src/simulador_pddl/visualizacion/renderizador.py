@@ -37,8 +37,9 @@ if TYPE_CHECKING:
 # que se dibuja en dos columnas.
 type _LineaAyuda = str | tuple[str, str | None]
 
-# Dónde se dibuja cada dron y cada transportador, en coordenadas de la ventana.
-type _PosicionesDibujo = dict[Dron | Transportador, tuple[float, float]]
+# Dónde se dibuja el centro de cada dron, de cada transportador y de cada caja que
+# sujeta un dron, en coordenadas de la ventana.
+type _PosicionesDibujo = dict[Dron | Transportador | Caja, tuple[float, float]]
 
 # Los colores que solo usa el renderizador. Los que comparte con otras partes de
 # la ventana están en colores.py.
@@ -315,10 +316,10 @@ class Renderizador:
     # ------------------------------------------------------------------
 
     def _obtener_posiciones_dibujo(self, simulacion: Simulacion) -> _PosicionesDibujo:
-        """Devuelve dónde dibujar ahora cada dron y cada transportador.
+        """Devuelve dónde dibujar ahora cada dron, cada transportador y lo que sujetan.
 
-        Un dron que se está moviendo se coloca entre su origen y su destino, y un
-        transportador que se lleva se coloca junto a su dron.
+        Un dron que se está moviendo se coloca entre su origen y su destino. Lo que
+        sujeta, cajas y transportadores, va en una fila debajo de él.
         """
         posiciones: _PosicionesDibujo = {}
 
@@ -341,28 +342,38 @@ class Renderizador:
                 y0 + ((y1 - y0) * progreso),
             )
 
-        # Los transportadores se colocan después de los drones, para que un
-        # transportador que se lleva pueda usar la posición de su dron. Un
-        # transportador sigue al dron que es su propietario: tanto
-        # CogerTransportador como MoverTransportador ponen el propietario
-        # ``at start``, así que esto también cubre un Mover normal mientras se
-        # lleva el transportador.
-        for transportador in simulacion._todos_los_transportadores:
-            dron_que_lo_sujeta = transportador.propietario_actual
+        # Lo que sujeta cada dron se coloca después de él, para poder usar su
+        # posición. Va en una fila debajo del dron, en el orden de sus brazos, con 3
+        # píxeles entre cada cosa. Un transportador ocupa además su contorno (ver
+        # _dibujar_transportador_sujeto()), para que no pise al de al lado. El borde
+        # superior queda 2 píxeles por encima del borde inferior del dron, para que
+        # lo pise un poco, como si colgara de él.
+        transportadores = simulacion._todos_los_transportadores
+        for dron in simulacion._drones:
+            x, y = posiciones[dron]
+            carga = self._carga_de(dron, transportadores)
+            tamanos = [self._tamano_sujeto(objeto) for objeto in carga]
+            anchos_ocupados = [
+                ancho if isinstance(objeto, Caja) else ancho + _AUMENTO_CONTORNO_SUJETO
+                for objeto, (ancho, _) in zip(carga, tamanos, strict=True)
+            ]
+            ancho_fila = sum(anchos_ocupados) + 3 * (len(carga) - 1)
+            x_objeto = x - ancho_fila / 2
+            y_arriba = y + self._radio_dron - 2
+            for objeto, (_, alto), ancho_ocupado in zip(
+                carga, tamanos, anchos_ocupados, strict=True
+            ):
+                posiciones[objeto] = (x_objeto + ancho_ocupado / 2, y_arriba + alto / 2)
+                x_objeto += ancho_ocupado + 3
 
-            if dron_que_lo_sujeta is not None:
-                x, y = posiciones[dron_que_lo_sujeta]
-                # Justo debajo del dron que lo sujeta (0.45 radios más abajo), como
-                # si colgara de él.
-                posiciones[transportador] = (
-                    x,
-                    y + int(self._radio_localizacion * 0.45),
-                )
-            else:
+        # Un transportador suelto va abajo a la izquierda del centro de su
+        # localización (0.75 radios a la izquierda y 0.35 más abajo), para dejar libre
+        # el centro, donde van el nombre de la localización y los drones, y no tapar
+        # las cajas, que van abajo. Todos los de una localización comparten ese
+        # sitio: se dibujan juntos, como una pila (ver _dibujar_transportadores()).
+        for transportador in transportadores:
+            if transportador.propietario_actual is None:
                 x, y = self._posiciones_localizaciones[transportador.localizacion]
-                # Abajo a la izquierda del centro (0.75 radios a la izquierda y 0.35
-                # más abajo), para dejar libre el centro, donde van el nombre de la
-                # localización y los drones, y no tapar las cajas, que van abajo.
                 posiciones[transportador] = (
                     x - int(self._radio_localizacion * 0.75),
                     y + int(self._radio_localizacion * 0.35),
@@ -373,6 +384,29 @@ class Renderizador:
     # ------------------------------------------------------------------
     # Consultas del estado de los objetos
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _carga_de(
+        dron: Dron, transportadores: list[Transportador]
+    ) -> list[Caja | Transportador]:
+        """Devuelve lo que sujeta ``dron``, en el orden de sus brazos.
+
+        Un transportador cuenta desde que el dron empieza a cogerlo, porque su
+        propietario y su brazo se ponen ``at start``, aunque el brazo no lo sujeta
+        hasta el final. Una caja, en cambio, cuenta cuando el brazo ya la sujeta.
+        """
+        sujetos = {
+            transportador.brazo_actual: transportador
+            for transportador in transportadores
+            if transportador.propietario_actual is dron
+        }
+        carga: list[Caja | Transportador] = []
+        for brazo in dron.brazos:
+            if brazo.caja is not None:
+                carga.append(brazo.caja)
+            elif brazo in sujetos:
+                carga.append(sujetos[brazo])
+        return carga
 
     @staticmethod
     def _caja_en_un_brazo(caja: Caja, drones: list[Dron]) -> bool:
@@ -748,72 +782,145 @@ class Renderizador:
     def _dibujar_transportadores(
         self, transportadores: list[Transportador], posiciones: _PosicionesDibujo
     ) -> None:
-        """Dibuja cada transportador como un rectángulo con su carga, p. ej. ``"1/2"``.
+        """Dibuja los transportadores: primero los sueltos y después los sujetos.
 
-        Si lo sujeta un dron, lleva además un contorno del color de los drones. Su
-        ayuda muestra su nombre y las cajas que lleva dentro.
+        Los sueltos de una misma localización se dibujan juntos (ver
+        ``_dibujar_transportadores_sueltos()``). Los sujetos van después, encima:
+        si un dron pasa con uno por encima de otro suelto, se ve el que lleva.
         """
-        # Casi tan ancho como el radio y la mitad de alto, con un mínimo para que
-        # quepa la etiqueta.
-        ancho = max(
-            self._ANCHO_MINIMO_TRANSPORTADOR, int(self._radio_localizacion * 0.9)
-        )
-        alto = max(self._ALTO_MINIMO_TRANSPORTADOR, int(self._radio_localizacion * 0.5))
+        sueltos: dict[Localizacion, list[Transportador]] = {}
+        for transportador in transportadores:
+            if transportador.propietario_actual is None:
+                sueltos.setdefault(transportador.localizacion, []).append(transportador)
+
+        for grupo in sueltos.values():
+            self._dibujar_transportadores_sueltos(grupo, posiciones[grupo[0]])
 
         for transportador in transportadores:
-            x, y = posiciones[transportador]
-            rectangulo = pygame.Rect(
-                int(x) - ancho // 2, int(y) - alto // 2, ancho, alto
-            )
-
-            pygame.draw.rect(
-                self._pantalla,
-                _COLOR_TRANSPORTADOR,
-                rectangulo,
-                border_radius=_RADIO_ESQUINA_TRANSPORTADOR,
-            )
-            pygame.draw.rect(
-                self._pantalla,
-                _COLOR_BORDE,
-                rectangulo,
-                _GROSOR_BORDE_GRUESO,
-                border_radius=_RADIO_ESQUINA_TRANSPORTADOR,
-            )
-
-            cajas_dibujadas_dentro = self._cajas_dibujadas_en(transportador)
-
-            etiqueta = self._fuente_pequena.render(
-                f"{len(cajas_dibujadas_dentro)}/{transportador.capacidad}",
-                True,
-                _COLOR_TEXTO_CLARO,
-            )
-            self._pantalla.blit(etiqueta, etiqueta.get_rect(center=rectangulo.center))
-
-            # Un transportador sujeto lleva un contorno, porque mientras está
-            # sujeto no se pueden meter ni sacar cajas.
             if transportador.propietario_actual is not None:
-                pygame.draw.rect(
-                    self._pantalla,
-                    _COLOR_DRON,
-                    rectangulo.inflate(
-                        _AUMENTO_CONTORNO_SUJETO, _AUMENTO_CONTORNO_SUJETO
-                    ),
-                    _GROSOR_BORDE_GRUESO,
-                    border_radius=_RADIO_ESQUINA_CONTORNO_SUJETO,
+                self._dibujar_transportador_sujeto(
+                    transportador, posiciones[transportador]
                 )
 
-            # El nombre en la primera línea y, al lado, una caja por línea, como en
-            # la ayuda de las personas.
-            lineas: list[_LineaAyuda] = [(transportador.nombre, None)]
-            if cajas_dibujadas_dentro:
-                lineas = [
-                    (
-                        transportador.nombre if indice == 0 else "",
-                        f"| {_describir_caja(caja)}",
-                    )
-                    for indice, caja in enumerate(cajas_dibujadas_dentro)
+    def _dibujar_transportadores_sueltos(
+        self, grupo: list[Transportador], posicion: tuple[float, float]
+    ) -> None:
+        """Dibuja los transportadores sueltos de una localización en ``posicion``.
+
+        Uno solo se dibuja con su carga, p. ej. ``"1/2"``. Varios se dibujan como
+        una pila, con un rectángulo detrás si son dos y dos si son más, y con su
+        número, p. ej. ``"x3"``, igual que las cajas de una localización se cuentan
+        en un solo cuadrado. Su ayuda los lista todos, cada uno con sus cajas.
+        """
+        ancho, alto = self._tamano_transportador_suelto
+        x, y = posicion
+        delante = pygame.Rect(int(x) - ancho // 2, int(y) - alto // 2, ancho, alto)
+
+        # Los de detrás asoman arriba a la derecha, cada uno 5 píxeles más (a escala
+        # 1) que el anterior. Se dibujan del último al primero, para que el de
+        # delante quede encima.
+        desplazamiento = int(5 * self._escala)
+        detras = [
+            delante.move(indice * desplazamiento, -indice * desplazamiento)
+            for indice in range(1, min(len(grupo), 3))
+        ]
+        for rectangulo in reversed(detras):
+            self._dibujar_rectangulo_transportador(rectangulo, None)
+        self._dibujar_rectangulo_transportador(
+            delante, self._etiqueta_transportadores(grupo)
+        )
+
+        self._dejar_ayuda_pendiente(
+            self._lineas_ayuda_transportadores(grupo), delante.unionall(detras)
+        )
+
+    def _dibujar_transportador_sujeto(
+        self, transportador: Transportador, posicion: tuple[float, float]
+    ) -> None:
+        """Dibuja un transportador que sujeta un dron, en ``posicion``.
+
+        Es más pequeño que uno suelto (ver ``_tamano_sujeto()``) y lleva un contorno
+        del color de los drones, que indica que mientras está sujeto no se pueden
+        meter ni sacar cajas.
+        """
+        ancho, alto = self._tamano_sujeto(transportador)
+        x, y = posicion
+        rectangulo = pygame.Rect(int(x) - ancho // 2, int(y) - alto // 2, ancho, alto)
+
+        self._dibujar_rectangulo_transportador(
+            rectangulo, self._etiqueta_transportadores([transportador])
+        )
+        pygame.draw.rect(
+            self._pantalla,
+            _COLOR_DRON,
+            rectangulo.inflate(_AUMENTO_CONTORNO_SUJETO, _AUMENTO_CONTORNO_SUJETO),
+            _GROSOR_BORDE_GRUESO,
+            border_radius=_RADIO_ESQUINA_CONTORNO_SUJETO,
+        )
+
+        self._dejar_ayuda_pendiente(
+            self._lineas_ayuda_transportadores([transportador]), rectangulo
+        )
+
+    def _dibujar_rectangulo_transportador(
+        self, rectangulo: pygame.Rect, etiqueta: str | None
+    ) -> None:
+        """Dibuja un transportador en ``rectangulo``, con ``etiqueta`` en el centro."""
+        pygame.draw.rect(
+            self._pantalla,
+            _COLOR_TRANSPORTADOR,
+            rectangulo,
+            border_radius=_RADIO_ESQUINA_TRANSPORTADOR,
+        )
+        pygame.draw.rect(
+            self._pantalla,
+            _COLOR_BORDE,
+            rectangulo,
+            _GROSOR_BORDE_GRUESO,
+            border_radius=_RADIO_ESQUINA_TRANSPORTADOR,
+        )
+
+        if etiqueta is not None:
+            texto = self._fuente_pequena.render(etiqueta, True, _COLOR_TEXTO_CLARO)
+            self._pantalla.blit(texto, texto.get_rect(center=rectangulo.center))
+
+    def _etiqueta_transportadores(self, grupo: list[Transportador]) -> str:
+        """Devuelve la etiqueta de un transportador o de una pila de ellos.
+
+        De uno solo, su carga, p. ej. ``"1/2"``. De varios, cuántos son, p. ej.
+        ``"x3"``.
+        """
+        if len(grupo) > 1:
+            return f"x{len(grupo)}"
+        transportador = grupo[0]
+        cajas_dentro = self._cajas_dibujadas_en(transportador)
+        return f"{len(cajas_dentro)}/{transportador.capacidad}"
+
+    def _lineas_ayuda_transportadores(
+        self, grupo: list[Transportador]
+    ) -> list[_LineaAyuda]:
+        """Devuelve la ayuda de un transportador o de una pila de ellos.
+
+        Cada transportador lleva su nombre en la primera línea y, al lado, una caja
+        por línea, como en la ayuda de las personas. Uno vacío solo muestra su
+        nombre. En una pila, cada nombre lleva su carga entre paréntesis, p. ej.
+        ``"transportador1 (1/2)"``, porque la etiqueta de la pila solo dice cuántos
+        son.
+        """
+        lineas: list[_LineaAyuda] = []
+        for transportador in grupo:
+            cajas_dentro = self._cajas_dibujadas_en(transportador)
+            nombre = transportador.nombre
+            if len(grupo) > 1:
+                nombre += f" ({self._etiqueta_transportadores([transportador])})"
+            if cajas_dentro:
+                lineas += [
+                    (nombre if indice == 0 else "", f"| {_describir_caja(caja)}")
+                    for indice, caja in enumerate(cajas_dentro)
                 ]
-            self._dejar_ayuda_pendiente(lineas, rectangulo)
+            else:
+                lineas.append((nombre, None))
+        return lineas
 
     def _dibujar_personas(self, personas: list[Persona]) -> None:
         """Dibuja un círculo por localización, con el número de personas que hay.
@@ -896,11 +1003,13 @@ class Renderizador:
     def _dibujar_drones(
         self, drones: list[Dron], posiciones: _PosicionesDibujo
     ) -> None:
-        """Dibuja cada dron como un círculo con su nombre y las cajas que lleva."""
-        # Algo menos de un tercio del radio de la localización, con un mínimo para
-        # que se vea. Cada caja que lleva mide algo menos que el radio del dron.
-        radio_dron = max(self._RADIO_MINIMO_DRON, int(self._radio_localizacion * 0.3))
-        tamano_caja = max(self._LADO_MINIMO_CAJA_SUJETA, int(radio_dron * 0.7))
+        """Dibuja cada dron como un círculo con su nombre y las cajas que sujeta.
+
+        Las cajas van donde las coloca ``_obtener_posiciones_dibujo()``, en la fila
+        de lo que sujeta, junto con sus transportadores.
+        """
+        radio_dron = self._radio_dron
+        lado_caja = self._lado_caja_sujeta
         # La distancia entre el borde superior del dron y el centro de su nombre, que
         # va encima.
         separacion_nombre_dron = int(9 * self._escala)
@@ -929,26 +1038,15 @@ class Renderizador:
                 ),
             )
 
-            # Las cajas que lleva se dibujan debajo de él, una por cada brazo que
-            # sujeta una caja.
-            numero_de_cajas_sujetas = sum(
-                brazo.caja is not None for brazo in dron.brazos
-            )
-            if not numero_de_cajas_sujetas:
-                continue
-
-            # Las cajas que sujeta se dibujan una al lado de otra, separadas 3
-            # píxeles. Su borde superior queda 2 píxeles por encima del borde
-            # inferior del dron, para que lo pisen un poco, como si colgaran de él.
-            espaciado = tamano_caja + 3
-            x_inicio = centro_dron[0] - (numero_de_cajas_sujetas - 1) * espaciado // 2
-
-            for indice in range(numero_de_cajas_sujetas):
+            for brazo in dron.brazos:
+                if brazo.caja is None:
+                    continue
+                x_caja, y_caja = posiciones[brazo.caja]
                 rectangulo = pygame.Rect(
-                    x_inicio + indice * espaciado - tamano_caja // 2,
-                    centro_dron[1] + radio_dron - 2,
-                    tamano_caja,
-                    tamano_caja,
+                    int(x_caja) - lado_caja // 2,
+                    int(y_caja) - lado_caja // 2,
+                    lado_caja,
+                    lado_caja,
                 )
                 pygame.draw.rect(self._pantalla, _COLOR_CAJA, rectangulo)
                 pygame.draw.rect(
@@ -994,6 +1092,41 @@ class Renderizador:
     def _alto_mundo(self) -> int:
         """El alto que queda para el mundo, sin el panel de control, en píxeles."""
         return self._alto - self._alto_panel_control
+
+    @property
+    def _radio_dron(self) -> int:
+        """El radio de un dron: algo menos de un tercio del de la localización."""
+        return max(self._RADIO_MINIMO_DRON, int(self._radio_localizacion * 0.3))
+
+    @property
+    def _lado_caja_sujeta(self) -> int:
+        """El lado de una caja que sujeta un dron: algo menos que el radio del dron."""
+        return max(self._LADO_MINIMO_CAJA_SUJETA, int(self._radio_dron * 0.7))
+
+    @property
+    def _tamano_transportador_suelto(self) -> tuple[int, int]:
+        """El ancho y el alto de un transportador suelto.
+
+        Casi tan ancho como el radio de la localización y la mitad de alto.
+        """
+        return (
+            max(self._ANCHO_MINIMO_TRANSPORTADOR, int(self._radio_localizacion * 0.9)),
+            max(self._ALTO_MINIMO_TRANSPORTADOR, int(self._radio_localizacion * 0.5)),
+        )
+
+    def _tamano_sujeto(self, objeto: Caja | Transportador) -> tuple[int, int]:
+        """El ancho y el alto de una caja o un transportador que sujeta un dron.
+
+        Los dos son más pequeños que en una localización, para que quepan juntos en
+        la fila de debajo del dron. Un transportador sujeto mide algo más de la
+        mitad que uno suelto.
+        """
+        if isinstance(objeto, Caja):
+            return self._lado_caja_sujeta, self._lado_caja_sujeta
+        return (
+            max(self._ANCHO_MINIMO_TRANSPORTADOR, int(self._radio_localizacion * 0.55)),
+            max(self._ALTO_MINIMO_TRANSPORTADOR, int(self._radio_localizacion * 0.3)),
+        )
 
     @property
     def _escala(self) -> float:

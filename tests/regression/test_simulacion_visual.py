@@ -12,6 +12,7 @@ encuentra aquí. No comprueban la imagen dibujada, solo posiciones y tamaños.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import math
 import os
@@ -29,6 +30,7 @@ from simulador_pddl import (
     Brazo,
     Caja,
     CogerCaja,
+    CogerTransportador,
     Contenido,
     Dron,
     EntregarCaja,
@@ -233,27 +235,162 @@ class TestDibujoSinPantalla(unittest.TestCase):
     def test_la_ayuda_es_la_del_elemento_de_encima(self) -> None:
         """Comprueba que, si dos elementos se solapan, se ve la ayuda del de encima.
 
-        Dos transportadores sueltos en la misma localización se dibujan en el mismo
-        sitio, y el segundo queda encima del primero. Con el ratón sobre ellos, la
-        ayuda tiene que ser la del segundo, que es el que se ve.
+        Un dron que lleva un transportador pasa por encima de otro suelto en su
+        destino. Donde los dos se solapan, la ayuda tiene que ser la del que lleva,
+        que se dibuja después y es el que se ve.
         """
         deposito = Localizacion("deposito")
-        transportadores = [
-            Transportador("transportador1", deposito, 2),
-            Transportador("transportador2", deposito, 2),
-        ]
+        destino = Localizacion("destino")
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", deposito, [brazo])
+        llevado = Transportador("llevado", deposito, 2)
+        suelto = Transportador("suelto", destino, 2)
         mundo = Mundo(
-            acciones=[],
-            localizaciones=[deposito],
-            drones=[],
+            acciones=[
+                CogerTransportador(dron, brazo, llevado, inicio_sim=0, duracion_sim=1),
+                Mover(dron, deposito, destino, inicio_sim=1, duracion_sim=10),
+            ],
+            localizaciones=[deposito, destino],
+            drones=[dron],
             cajas=[],
             personas=[],
             contenidos=CONTENIDOS,
-            transportadores=transportadores,
+            transportadores=[llevado, suelto],
         )
         self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
+
+        # El dron avanza de décima en décima hasta que el transportador que lleva
+        # pisa al suelto.
+        solape = pygame.Rect(0, 0, 0, 0)
+        for decimas in range(10, 111):
+            mundo.avanzar_hasta(decimas / 10)
+            with mock.patch.object(
+                Renderizador, "_dejar_ayuda_pendiente", autospec=True
+            ) as dejar_ayuda_pendiente:
+                self.renderizador._dibujar(mundo._simulacion)
+            # El rectángulo de cada transportador, por su nombre. Cada llamada es
+            # _dejar_ayuda_pendiente(self, lineas, rectangulo): args[1] son las líneas
+            # de su ayuda, y args[1][0][0], la columna izquierda de la primera, que es
+            # el nombre del transportador; args[2] es el rectángulo donde se dibuja.
+            rectangulos = {
+                llamada.args[1][0][0]: llamada.args[2]
+                for llamada in dejar_ayuda_pendiente.call_args_list
+            }
+            solape = rectangulos["llevado"].clip(rectangulos["suelto"])
+            if solape.width and solape.height:
+                break
+        self.assertTrue(solape.width and solape.height)
+
+        with mock.patch("pygame.mouse.get_pos", return_value=solape.center):
+            self.renderizador._dibujar(mundo._simulacion)
+
+        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
+        self.assertEqual(self.renderizador._ayuda, ([("llevado", None)], mock.ANY))
+
+    def test_lo_que_sujeta_un_dron_va_en_fila_sin_solaparse(self) -> None:
+        """Comprueba que lo que sujeta un dron va en una fila, sin solaparse.
+
+        Un dron con tres brazos coge dos transportadores y una caja a la vez. A
+        mitad de las acciones, los transportadores ya van con él, porque se cogen
+        ``at start``, y la caja todavía no. Al terminar van los tres, en el orden de
+        los brazos, sin que ninguno pise a otro (ni con el contorno de los
+        transportadores), y la ayuda de cada transportador es la suya.
+        """
+        deposito = Localizacion("deposito")
+        brazos = [Brazo(f"brazo{numero}") for numero in range(1, 4)]
+        dron = Dron("dron1", deposito, brazos)
+        primero = Transportador("transportador1", deposito, 2)
+        segundo = Transportador("transportador2", deposito, 2)
+        caja = Caja("caja1", deposito, COMIDA)
+        mundo = Mundo(
+            acciones=[
+                CogerTransportador(
+                    dron, brazos[0], primero, inicio_sim=0, duracion_sim=1
+                ),
+                CogerTransportador(
+                    dron, brazos[1], segundo, inicio_sim=0, duracion_sim=1
+                ),
+                CogerCaja(dron, brazos[2], caja, inicio_sim=0, duracion_sim=1),
+            ],
+            localizaciones=[deposito],
+            drones=[dron],
+            cajas=[caja],
+            personas=[],
+            contenidos=CONTENIDOS,
+            transportadores=[primero, segundo],
+        )
+        self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
+
+        mundo.avanzar_hasta(0.5)
+        posiciones = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)
+        self.assertLess(posiciones[primero][0], posiciones[segundo][0])
+        self.assertNotIn(caja, posiciones)
+
+        mundo.avanzar_hasta(1)
+        posiciones = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)
+        # El rectángulo de cada cosa que sujeta el dron, con el contorno en los
+        # transportadores.
+        rectangulos = []
+        for objeto in (primero, segundo, caja):
+            ancho, alto = self.renderizador._tamano_sujeto(objeto)
+            x, y = posiciones[objeto]
+            rectangulo = pygame.Rect(
+                int(x) - ancho // 2, int(y) - alto // 2, ancho, alto
+            )
+            if isinstance(objeto, Transportador):
+                aumento = renderizador._AUMENTO_CONTORNO_SUJETO
+                rectangulo = rectangulo.inflate(aumento, aumento)
+            rectangulos.append(rectangulo)
+        for izquierda, derecha in itertools.pairwise(rectangulos):
+            self.assertLess(izquierda.right, derecha.left)
+
+        for transportador in (primero, segundo):
+            with (
+                self.subTest(transportador=transportador.nombre),
+                mock.patch(
+                    "pygame.mouse.get_pos", return_value=posiciones[transportador]
+                ),
+            ):
+                self.renderizador._dibujar(mundo._simulacion)
+                # La ayuda es un par (líneas, rectángulo): aquí solo importan las
+                # líneas.
+                self.assertEqual(
+                    self.renderizador._ayuda,
+                    ([(transportador.nombre, None)], mock.ANY),
+                )
+
+    def test_los_transportadores_sueltos_de_una_localizacion_se_agrupan(self) -> None:
+        """Comprueba que los transportadores sueltos de una localización se agrupan.
+
+        Dos transportadores, uno con una caja dentro y otro vacío, se dibujan como
+        una pila con ``"x2"``, y su ayuda los lista a los dos, cada uno con su
+        carga entre paréntesis y sus cajas. Uno solo se sigue etiquetando con su
+        carga.
+        """
+        deposito = Localizacion("deposito")
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", deposito, [brazo])
+        con_cajas = Transportador("transportador1", deposito, 2)
+        sin_cajas = Transportador("transportador2", deposito, 2)
+        caja = Caja("caja1", deposito, COMIDA)
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron, brazo, caja, inicio_sim=0, duracion_sim=1),
+                PonerCajaEnTransportador(
+                    dron, brazo, caja, con_cajas, inicio_sim=1, duracion_sim=1
+                ),
+            ],
+            localizaciones=[deposito],
+            drones=[dron],
+            cajas=[caja],
+            personas=[],
+            contenidos=CONTENIDOS,
+            transportadores=[con_cajas, sin_cajas],
+        )
+        mundo.avanzar_hasta(math.inf)
+        self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
         posicion = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)[
-            transportadores[0]
+            con_cajas
         ]
 
         with mock.patch("pygame.mouse.get_pos", return_value=posicion):
@@ -261,7 +398,20 @@ class TestDibujoSinPantalla(unittest.TestCase):
 
         # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
         self.assertEqual(
-            self.renderizador._ayuda, ([("transportador2", None)], mock.ANY)
+            self.renderizador._ayuda,
+            (
+                [
+                    ("transportador1 (1/2)", "| caja1 (comida)"),
+                    ("transportador2 (0/2)", None),
+                ],
+                mock.ANY,
+            ),
+        )
+        self.assertEqual(
+            self.renderizador._etiqueta_transportadores([con_cajas, sin_cajas]), "x2"
+        )
+        self.assertEqual(
+            self.renderizador._etiqueta_transportadores([con_cajas]), "1/2"
         )
 
     def ayudas_de_personas(
