@@ -796,6 +796,23 @@ class TestDibujoSinPantalla(unittest.TestCase):
 
         self.dibujar_fotograma()
 
+    def test_el_panel_ocupa_la_misma_parte_del_alto_en_una_ventana_baja(
+        self,
+    ) -> None:
+        """Comprueba que el panel de control no crece en una ventana ancha y baja.
+
+        El panel se escala igual que el mundo, con el menor de los cocientes del
+        ancho y del alto. En una ventana ancha y baja ocupa la misma parte del alto
+        que en la ventana por defecto, y no más, como pasaría si se escalara solo
+        con el ancho.
+        """
+
+        def parte_del_alto(ancho: int, alto: int) -> float:
+            return PanelControl(ancho, alto)._alto_panel / alto
+
+        por_defecto = parte_del_alto(_ANCHO_POR_DEFECTO, _ALTO_POR_DEFECTO)
+        self.assertAlmostEqual(parte_del_alto(1900, 700), por_defecto, delta=0.01)
+
     def test_ninguna_fuente_baja_del_minimo(self) -> None:
         """Comprueba que ninguna fuente de la ventana baja del tamaño mínimo.
 

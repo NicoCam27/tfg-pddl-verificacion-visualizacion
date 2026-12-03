@@ -8,7 +8,7 @@ from simulador_pddl.visualizacion.colores import _COLOR_TEXTO
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _LADO_MINIMO_PULSABLE,
     Boton,
-    _escala_paneles,
+    _escala_ventana,
     _tamano_fuente,
     _truncar,
 )
@@ -211,9 +211,9 @@ class PanelControl:
         """Coloca los controles y las líneas de texto para una ventana de ese tamaño.
 
         Lo llama ``__init__()`` y, después, ``_ejecutar_ventana()`` cada vez que
-        cambia el tamaño de la ventana. Las medidas se escalan con el ancho de la
-        ventana. Los botones miden su ancho de diseño escalado, y el deslizador
-        ocupa el resto del ancho.
+        cambia el tamaño de la ventana. Las medidas se escalan con la escala de la
+        ventana, la misma que la del mundo (ver ``_escala_ventana()``). Los botones
+        miden su ancho de diseño escalado, y el deslizador ocupa el resto del ancho.
 
         La ventana mide al menos ``_ANCHO_MINIMO`` de ancho, así que los controles
         no necesitan un ancho mínimo propio: incluso con ese ancho, la etiqueta más
@@ -225,7 +225,7 @@ class PanelControl:
         self._ancho = ancho_ventana
         self._alto = alto_ventana
 
-        escala = _escala_paneles(self._ancho)
+        escala = _escala_ventana(self._ancho, self._alto)
 
         # Cada medida es su valor de diseño (a escala 1) multiplicado por la escala.
         # Todas están en píxeles salvo los tamaños de fuente: el texto dibujado es más

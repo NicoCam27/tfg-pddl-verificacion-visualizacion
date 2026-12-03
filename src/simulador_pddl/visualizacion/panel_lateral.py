@@ -29,7 +29,7 @@ from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _LADO_MINIMO_PULSABLE,
     Boton,
     _describir_caja,
-    _escala_paneles,
+    _escala_ventana,
     _tamano_fuente,
     _truncar,
 )
@@ -382,12 +382,12 @@ class PanelLateral:
         """Coloca el panel y su botón para una ventana de ese tamaño.
 
         Lo llama ``__init__()`` y, después, ``_ejecutar_ventana()`` cada vez que
-        cambia el tamaño de la ventana. Las medidas se escalan con el ancho de la
+        cambia el tamaño de la ventana. Las medidas se escalan con la escala de la
         ventana, como las del panel de control. El botón y las pestañas miden al
         menos ``_LADO_MINIMO_PULSABLE`` de alto, y las fuentes no bajan del mínimo
         de ``_tamano_fuente()``.
         """
-        escala = _escala_paneles(ancho_ventana)
+        escala = _escala_ventana(ancho_ventana, alto_ventana)
         self._margen = int(12 * escala)
         self._desplazamiento_por_unidad_rueda = int(40 * escala)
         self._ancho_barra = int(10 * escala)

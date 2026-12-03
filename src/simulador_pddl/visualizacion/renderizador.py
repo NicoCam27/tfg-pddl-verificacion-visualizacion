@@ -23,9 +23,8 @@ from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _ALTO_POR_DEFECTO,
     _ANCHO_MINIMO,
     _ANCHO_POR_DEFECTO,
-    _ESCALA_MAXIMA_MUNDO,
-    _ESCALA_MINIMA_MUNDO,
     _describir_caja,
+    _escala_ventana,
     _tamano_fuente,
     _truncar,
 )
@@ -179,8 +178,8 @@ class Renderizador:
         """Crea las tres fuentes al tamaño que encaja con la ventana actual.
 
         Cada tamaño, en puntos, es el de la ventana por defecto multiplicado por
-        la escala, que va de ``_ESCALA_MINIMA_MUNDO`` a ``_ESCALA_MAXIMA_MUNDO``,
-        y nunca baja de ``_TAMANO_MINIMO_FUENTE`` (ver ``_tamano_fuente()``):
+        la escala, que va de ``_ESCALA_MINIMA`` a ``_ESCALA_MAXIMA``, y nunca baja
+        de ``_TAMANO_MINIMO_FUENTE`` (ver ``_tamano_fuente()``):
 
         * ``_fuente``, para los nombres de las localizaciones: 24 a escala 1.
         * ``_fuente_pequena``, para el resto de etiquetas y la ayuda emergente: 20
@@ -289,9 +288,10 @@ class Renderizador:
 
         # El radio es un tercio del lado más corto de la celda, para que los
         # círculos no se solapen. Nunca baja del mínimo, para que los nombres se
-        # puedan leer. Con la ventana en su tamaño mínimo, a partir de unas 30
-        # localizaciones las cajas de una localización se solapan con las personas
-        # de la de debajo, y a partir de unas 110 se solapan los propios círculos.
+        # puedan leer. Con muchas localizaciones las celdas encogen, pero las cajas
+        # y las personas tienen tamaños mínimos fijos: las cajas de una localización
+        # acaban tocando las personas de la de debajo y, con más todavía, el radio
+        # se queda en su mínimo y los círculos se solapan.
         self._radio_localizacion = int(
             max(self._RADIO_MINIMO_LOCALIZACION, min(ancho_celda, alto_celda) * 0.33)
         )
@@ -1140,13 +1140,5 @@ class Renderizador:
 
     @property
     def _escala(self) -> float:
-        """Cuánto escalar los tamaños, respecto al tamaño de ventana por defecto.
-
-        Es el menor de los dos cocientes, el del ancho y el del alto, para que todo
-        quepa en las dos direcciones, y se limita entre ``_ESCALA_MINIMA_MUNDO`` y
-        ``_ESCALA_MAXIMA_MUNDO``.
-        """
-        escala_sin_limitar = min(
-            self._ancho / _ANCHO_POR_DEFECTO, self._alto / _ALTO_POR_DEFECTO
-        )
-        return max(_ESCALA_MINIMA_MUNDO, min(_ESCALA_MAXIMA_MUNDO, escala_sin_limitar))
+        """Cuánto escalar los tamaños de diseño (ver ``_escala_ventana()``)."""
+        return _escala_ventana(self._ancho, self._alto)

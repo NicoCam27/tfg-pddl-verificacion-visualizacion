@@ -30,17 +30,11 @@ _LADO_MINIMO_PULSABLE = 24
 # texto se lea con la ventana al mínimo.
 _TAMANO_MINIMO_FUENTE = 18
 
-# La ventana tiene dos escalas. El mundo tiene que caber a lo ancho y a lo alto,
-# así que su escala depende de los dos (ver Renderizador._escala). Los paneles son
-# franjas cuyas medidas solo dependen del ancho (ver _escala_paneles()).
-# Límites de la escala del mundo: por debajo el texto ya no se leería, y por
-# encima todo crecería sin necesidad.
-_ESCALA_MINIMA_MUNDO = 0.6
-_ESCALA_MAXIMA_MUNDO = 1.8
-# Límites de la escala de los paneles, para que se puedan usar en ventanas
-# estrechas y no crezcan sin límite en ventanas muy anchas.
-_ESCALA_MINIMA_PANELES = 0.7
-_ESCALA_MAXIMA_PANELES = 1.4
+# Límites de la escala de la ventana (ver _escala_ventana()). Por debajo de la
+# mínima encogerían las medidas que no tienen un mínimo propio, y por encima de la
+# máxima todo crecería sin necesidad.
+_ESCALA_MINIMA = 0.6
+_ESCALA_MAXIMA = 1.8
 
 # Los colores del botón. Los que comparte con otras partes de la ventana están en
 # colores.py.
@@ -54,17 +48,19 @@ _GROSOR_BORDE_BOTON = 2
 _MARGEN_ETIQUETA_BOTON = 4
 
 
-def _escala_paneles(ancho_ventana: int) -> float:
-    """Devuelve la escala de los paneles para una ventana de ese ancho.
+def _escala_ventana(ancho_ventana: int, alto_ventana: int) -> float:
+    """Devuelve cuánto escalar los tamaños de diseño para una ventana de ese tamaño.
 
-    Es el ancho de la ventana respecto a ``_ANCHO_POR_DEFECTO`` (1 con la ventana
-    por defecto), limitado entre ``_ESCALA_MINIMA_PANELES`` y
-    ``_ESCALA_MAXIMA_PANELES``.
+    Es el menor de los dos cocientes respecto a la ventana por defecto, el del
+    ancho y el del alto, para que todo quepa en las dos direcciones, limitado
+    entre ``_ESCALA_MINIMA`` y ``_ESCALA_MAXIMA``. Vale para el mundo y para los
+    dos paneles: así los paneles ocupan la misma parte de la ventana a cualquier
+    tamaño, también en una ventana ancha y baja.
     """
-    return max(
-        _ESCALA_MINIMA_PANELES,
-        min(_ESCALA_MAXIMA_PANELES, ancho_ventana / _ANCHO_POR_DEFECTO),
+    escala_sin_limitar = min(
+        ancho_ventana / _ANCHO_POR_DEFECTO, alto_ventana / _ALTO_POR_DEFECTO
     )
+    return max(_ESCALA_MINIMA, min(_ESCALA_MAXIMA, escala_sin_limitar))
 
 
 def _tamano_fuente(tamano_diseno: int, escala: float) -> int:
