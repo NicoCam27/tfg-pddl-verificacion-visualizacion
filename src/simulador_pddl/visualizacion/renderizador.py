@@ -477,6 +477,12 @@ class Renderizador:
         lineas_en_pares = self._recortar_ayuda(
             lineas_en_pares, alto_linea, relleno, espaciado
         )
+        # Tampoco puede ser más ancha que el mundo: pasaría por encima del panel
+        # lateral.
+        ancho_libre = self._ancho_mundo - 2 * self._MARGEN_AYUDA - 2 * relleno
+        lineas_en_pares = self._acortar_ayuda(
+            lineas_en_pares, ancho_libre, separacion_columnas
+        )
 
         superficies_izquierda = [
             self._fuente_pequena.render(izquierda, True, _COLOR_TEXTO_AYUDA)
@@ -489,23 +495,38 @@ class Renderizador:
             for _, derecha in lineas_en_pares
         ]
 
+        # La columna derecha empieza después del texto izquierdo más ancho de las
+        # líneas que tienen dos columnas. Una línea de una sola columna, como
+        # "… y N líneas más", no la desplaza: puede ocupar todo el ancho.
+        superficies = list(zip(superficies_izquierda, superficies_derecha, strict=True))
         ancho_izquierda = max(
-            superficie.get_width() for superficie in superficies_izquierda
+            (
+                izquierda.get_width()
+                for izquierda, derecha in superficies
+                if derecha is not None
+            ),
+            default=0,
         )
         ancho_derecha = max(
+            (derecha.get_width() for _, derecha in superficies if derecha is not None),
+            default=0,
+        )
+        ancho_una_columna = max(
             (
-                superficie.get_width()
-                for superficie in superficies_derecha
-                if superficie is not None
+                izquierda.get_width()
+                for izquierda, derecha in superficies
+                if derecha is None
             ),
             default=0,
         )
 
-        ancho_contenido = ancho_izquierda
+        ancho_contenido = ancho_una_columna
         if ancho_derecha:
             # La separación y la columna derecha solo se suman si alguna línea la
             # tiene: si no, la ayuda quedaría con un espacio vacío a la derecha.
-            ancho_contenido += separacion_columnas + ancho_derecha
+            ancho_contenido = max(
+                ancho_contenido, ancho_izquierda + separacion_columnas + ancho_derecha
+            )
 
         ancho = ancho_contenido + relleno * 2
         numero_lineas = len(lineas_en_pares)
@@ -549,15 +570,57 @@ class Renderizador:
         x_izquierda = x + relleno
         x_derecha = x_izquierda + ancho_izquierda + separacion_columnas
         y_linea = y + relleno
-        for superficie_izquierda, superficie_derecha in zip(
-            superficies_izquierda, superficies_derecha, strict=True
-        ):
+        for superficie_izquierda, superficie_derecha in superficies:
             self._pantalla.blit(superficie_izquierda, (x_izquierda, y_linea))
 
             if superficie_derecha is not None:
                 self._pantalla.blit(superficie_derecha, (x_derecha, y_linea))
 
             y_linea += alto_linea + espaciado
+
+    def _acortar_ayuda(
+        self,
+        lineas: list[tuple[str, str | None]],
+        ancho_libre: int,
+        separacion_columnas: int,
+    ) -> list[tuple[str, str | None]]:
+        """Devuelve las líneas de una ayuda acortadas a ``ancho_libre`` píxeles.
+
+        Una línea de una sola columna se acorta a todo el ancho. Si las dos columnas
+        no caben juntas, se acorta primero la más ancha: si una ocupa menos de la
+        mitad del ancho que queda tras la separación, la otra se queda con el resto,
+        y si las dos ocupan más, cada una se queda con la mitad. Así se acorta lo
+        menos posible, y un nombre corto, a la izquierda, se ve entero.
+        """
+        fuente = self._fuente_pequena
+        pares = [(izquierda, derecha) for izquierda, derecha in lineas if derecha]
+        ancho_izquierda = max(
+            (fuente.size(izquierda)[0] for izquierda, _ in pares), default=0
+        )
+        ancho_derecha = max(
+            (fuente.size(derecha)[0] for _, derecha in pares), default=0
+        )
+
+        # La columna izquierda se queda entera si cabe junto a la derecha o si ocupa
+        # menos de la mitad. Si no, deja a la derecha lo que esta necesite, pero sin
+        # bajar de la mitad. La derecha se queda con el resto.
+        disponible = ancho_libre - separacion_columnas
+        mitad = disponible // 2
+        if ancho_izquierda + ancho_derecha <= disponible or ancho_izquierda <= mitad:
+            maximo_izquierda = ancho_izquierda
+        else:
+            maximo_izquierda = max(mitad, disponible - ancho_derecha)
+        maximo_derecha = disponible - maximo_izquierda
+
+        return [
+            (
+                _truncar(fuente, izquierda, maximo_izquierda),
+                _truncar(fuente, derecha, maximo_derecha),
+            )
+            if derecha
+            else (_truncar(fuente, izquierda, ancho_libre), derecha)
+            for izquierda, derecha in lineas
+        ]
 
     def _recortar_ayuda(
         self,

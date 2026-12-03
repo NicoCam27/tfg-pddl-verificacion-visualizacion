@@ -444,6 +444,82 @@ class TestDibujoSinPantalla(unittest.TestCase):
             pantalla._fuente_pequena.get_linesize(),
         )
 
+    def test_una_ayuda_mas_ancha_que_el_mundo_se_acorta(self) -> None:
+        """Comprueba que una ayuda más ancha que el mundo se acorta y cabe en él.
+
+        Con la ventana más pequeña y el panel lateral abierto, la zona del mundo es
+        estrecha. Una ayuda con un texto enorme tiene que quedar dentro de ella, a
+        la distancia del margen, para no pasar por encima del panel. Se comprueba
+        también qué queda de cada ayuda: un nombre corto se ve entero y se acorta la
+        columna ancha; si las dos son enormes, cada una se queda con la mitad; una
+        línea de una sola columna puede ocupar todo el ancho.
+        """
+        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
+        pantalla = Renderizador(ancho, alto)
+        self.addCleanup(pantalla._cerrar)
+        alto_panel = PanelControl(ancho, alto)._alto_panel
+        pantalla._reservar_panel_control(alto_panel)
+        ancho_panel_lateral = PanelLateral(ancho, alto, alto_panel)._rectangulo.width
+        enorme = "x" * 300
+        ayudas: list[list[tuple[str, str | None]]] = [
+            [("persona1", f"| {enorme}"), ("", "| caja1 (comida)")],
+            [(f"transportador_{enorme}", f"| {enorme}")],
+            [(enorme, None)],
+            [(f"persona_{enorme}", "| caja1 (comida)")],
+        ]
+
+        for ancho_lateral in (0, ancho_panel_lateral):
+            pantalla._reservar_panel_lateral(ancho_lateral, 0)
+            for indice, lineas in enumerate(ayudas):
+                with self.subTest(panel_lateral=ancho_lateral, ayuda=indice):
+                    pantalla._ayuda = ([*lineas], pygame.Rect(100, 100, 10, 10))
+                    with mock.patch("pygame.draw.rect", wraps=pygame.draw.rect) as rect:
+                        pantalla._dibujar_ayuda()
+                    fondo = next(
+                        pygame.Rect(llamada.args[2])
+                        for llamada in rect.call_args_list
+                        if llamada.args[1] == renderizador._COLOR_FONDO_AYUDA
+                    )
+                    self.assertGreaterEqual(fondo.left, Renderizador._MARGEN_AYUDA)
+                    self.assertLessEqual(
+                        fondo.right, pantalla._ancho_mundo - Renderizador._MARGEN_AYUDA
+                    )
+
+        # Lo que queda de cada ayuda, con 300 píxeles libres y 8 de separación.
+        fuente = pantalla._fuente_pequena
+        mitad = (300 - 8) // 2
+        nombre_corto, nombres_largos, una_columna, caja_corta = (
+            pantalla._acortar_ayuda(lineas, 300, 8) for lineas in ayudas
+        )
+
+        # El nombre corto queda entero. Se acorta la caja larga, pero no la corta
+        # de la línea siguiente. str() solo es para mypy: la columna derecha es
+        # str | None. Si fuera None, la prueba fallaría igual, porque "None" no
+        # termina en "...".
+        self.assertEqual(nombre_corto[0][0], "persona1")
+        self.assertTrue(str(nombre_corto[0][1]).endswith("..."))
+        self.assertEqual(nombre_corto[1], ("", "| caja1 (comida)"))
+
+        # Si las dos columnas son enormes, cada una se queda con la mitad.
+        izquierda, derecha = nombres_largos[0]
+        for texto in (izquierda, str(derecha)):
+            self.assertTrue(texto.endswith("..."))
+            self.assertLessEqual(fuente.size(texto)[0], mitad)
+
+        # Una línea de una sola columna se acorta al ancho entero: cabe en él, y con
+        # una letra más ya no cabría.
+        ((texto, sin_derecha),) = una_columna
+        self.assertIsNone(sin_derecha)
+        self.assertTrue(texto.endswith("..."))
+        self.assertLessEqual(fuente.size(texto)[0], 300)
+        una_letra_mas = enorme[: len(texto) - len("...") + 1] + "..."
+        self.assertGreater(fuente.size(una_letra_mas)[0], 300)
+
+        # Si la caja es corta, se acorta el nombre largo y la caja queda entera.
+        ((izquierda, derecha),) = caja_corta
+        self.assertTrue(izquierda.endswith("..."))
+        self.assertEqual(derecha, "| caja1 (comida)")
+
     def test_se_dibuja_el_mensaje_de_error(self) -> None:
         """Comprueba que se dibujan mensajes de error cortos y largos.
 
