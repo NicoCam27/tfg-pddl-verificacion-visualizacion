@@ -1,4 +1,4 @@
-"""Pruebas que ejecutan los planes de planificadores reales y esperan ``"VÁLIDO"``.
+"""Pruebas que ejecutan los planes de planificadores reales y comprueban su veredicto.
 
 Hay dos grupos de planes. Los de ``planes_reales/``, junto a este fichero, son
 de problemas escritos para estas pruebas, resueltos con ff, LAMA, LPG-td y
@@ -11,6 +11,10 @@ omite. Al cargarse, cada script define ``acciones``, ``ubicaciones``, ``drones``
 ``cajas``, ``personas``, ``contenidos``, ``objetivos`` y, si hay transportadores,
 ``transportadores``. Su bloque ``if __name__ == "__main__"``, que abre la ventana
 de pygame, no se ejecuta porque los scripts se cargan con otro ``run_name``.
+
+Se espera ``"VÁLIDO"``, salvo en el script que define ``veredicto_esperado``: el
+plan de un dominio mal planteado se traduce sin retocarlo, y la biblioteca debe
+detectar el error.
 """
 
 from __future__ import annotations
@@ -38,7 +42,7 @@ PRUEBAS_REALES = Path(__file__).resolve().parent.parent / "tests_private" / "rea
 
 
 class TestPlanesPlanificadoresReales(unittest.TestCase):
-    """Todos los planes traducidos de los planificadores son válidos."""
+    """Cada plan traducido de un planificador da el veredicto esperado."""
 
     def setUp(self) -> None:
         """Silencia la narración de los drones."""
@@ -50,7 +54,10 @@ class TestPlanesPlanificadoresReales(unittest.TestCase):
     def comprobar_planes(
         self, directorio: Path, crear_mundo: Callable[[dict[str, Any]], Mundo]
     ) -> None:
-        """Comprueba que cada script de ``directorio`` da el veredicto ``"VÁLIDO"``.
+        """Comprueba que cada script de ``directorio`` da el veredicto esperado.
+
+        El veredicto esperado es ``"VÁLIDO"``, salvo que el script defina
+        ``veredicto_esperado``.
 
         Args:
             directorio: El directorio con los scripts, que se buscan también en sus
@@ -72,21 +79,25 @@ class TestPlanesPlanificadoresReales(unittest.TestCase):
             with self.subTest(script=str(script.relative_to(directorio))):
                 # run_path vuelve a ejecutar el script, así que cada plan se simula
                 # sobre objetos recién creados.
-                mundo = crear_mundo(runpy.run_path(str(script), run_name="real_test"))
+                variables = runpy.run_path(str(script), run_name="real_test")
+                mundo = crear_mundo(variables)
+                # El plan de un dominio mal planteado no es válido: su script
+                # declara el veredicto que debe dar.
+                esperado = variables.get(
+                    "veredicto_esperado", InformeVerificacion.VALIDO
+                )
 
                 with contextlib.redirect_stdout(io.StringIO()):
                     informe = mundo.simulacion_texto()
 
-                self.assertEqual(
-                    informe.veredicto, InformeVerificacion.VALIDO, informe.resumen()
-                )
+                self.assertEqual(informe.veredicto, esperado, informe.resumen())
 
     def test_los_planes_reales_publicos_son_validos(self) -> None:
         """Comprueba que cada script de ``planes_reales/`` da ``"VÁLIDO"``."""
         self.comprobar_planes(PLANES_PUBLICOS, lambda plan: plan["mundo"])
 
-    def test_todos_los_planes_reales_son_validos(self) -> None:
-        """Comprueba que cada script de ``real_tests/`` da el veredicto ``"VÁLIDO"``."""
+    def test_todos_los_planes_reales_dan_el_veredicto_esperado(self) -> None:
+        """Comprueba que cada script de ``real_tests/`` da el veredicto esperado."""
         if not PRUEBAS_REALES.is_dir():
             self.skipTest(f"el directorio {PRUEBAS_REALES} no existe")
 
