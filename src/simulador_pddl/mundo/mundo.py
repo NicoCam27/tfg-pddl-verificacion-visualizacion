@@ -261,11 +261,11 @@ class Mundo:
         detiene y la ventana sigue abierta mostrando el error. El método vuelve
         cuando se cierra la ventana.
 
-        La ventana muestra la simulación tal como esté: un mundo recién
-        construido o reiniciado se abre en pausa, y el plan avanza al pulsar
-        ``"Reproducir"``. Si el plan ya se ha ejecutado, p. ej. con
-        ``simulacion_texto()``, se abre terminado, o detenido en la acción que
-        falló, y ``"Reiniciar"`` lo vuelve a poner al principio.
+        La ventana se abre siempre en pausa y muestra la simulación tal como esté:
+        al principio del plan si el mundo es nuevo o se ha reiniciado, y terminado,
+        o detenido en la acción que falló, si el plan ya se ha ejecutado, p. ej.
+        con ``simulacion_texto()``. El plan avanza al pulsar ``"Reproducir"``, y
+        ``"Reiniciar"`` lo vuelve a poner al principio.
 
         Args:
             ancho: El ancho de la ventana, en píxeles. Opcional: ``None`` (por

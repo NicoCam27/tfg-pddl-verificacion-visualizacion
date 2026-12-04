@@ -3,7 +3,7 @@
 Cada prueba comprueba algo que tiene que cumplirse con cualquier plan, no con
 uno concreto: que la biblioteca da por ``"VÁLIDO"`` todo plan que el generador
 construye para que lo sea (se puede ejecutar entero y cumple sus objetivos), que
-el informe no depende de la duración de los tics de ``_actualizar()`` ni de
+el informe no depende de la duración de los fotogramas de la ventana ni de
 cuántas veces se avance, y que ``reiniciar()`` no cambia el resultado.
 Hypothesis prueba cada propiedad con muchos planes distintos.
 
