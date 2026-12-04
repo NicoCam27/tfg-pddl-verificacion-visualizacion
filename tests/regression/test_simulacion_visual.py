@@ -935,7 +935,7 @@ class TestDibujoSinPantalla(unittest.TestCase):
         self.assertEqual(comandos, ["reproducir", "pausar", "reiniciar"])
 
         # Un botón desactivado no responde.
-        self.control._boton_reproducir._activado = False
+        self.control._permitir_reproducir(puede=False)
         clic = evento_raton(
             pygame.MOUSEBUTTONDOWN, self.control._boton_reproducir._rectangulo.center
         )
@@ -948,12 +948,12 @@ class TestDibujoSinPantalla(unittest.TestCase):
         self.control._gestionar_evento(
             evento_raton(pygame.MOUSEBUTTONDOWN, extremo_derecho)
         )
-        self.assertEqual(self.control._deslizador._valor, 16)
+        self.assertEqual(self.control._velocidad, 16)
 
         # Arrastrar hasta el borde izquierdo elige la más lenta.
         self.control._gestionar_evento(evento_raton(pygame.MOUSEMOTION, (0, y)))
         self.control._gestionar_evento(evento_raton(pygame.MOUSEBUTTONUP, (0, y)))
-        self.assertEqual(self.control._deslizador._valor, 0.25)
+        self.assertEqual(self.control._velocidad, 0.25)
         self.dibujar_fotograma()
 
     def test_solo_el_boton_izquierdo_del_raton_cuenta(self) -> None:
@@ -986,7 +986,7 @@ class TestDibujoSinPantalla(unittest.TestCase):
                     pygame.MOUSEBUTTONDOWN, pos=extremo_derecho, button=boton_raton
                 )
                 self.control._gestionar_evento(clic_en_barra)
-                self.assertEqual(self.control._deslizador._valor, 1)
+                self.assertEqual(self.control._velocidad, 1)
                 self.assertFalse(self.control._deslizador._arrastrando)
 
         # Soltar otro botón mientras se arrastra con el izquierdo no termina el
@@ -1006,7 +1006,7 @@ class TestDibujoSinPantalla(unittest.TestCase):
                 pygame.MOUSEMOTION, pos=(0, y), button=pygame.BUTTON_LEFT
             )
         )
-        self.assertEqual(self.control._deslizador._valor, 0.25)
+        self.assertEqual(self.control._velocidad, 0.25)
 
 
 class TestSimulacionVisualSinPantalla(unittest.TestCase):

@@ -55,7 +55,7 @@ def _ejecutar_ventana(
         # "Reproducir" se crea activado, pero puede no quedar nada que reproducir
         # (p. ej. si simulacion_texto() ya ejecutó el plan). Se iguala aquí al
         # estado de la simulación para que el primer fotograma ya lo respete.
-        control._boton_reproducir._activado = simulacion._puede_reproducir
+        control._permitir_reproducir(puede=simulacion._puede_reproducir)
         reloj = pygame.time.Clock()
 
         en_curso = True
@@ -106,12 +106,12 @@ def _ejecutar_ventana(
             # para que solo el deslizador acelere o frene la simulación.
             dt = reloj.tick(fps) / 1000.0
 
-            simulacion._velocidad = control._deslizador._valor
+            simulacion._velocidad = control._velocidad
             simulacion._actualizar(dt)
 
             # "Reproducir" se atenúa cuando no hay nada que reproducir (el plan ha
             # terminado o ha fallado una acción), para que se vea sin pulsarlo.
-            control._boton_reproducir._activado = simulacion._puede_reproducir
+            control._permitir_reproducir(puede=simulacion._puede_reproducir)
 
             renderizador._dibujar(simulacion)
             control._dibujar(renderizador._pantalla, simulacion)

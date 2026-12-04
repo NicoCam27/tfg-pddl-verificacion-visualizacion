@@ -345,8 +345,8 @@ class PanelControl:
         """Gestiona ``evento`` y devuelve el comando del botón pulsado, si lo hay.
 
         El deslizador cambia la velocidad por su cuenta, y ``_ejecutar_ventana()``
-        lee en cada fotograma la velocidad elegida. Los botones, en cambio, no
-        actúan sobre la simulación: solo dicen qué se ha pulsado, y
+        lee en cada fotograma la velocidad elegida (``_velocidad``). Los botones, en
+        cambio, no actúan sobre la simulación: solo dicen qué se ha pulsado, y
         ``_aplicar_comando()`` lo aplica.
 
         Returns:
@@ -369,3 +369,16 @@ class PanelControl:
             return "reiniciar"
 
         return None
+
+    def _permitir_reproducir(self, *, puede: bool) -> None:
+        """Activa el botón de reproducir si ``puede`` es verdadero, y lo atenúa si no.
+
+        Un botón atenuado no cuenta los clics, así que ``_gestionar_evento()`` no
+        devuelve ``"reproducir"`` mientras no hay nada que reproducir.
+        """
+        self._boton_reproducir._activado = puede
+
+    @property
+    def _velocidad(self) -> float:
+        """La velocidad elegida en el deslizador, p. ej. ``2`` para el doble."""
+        return self._deslizador._valor
