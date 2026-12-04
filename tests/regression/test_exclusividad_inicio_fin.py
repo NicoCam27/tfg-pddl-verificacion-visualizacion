@@ -20,17 +20,21 @@ from __future__ import annotations
 
 import contextlib
 import io
+import logging
+import math
 import unittest
 from typing import TYPE_CHECKING, Any
 
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
+    EntregarCaja,
     Mover,
     MoverTransportador,
     PonerCajaEnTransportador,
     SacarCajaDeTransportador,
     Soltar,
+    SoltarTransportador,
 )
 from simulador_pddl.mundo import Mundo
 from simulador_pddl.objetos import (
@@ -39,6 +43,7 @@ from simulador_pddl.objetos import (
     Contenido,
     Dron,
     Localizacion,
+    Persona,
     Transportador,
 )
 
@@ -53,6 +58,21 @@ if TYPE_CHECKING:
 # ejecutar un plan, así que todas las pruebas pueden compartirlos.
 COMIDA = Contenido("comida")
 CONTENIDOS = (COMIDA,)
+
+
+def estado_de(objetos: Sequence[object]) -> list[dict[str, Any]]:
+    """Devuelve todos los atributos de cada objeto, con las listas copiadas.
+
+    La ejecución cambia las listas dentro del propio objeto. Sin copiarlas, el estado
+    devuelto cambiaría con ellas, y compararlo después no detectaría nada.
+    """
+    return [
+        {
+            atributo: list(valor) if isinstance(valor, list) else valor
+            for atributo, valor in vars(objeto).items()
+        }
+        for objeto in objetos
+    ]
 
 
 def ejecutar_plan(mundo: Mundo) -> InformeVerificacion:
@@ -485,6 +505,85 @@ class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(transportador.localizacion, localizacion1)
+
+    def test_reiniciar_restaura_todo_el_estado_en_cualquier_instante(self) -> None:
+        """Comprueba que ``reiniciar()`` devuelve cada objeto a su estado inicial.
+
+        Un plan usa los nueve tipos de acción, que duran un segundo y empiezan en
+        segundos enteros. El plan se ejecuta hasta instantes separados por medio
+        segundo, así que unos caen en mitad de una acción y otros en el relevo entre
+        dos, y después de cada uno se reinicia. Una segunda versión del plan falla,
+        para reiniciar también después de un fallo. Cada objeto que la ejecución
+        puede cambiar y cada acción tienen que quedar con todos sus atributos como
+        al construir el mundo.
+        """
+        logging.disable(logging.CRITICAL)
+        self.addCleanup(logging.disable, logging.NOTSET)
+
+        for falla in (False, True):
+            with self.subTest(falla=falla):
+                mundo, objetos = self.mundo_con_todas_las_acciones(falla=falla)
+                inicial = estado_de(objetos)
+                for instante in [*(i / 2 for i in range(22)), math.inf]:
+                    mundo.avanzar_hasta(instante)
+                    mundo.reiniciar()
+                    self.assertEqual(estado_de(objetos), inicial, f"t={instante}")
+
+    @staticmethod
+    def mundo_con_todas_las_acciones(*, falla: bool) -> tuple[Mundo, list[object]]:
+        """Devuelve un mundo cuyo plan usa los nueve tipos de acción, y sus objetos.
+
+        El dron lleva una caja al transportador, coge otra y el transportador y
+        vuela con todo al destino. Allí suelta el transportador, saca la caja y la
+        entrega, suelta la otra y vuelve al depósito con el transportador. Si
+        ``falla`` es ``True``, el dron intenta soltar la caja que ya entregó, y el
+        plan falla en la penúltima acción. Los objetos devueltos son los que una
+        ejecución puede cambiar: los del problema, salvo las localizaciones y el
+        contenido, y las acciones del plan.
+        """
+        deposito = Localizacion("deposito")
+        destino = Localizacion("destino")
+        izquierdo = Brazo("izquierdo")
+        derecho = Brazo("derecho")
+        dron = Dron("dron1", deposito, [izquierdo, derecho])
+        caja1 = Caja("caja1", deposito, COMIDA)
+        caja2 = Caja("caja2", deposito, COMIDA)
+        persona = Persona("persona1", destino, COMIDA)
+        transportador = Transportador("transportador1", deposito, capacidad=2)
+        caja_soltada = caja1 if falla else caja2
+
+        acciones: list[Accion] = [
+            CogerCaja(dron, izquierdo, caja1, inicio_sim=0),
+            PonerCajaEnTransportador(dron, izquierdo, caja1, transportador, 1),
+            CogerCaja(dron, izquierdo, caja2, inicio_sim=2),
+            CogerTransportador(dron, derecho, transportador, inicio_sim=3),
+            Mover(dron, deposito, destino, inicio_sim=4),
+            SoltarTransportador(dron, derecho, transportador, inicio_sim=5),
+            SacarCajaDeTransportador(dron, derecho, caja1, transportador, 6),
+            EntregarCaja(dron, derecho, caja1, persona, inicio_sim=7),
+            Soltar(dron, izquierdo, caja_soltada, inicio_sim=8),
+            MoverTransportador(dron, izquierdo, transportador, destino, deposito, 9),
+        ]
+        mundo = Mundo(
+            acciones=acciones,
+            localizaciones=[deposito, destino],
+            drones=[dron],
+            cajas=[caja1, caja2],
+            personas=[persona],
+            contenidos=CONTENIDOS,
+            transportadores=[transportador],
+        )
+        objetos: list[object] = [
+            dron,
+            izquierdo,
+            derecho,
+            caja1,
+            caja2,
+            persona,
+            transportador,
+            *acciones,
+        ]
+        return mundo, objetos
 
 
 class TestInicioSimultaneoDeDescargaYCarga(unittest.TestCase):
