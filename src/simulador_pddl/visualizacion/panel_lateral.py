@@ -361,6 +361,10 @@ class PanelLateral:
     def __repr__(self) -> str:
         return f"PanelLateral(abierto={self._abierto!r}, pestana={self._pestana!r})"
 
+    # ------------------------------------------------------------------
+    # Tamaño y disposición
+    # ------------------------------------------------------------------
+
     def _redimensionar(
         self, ancho_ventana: int, alto_ventana: int, alto_panel_control: int
     ) -> None:
@@ -407,22 +411,9 @@ class PanelLateral:
         self._fuente_detalle = pygame.font.SysFont(None, tamano_fuente_detalle)
         self._fuente_estado = pygame.font.SysFont(None, tamano_fuente_estado)
 
-    @property
-    def _ancho_ocupado(self) -> int:
-        """El ancho que ocupa el panel, en píxeles: 0 si está cerrado."""
-        return self._rectangulo.width if self._abierto else 0
-
-    @property
-    def _ancho_esquina(self) -> int:
-        """El ancho de la esquina que ocupa el botón sobre el mundo, en píxeles.
-
-        Con el panel cerrado, el botón queda encima del mundo, en la esquina
-        superior derecha, y la esquina incluye un margen a cada lado. Con el panel
-        abierto, queda dentro del panel y no ocupa nada del mundo: vale 0.
-        """
-        if self._abierto:
-            return 0
-        return self._boton._rectangulo.width + 2 * self._margen
+    # ------------------------------------------------------------------
+    # Eventos
+    # ------------------------------------------------------------------
 
     def _gestionar_evento(self, evento: pygame.event.Event) -> bool:
         """Atiende ``evento``: el botón, las pestañas y el desplazamiento de la lista.
@@ -512,6 +503,10 @@ class PanelLateral:
         self._desplazamiento = 0
         self._filas_plan = []
 
+    # ------------------------------------------------------------------
+    # Desplazamiento de la lista
+    # ------------------------------------------------------------------
+
     def _desplazar(self, pixeles: int) -> None:
         """Desplaza la lista ``pixeles`` hacia arriba, sin salirse de ella."""
         self._desplazamiento = max(
@@ -536,37 +531,9 @@ class PanelLateral:
         # de _mando_lista, que sitúa el mando a partir del desplazamiento.
         self._desplazamiento = round(fraccion * self._desplazamiento_maximo)
 
-    @property
-    def _desplazamiento_maximo(self) -> int:
-        """Lo que sobra de la lista por debajo de su zona, en píxeles: 0 si cabe."""
-        return max(0, self._alto_lista - self._zona_lista.height)
-
-    @property
-    def _lista_desborda(self) -> bool:
-        """Si la lista no cabe entera en su zona, y por eso tiene barra."""
-        return self._desplazamiento_maximo > 0
-
-    @property
-    def _mando_lista(self) -> pygame.Rect:
-        """El mando de la barra de la lista, en la posición del desplazamiento.
-
-        La parte de la barra que ocupa es la misma que la parte de la lista que se ve:
-        si se ve la mitad de la lista, el mando mide la mitad de la barra. Tiene un alto
-        mínimo para que se pueda pulsar. Solo tiene sentido cuando la lista no cabe en
-        su zona.
-        """
-        barra = self._barra_lista
-        # Nunca menos de dos anchos de barra. Se multiplica antes de dividir porque,
-        # con la división entera, la fracción sola daría 0.
-        alto = max(
-            self._ancho_barra * 2,
-            barra.height * self._zona_lista.height // self._alto_lista,
-        )
-        # Lo que el mando puede bajar dentro de la barra. Baja la misma fracción de
-        # ese recorrido que la lista ha bajado de su desplazamiento máximo.
-        recorrido = barra.height - alto
-        y = barra.y + recorrido * self._desplazamiento // self._desplazamiento_maximo
-        return pygame.Rect(barra.x, y, barra.width, alto)
+    # ------------------------------------------------------------------
+    # Dibujo
+    # ------------------------------------------------------------------
 
     def _dibujar(self, pantalla: pygame.Surface, simulacion: Simulacion) -> None:
         """Dibuja el botón y, si el panel está abierto, el panel entero."""
@@ -923,3 +890,56 @@ class PanelLateral:
         )
         pantalla.blit(superficie, (x, y))
         return y + superficie.get_height() + _INTERLINEADO
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
+
+    @property
+    def _ancho_ocupado(self) -> int:
+        """El ancho que ocupa el panel, en píxeles: 0 si está cerrado."""
+        return self._rectangulo.width if self._abierto else 0
+
+    @property
+    def _ancho_esquina(self) -> int:
+        """El ancho de la esquina que ocupa el botón sobre el mundo, en píxeles.
+
+        Con el panel cerrado, el botón queda encima del mundo, en la esquina
+        superior derecha, y la esquina incluye un margen a cada lado. Con el panel
+        abierto, queda dentro del panel y no ocupa nada del mundo: vale 0.
+        """
+        if self._abierto:
+            return 0
+        return self._boton._rectangulo.width + 2 * self._margen
+
+    @property
+    def _desplazamiento_maximo(self) -> int:
+        """Lo que sobra de la lista por debajo de su zona, en píxeles: 0 si cabe."""
+        return max(0, self._alto_lista - self._zona_lista.height)
+
+    @property
+    def _lista_desborda(self) -> bool:
+        """Si la lista no cabe entera en su zona, y por eso tiene barra."""
+        return self._desplazamiento_maximo > 0
+
+    @property
+    def _mando_lista(self) -> pygame.Rect:
+        """El mando de la barra de la lista, en la posición del desplazamiento.
+
+        La parte de la barra que ocupa es la misma que la parte de la lista que se ve:
+        si se ve la mitad de la lista, el mando mide la mitad de la barra. Tiene un alto
+        mínimo para que se pueda pulsar. Solo tiene sentido cuando la lista no cabe en
+        su zona.
+        """
+        barra = self._barra_lista
+        # Nunca menos de dos anchos de barra. Se multiplica antes de dividir porque,
+        # con la división entera, la fracción sola daría 0.
+        alto = max(
+            self._ancho_barra * 2,
+            barra.height * self._zona_lista.height // self._alto_lista,
+        )
+        # Lo que el mando puede bajar dentro de la barra. Baja la misma fracción de
+        # ese recorrido que la lista ha bajado de su desplazamiento máximo.
+        recorrido = barra.height - alto
+        y = barra.y + recorrido * self._desplazamiento // self._desplazamiento_maximo
+        return pygame.Rect(barra.x, y, barra.width, alto)

@@ -257,6 +257,10 @@ class PanelControl:
     def __repr__(self) -> str:
         return f"PanelControl(ancho={self._ancho!r}, alto={self._alto!r})"
 
+    # ------------------------------------------------------------------
+    # Tamaño y disposición
+    # ------------------------------------------------------------------
+
     def _redimensionar(self, ancho_ventana: int, alto_ventana: int) -> None:
         """Coloca los controles y las líneas de texto para una ventana de ese tamaño.
 
@@ -334,6 +338,10 @@ class PanelControl:
         # no dibujar el mundo debajo.
         self._alto_panel = alto_franja_botones + 2 * self._alto_linea_info
 
+    # ------------------------------------------------------------------
+    # Dibujo
+    # ------------------------------------------------------------------
+
     def _dibujar(self, pantalla: pygame.Surface, simulacion: Simulacion) -> None:
         """Dibuja los controles, el recuento de acciones y la línea de estado."""
         # Cada control se dibuja a sí mismo, en el sitio que le dio _colocar().
@@ -360,6 +368,10 @@ class PanelControl:
                 _truncar(self._fuente_info, texto, ancho_texto), True, _COLOR_TEXTO
             )
             pantalla.blit(linea, (self._margen_info, y_linea))
+
+    # ------------------------------------------------------------------
+    # Eventos y reproducción
+    # ------------------------------------------------------------------
 
     def _gestionar_evento(self, evento: pygame.event.Event) -> bool:
         """Gestiona ``evento`` y devuelve si pulsa el botón de reiniciar.
@@ -401,6 +413,10 @@ class PanelControl:
         self._boton_reproducir._activado = puede
         if not puede:
             self._pausar()
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def _velocidad(self) -> float:
