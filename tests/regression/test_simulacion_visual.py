@@ -152,11 +152,10 @@ class TestDibujoSinPantalla(unittest.TestCase):
 
         Al terminar, el veredicto es ``"VÁLIDO"``.
         """
-        self.simulacion._reproducir()
         self.dibujar_fotograma()
 
         while not self.simulacion._terminada:
-            self.simulacion._actualizar(0.25)
+            self.simulacion._avanzar_hasta(self.simulacion._tiempo_simulacion + 0.25)
             self.assertFalse(self.simulacion._tiene_error, self.simulacion._error)
             self.dibujar_fotograma()
 
@@ -921,25 +920,37 @@ class TestDibujoSinPantalla(unittest.TestCase):
         self.assertEqual(repr(self.control._deslizador), "Deslizador(valor=1)")
 
     def test_el_panel_atiende_clics_y_arrastres(self) -> None:
-        """Comprueba que un botón da su comando y el deslizador cambia la velocidad."""
-        comandos = [
-            self.control._gestionar_evento(
-                evento_raton(pygame.MOUSEBUTTONDOWN, boton._rectangulo.center)
-            )
-            for boton in (
-                self.control._boton_reproducir,
-                self.control._boton_pausar,
-                self.control._boton_reiniciar,
-            )
-        ]
-        self.assertEqual(comandos, ["reproducir", "pausar", "reiniciar"])
+        """Comprueba que los botones y el deslizador del panel responden al ratón.
 
-        # Un botón desactivado no responde.
+        Reproducir y pausar ponen en marcha y detienen la reproducción. Reiniciar
+        también la detiene, y es lo único que el panel devuelve, porque la
+        simulación la reinicia la ventana. El deslizador cambia la velocidad al
+        pulsarlo y al arrastrarlo.
+        """
+        clics = {
+            nombre: evento_raton(pygame.MOUSEBUTTONDOWN, boton._rectangulo.center)
+            for nombre, boton in (
+                ("reproducir", self.control._boton_reproducir),
+                ("pausar", self.control._boton_pausar),
+                ("reiniciar", self.control._boton_reiniciar),
+            )
+        }
+        self.assertFalse(self.control._reproduciendo)
+        self.assertFalse(self.control._gestionar_evento(clics["reproducir"]))
+        self.assertTrue(self.control._reproduciendo)
+        self.assertFalse(self.control._gestionar_evento(clics["pausar"]))
+        self.assertFalse(self.control._reproduciendo)
+        self.control._gestionar_evento(clics["reproducir"])
+        self.assertTrue(self.control._gestionar_evento(clics["reiniciar"]))
+        self.assertFalse(self.control._reproduciendo)
+
+        # Si la simulación se estaba reproduciendo y ya no queda nada que
+        # reproducir, se detiene, y el botón de reproducir deja de responder.
+        self.control._gestionar_evento(clics["reproducir"])
         self.control._permitir_reproducir(puede=False)
-        clic = evento_raton(
-            pygame.MOUSEBUTTONDOWN, self.control._boton_reproducir._rectangulo.center
-        )
-        self.assertIsNone(self.control._gestionar_evento(clic))
+        self.assertFalse(self.control._reproduciendo)
+        self.assertFalse(self.control._gestionar_evento(clics["reproducir"]))
+        self.assertFalse(self.control._reproduciendo)
 
         # Pulsar en el extremo derecho de la barra elige la velocidad más rápida.
         deslizador = self.control._deslizador
@@ -980,7 +991,8 @@ class TestDibujoSinPantalla(unittest.TestCase):
                     pos=self.control._boton_reproducir._rectangulo.center,
                     button=boton_raton,
                 )
-                self.assertIsNone(self.control._gestionar_evento(clic_en_boton))
+                self.control._gestionar_evento(clic_en_boton)
+                self.assertFalse(self.control._reproduciendo)
 
                 clic_en_barra = pygame.event.Event(
                     pygame.MOUSEBUTTONDOWN, pos=extremo_derecho, button=boton_raton
@@ -1202,14 +1214,16 @@ class TestSimulacionVisualSinPantalla(unittest.TestCase):
 
     def test_plan_reproducido_hasta_el_final_es_valido(self) -> None:
         """Comprueba que un plan reproducido hasta el final es ``"VÁLIDO"``."""
-        self.mundo._simulacion._reproducir()
-        informe = self.ejecutar_ventana(fotogramas=60)
+        informe = self.ejecutar_ventana(
+            fotogramas=60, eventos_en={0: [self.clic("_boton_reproducir")]}
+        )
         self.assertEqual(informe.veredicto, informe.VALIDO)
 
     def test_ventana_cerrada_antes_de_tiempo_es_incompleto(self) -> None:
         """Comprueba que cerrar la ventana antes de tiempo da ``"INCOMPLETO"``."""
-        self.mundo._simulacion._reproducir()
-        informe = self.ejecutar_ventana(fotogramas=4)
+        informe = self.ejecutar_ventana(
+            fotogramas=4, eventos_en={0: [self.clic("_boton_reproducir")]}
+        )
         self.assertEqual(informe.veredicto, informe.INCOMPLETO)
 
     def test_nada_avanza_hasta_pulsar_reproducir(self) -> None:
@@ -1264,9 +1278,9 @@ class TestSimulacionVisualSinPantalla(unittest.TestCase):
                 },
             )
 
+        # Los fotogramas siguientes no avanzan el plan, así que ha quedado en pausa.
         simulacion = self.mundo._simulacion
         self.assertEqual(simulacion._tiempo_simulacion, accion.inicio_sim)
-        self.assertFalse(simulacion._reproduciendo)
         self.assertTrue(accion.iniciada)
         self.assertFalse(accion.terminada)
 
@@ -1279,8 +1293,8 @@ class TestSimulacionVisualSinPantalla(unittest.TestCase):
                 8: [self.clic("_boton_reiniciar")],
             },
         )
+        # Los fotogramas siguientes no avanzan el plan, así que ha quedado en pausa.
         self.assertEqual(self.mundo._simulacion._tiempo_simulacion, 0)
-        self.assertFalse(self.mundo._simulacion._reproduciendo)
 
 
 class TestArgumentosDeEjecucion(unittest.TestCase):

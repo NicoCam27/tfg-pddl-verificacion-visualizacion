@@ -45,13 +45,12 @@ VALORES_DT = (0.001, 0.01, 0.1, 1, 10)
 def ejecutar_plan(mundo: Mundo, dt: float) -> InformeVerificacion:
     """Ejecuta el plan avanzando ``dt`` segundos en cada tic y devuelve su informe.
 
-    Llama a ``_actualizar()`` hasta que el plan termina o falla una acción, como
-    hace la simulación visual en cada fotograma.
+    Avanza ``dt`` segundos cada vez hasta que el plan termina o falla una acción,
+    como hace la simulación visual en cada fotograma.
     """
     simulacion = mundo._simulacion
-    simulacion._reproducir()
     while not simulacion._terminada and not simulacion._tiene_error:
-        simulacion._actualizar(dt)
+        simulacion._avanzar_hasta(simulacion._tiempo_simulacion + dt)
     return mundo._simulacion._crear_informe()
 
 

@@ -13,7 +13,6 @@ from simulador_pddl.visualizacion.renderizador import Renderizador
 if TYPE_CHECKING:
     from simulador_pddl.acciones.accion import Accion
     from simulador_pddl.simulacion.simulacion import Simulacion
-    from simulador_pddl.visualizacion.panel_control import _ComandoPanel
 
 
 def _ejecutar_ventana(
@@ -55,7 +54,7 @@ def _ejecutar_ventana(
         # "Reproducir" se crea activado, pero puede no quedar nada que reproducir
         # (p. ej. si simulacion_texto() ya ejecutó el plan). Se iguala aquí al
         # estado de la simulación para que el primer fotograma ya lo respete.
-        control._permitir_reproducir(puede=simulacion._puede_reproducir)
+        control._permitir_reproducir(puede=_queda_por_reproducir(simulacion))
         reloj = pygame.time.Clock()
 
         en_curso = True
@@ -88,13 +87,17 @@ def _ejecutar_ventana(
                     continue
 
                 # Al pulsar una acción de la lista del plan, la simulación salta a
-                # su inicio.
+                # su inicio, en pausa.
                 accion = lateral._accion_pulsada(evento)
                 if accion is not None:
                     _saltar_a_accion(simulacion, accion)
+                    control._pausar()
                     continue
 
-                _aplicar_comando(simulacion, control._gestionar_evento(evento))
+                # Reiniciar hace lo mismo que Mundo.reiniciar(): si un día este
+                # hiciera algo más, habría que hacerlo también aquí.
+                if control._gestionar_evento(evento):
+                    simulacion._reiniciar()
 
             # El break anterior solo sale del for: este sale también del while,
             # sin actualizar ni dibujar otro fotograma.
@@ -106,12 +109,15 @@ def _ejecutar_ventana(
             # para que solo el deslizador acelere o frene la simulación.
             dt = reloj.tick(fps) / 1000.0
 
-            simulacion._velocidad = control._velocidad
-            simulacion._actualizar(dt)
+            if control._reproduciendo:
+                simulacion._avanzar_hasta(
+                    simulacion._tiempo_simulacion + dt * control._velocidad
+                )
 
             # "Reproducir" se atenúa cuando no hay nada que reproducir (el plan ha
-            # terminado o ha fallado una acción), para que se vea sin pulsarlo.
-            control._permitir_reproducir(puede=simulacion._puede_reproducir)
+            # terminado o ha fallado una acción), para que se vea sin pulsarlo, y
+            # la reproducción se detiene.
+            control._permitir_reproducir(puede=_queda_por_reproducir(simulacion))
 
             renderizador._dibujar(simulacion)
             control._dibujar(renderizador._pantalla, simulacion)
@@ -125,24 +131,16 @@ def _ejecutar_ventana(
         pygame.quit()
 
 
-def _aplicar_comando(simulacion: Simulacion, comando: _ComandoPanel | None) -> None:
-    """Aplica el comando de un botón del panel de control, si lo hay.
+def _queda_por_reproducir(simulacion: Simulacion) -> bool:
+    """Devuelve si avanzar la simulación haría algo.
 
-    ``comando`` solo es ``"reproducir"`` si queda algo que reproducir: si no, el
-    botón está desactivado y ``PanelControl`` no cuenta el clic.
+    No hace nada cuando el plan ha terminado o ha fallado una acción.
     """
-    if comando == "reproducir":
-        simulacion._reproducir()
-    elif comando == "pausar":
-        simulacion._pausar()
-    elif comando == "reiniciar":
-        # Es lo mismo que hace Mundo.reiniciar(): si un día hiciera algo más,
-        # habría que hacerlo también aquí.
-        simulacion._reiniciar()
+    return not simulacion._tiene_error and not simulacion._terminada
 
 
 def _saltar_a_accion(simulacion: Simulacion, accion: Accion) -> None:
-    """Lleva la simulación al instante en que empieza ``accion``, en pausa.
+    """Lleva la simulación al instante en que empieza ``accion``.
 
     Reinicia la simulación y la avanza hasta ese instante, así que ``accion``
     queda recién empezada, con todo lo anterior ya aplicado. Si una acción

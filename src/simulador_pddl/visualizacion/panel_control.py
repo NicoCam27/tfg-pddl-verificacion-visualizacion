@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 import pygame
 
@@ -22,9 +22,6 @@ from simulador_pddl.visualizacion.utilidades_visualizacion import (
 
 if TYPE_CHECKING:
     from simulador_pddl.simulacion.simulacion import Simulacion
-
-# Lo que devuelve PanelControl._gestionar_evento() cuando se pulsa un botón.
-type _ComandoPanel = Literal["reproducir", "pausar", "reiniciar"]
 
 # Los colores que solo usa el panel de control. Los que comparte con otras partes
 # de la ventana están en colores.py.
@@ -63,6 +60,23 @@ def _texto_recuento_acciones(simulacion: Simulacion) -> str:
         f"Pendientes: {cuentas[_SIN_EMPEZAR]} | {empezadas} | "
         f"Terminadas: {cuentas[_TERMINADA]}/{len(simulacion._acciones)}"
     )
+
+
+def _texto_estado(simulacion: Simulacion) -> str:
+    """Devuelve la línea de estado: la descripción de la última acción que empezó.
+
+    Las acciones empiezan en orden temporal y, en el mismo instante, en el orden
+    del plan, así que la última es la que empezó más tarde y, si empataron, la que
+    va después en el plan. Si todavía no ha empezado ninguna, devuelve
+    ``"Simulación preparada"``.
+    """
+    ultima = None
+    for accion in simulacion._acciones:
+        if accion.iniciada and (
+            ultima is None or accion.inicio_sim >= ultima.inicio_sim
+        ):
+            ultima = accion
+    return "Simulación preparada" if ultima is None else ultima.desc
 
 
 class Deslizador:
@@ -209,7 +223,9 @@ class PanelControl:
 
     Tiene los botones de reproducir, pausar y reiniciar, el deslizador de
     velocidad y dos líneas de texto: el recuento de acciones y una línea de
-    estado, con la última acción que empezó.
+    estado, con la última acción que empezó. Guarda si la simulación se está
+    reproduciendo y a qué velocidad: ``_ejecutar_ventana()`` lo lee en cada
+    fotograma para saber cuánto avanzarla.
 
     Args:
         ancho_ventana: El ancho de la ventana, en píxeles.
@@ -223,6 +239,10 @@ class PanelControl:
         self._boton_reiniciar = Boton("Reiniciar")
 
         self._deslizador = Deslizador()
+
+        # Si la simulación avanza en cada fotograma. Empieza en pausa: el plan
+        # solo avanza después de pulsar reproducir.
+        self._reproduciendo = False
 
         # Los pone _redimensionar(), a partir del tamaño de la ventana.
         self._ancho: int
@@ -333,7 +353,7 @@ class PanelControl:
                 _texto_recuento_acciones(simulacion),
                 y_botones - 2 * self._alto_linea_info,
             ),
-            (simulacion._texto_estado, y_botones - self._alto_linea_info),
+            (_texto_estado(simulacion), y_botones - self._alto_linea_info),
         )
         for texto, y_linea in lineas:
             linea = self._fuente_info.render(
@@ -341,42 +361,46 @@ class PanelControl:
             )
             pantalla.blit(linea, (self._margen_info, y_linea))
 
-    def _gestionar_evento(self, evento: pygame.event.Event) -> _ComandoPanel | None:
-        """Gestiona ``evento`` y devuelve el comando del botón pulsado, si lo hay.
+    def _gestionar_evento(self, evento: pygame.event.Event) -> bool:
+        """Gestiona ``evento`` y devuelve si pulsa el botón de reiniciar.
 
-        El deslizador cambia la velocidad por su cuenta, y ``_ejecutar_ventana()``
-        lee en cada fotograma la velocidad elegida (``_velocidad``). Los botones, en
-        cambio, no actúan sobre la simulación: solo dicen qué se ha pulsado, y
-        ``_aplicar_comando()`` lo aplica.
+        El deslizador elige la velocidad, y los botones de reproducir y pausar, si la
+        simulación avanza. ``_ejecutar_ventana()`` lee las dos cosas en cada
+        fotograma (``_velocidad`` y ``_reproduciendo``). Reiniciar detiene la
+        reproducción, pero la simulación la reinicia ``_ejecutar_ventana()``, porque
+        el panel no la cambia.
 
         Returns:
-            ``"reproducir"``, ``"pausar"`` o ``"reiniciar"`` si ``evento`` pulsa ese
-            botón, o ``None`` en cualquier otro caso.
+            ``True`` si ``evento`` pulsa el botón de reiniciar, ``False`` en
+            cualquier otro caso.
         """
         # El deslizador recibe todos los eventos, porque un arrastre sigue aunque el
         # ratón salga de la barra.
         self._deslizador._gestionar_evento(evento)
 
-        # Los botones no se solapan, así que un clic solo puede caer en uno de ellos:
-        # basta con devolver el primero que se haya pulsado.
+        # Los botones no se solapan, así que un clic solo puede caer en uno de ellos.
         if self._boton_reproducir._pulsado(evento):
-            return "reproducir"
+            self._reproduciendo = True
+        elif self._boton_pausar._pulsado(evento):
+            self._pausar()
+        elif self._boton_reiniciar._pulsado(evento):
+            self._pausar()
+            return True
+        return False
 
-        if self._boton_pausar._pulsado(evento):
-            return "pausar"
-
-        if self._boton_reiniciar._pulsado(evento):
-            return "reiniciar"
-
-        return None
+    def _pausar(self) -> None:
+        """Deja de reproducir la simulación."""
+        self._reproduciendo = False
 
     def _permitir_reproducir(self, *, puede: bool) -> None:
         """Activa el botón de reproducir si ``puede`` es verdadero, y lo atenúa si no.
 
-        Un botón atenuado no cuenta los clics, así que ``_gestionar_evento()`` no
-        devuelve ``"reproducir"`` mientras no hay nada que reproducir.
+        Un botón atenuado no cuenta los clics. Si no se puede reproducir, porque el
+        plan ha terminado o ha fallado una acción, además se detiene la reproducción.
         """
         self._boton_reproducir._activado = puede
+        if not puede:
+            self._pausar()
 
     @property
     def _velocidad(self) -> float:

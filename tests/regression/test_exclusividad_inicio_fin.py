@@ -437,10 +437,9 @@ class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):
             contenidos=CONTENIDOS,
         )
 
-        mundo._simulacion._reproducir()
         # A mitad de CogerCaja: _iniciar_coger_caja() está aplicado,
         # _terminar_coger_caja() no.
-        mundo._simulacion._actualizar(0.5)
+        mundo.avanzar_hasta(0.5)
 
         self.assertEqual(caja.estado, Caja.TRANSPORTADA)
 
@@ -486,9 +485,8 @@ class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):
             transportadores=[transportador],
         )
 
-        mundo._simulacion._reproducir()
         # A mitad de la acción: el transportador está cogido y no soltado.
-        mundo._simulacion._actualizar(1.0)
+        mundo.avanzar_hasta(1.0)
 
         self.assertIs(brazo.transportador, transportador)
         self.assertIs(transportador.propietario_actual, dron)

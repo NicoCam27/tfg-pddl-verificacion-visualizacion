@@ -85,10 +85,9 @@ class Simulacion:
     un brazo haga dos cosas a la vez, se comprueba en cambio al ejecutar, cuando
     empieza cada acción: un plan así es ``"NO EJECUTABLE"``, no una excepción.
 
-    Una simulación empieza en pausa, en el instante 0. ``_avanzar_hasta()`` aplica
-    en orden temporal los efectos ``at start`` y ``at end`` de cada acción hasta
-    un instante dado (``_actualizar()`` lo usa para avanzar tic a tic), y
-    ``_crear_informe()`` devuelve el informe con el veredicto
+    Una simulación empieza en el instante 0. ``_avanzar_hasta()`` aplica en orden
+    temporal los efectos ``at start`` y ``at end`` de cada acción hasta un instante
+    dado, y ``_crear_informe()`` devuelve el informe con el veredicto
     (``InformeVerificacion``). ``_reiniciar()`` vuelve al instante 0, con los
     objetos en el estado capturado al construir la simulación (``InstantaneaMundo``).
 
@@ -177,17 +176,8 @@ class Simulacion:
 
         # El tiempo simulado actual, en segundos.
         self._tiempo_simulacion = 0.0
-        # Cuántos segundos simulados pasan por cada segundo que se da a _actualizar().
-        self._velocidad = 1.0
-        # Si _actualizar() avanza la simulación.
-        self._reproduciendo = False
         # Las acciones que han empezado y todavía no han terminado.
         self._acciones_activas: list[Accion] = []
-        # La línea de estado del panel de control de la simulación visual
-        # (PanelControl): la descripción de la última acción que empezó,
-        # o "Simulación preparada" si todavía no ha empezado ninguna
-        # ("Simulación reiniciada" después de un reinicio).
-        self._texto_estado = "Simulación preparada"
         # El mensaje de error de la acción que falló y la propia acción, o None si
         # ninguna falló. El panel lateral de la simulación visual marca esa acción.
         self._error: str | None = None
@@ -491,55 +481,42 @@ class Simulacion:
     # Ejecución del plan
     # ------------------------------------------------------------------
 
-    def _actualizar(self, dt: float) -> None:
-        """Avanza el tiempo simulado ``dt * _velocidad`` segundos como máximo.
-
-        Cada acción empieza y termina en su instante exacto, en orden temporal,
-        así que el resultado no depende del tamaño de ``dt``. Cuando termina el
-        plan, el reloj se detiene en el instante del último suceso y la
-        simulación se pone en pausa. No hace nada mientras está en pausa o
-        después de que una acción haya fallado.
-        """
-        if not self._reproduciendo:
-            return
-        self._avanzar_hasta(self._tiempo_simulacion + dt * self._velocidad)
-
     def _avanzar_hasta(self, tiempo_objetivo: float) -> None:
         """Aplica en orden temporal los sucesos del plan hasta ``tiempo_objetivo``.
 
         Se aplican todos los sucesos de ``tiempo_objetivo``, así que una acción que
-        empieza en ese instante queda recién empezada. Si el plan termina antes,
-        el reloj se detiene en el instante de su último suceso y la simulación se
-        pone en pausa. Si falla una acción, el reloj se queda en el instante del
-        fallo. No hace nada después de que una acción haya fallado.
-
-        No mira la pausa, porque solo la respeta ``_actualizar()``, que la
-        comprueba antes de llamarlo. Las demás llamadas avanzan aunque la
-        simulación esté en pausa.
+        empieza en ese instante queda recién empezada. Como cada acción empieza y
+        termina en su instante exacto, el resultado no depende de en cuántas
+        llamadas se reparta el avance (p. ej. una por cada fotograma de la ventana).
+        Si el plan termina antes, el reloj se detiene en el instante de su último
+        suceso. Si falla una acción, el reloj se queda en el instante del fallo. No
+        hace nada después de que una acción haya fallado.
         """
         if self._tiene_error:
             return
 
-        # Un tic puede abarcar varios sucesos del plan (el inicio o el final de
-        # una acción): con un fps bajo o un fotograma que tarda más de lo normal,
-        # con el multiplicador de velocidad o con planes cuyos instantes están a
-        # milisegundos (sgplan40 deja 0.01 entre acciones, optic-clp encadena
-        # acciones a 0.001). Si el tic se aplicara de una vez, una acción que
-        # empieza y termina dentro de él no terminaría hasta el tic siguiente, y
-        # otra que empezara más tarde en el mismo tic no vería sus efectos: el
-        # veredicto dependería de la duración del tic. Por eso el tiempo avanza de
-        # suceso en suceso, en orden temporal. El orden en que se escribió el plan
-        # solo deshace los empates entre inicios del mismo instante, y no cambia el
-        # veredicto (ver _aplicar_suceso()). tiempo_objetivo decide hasta dónde
-        # llega esta llamada, no el orden de los efectos.
+        # El intervalo que abarca una llamada puede contener varios sucesos del plan
+        # (el inicio o el final de una acción). Pasa, p. ej., en el avance de un
+        # fotograma de la ventana con un fps bajo, con un fotograma que tarda más de
+        # lo normal o con el multiplicador de velocidad, y con planes cuyos
+        # instantes están a milisegundos (sgplan40 deja 0.01 entre acciones,
+        # optic-clp encadena acciones a 0.001). Si el intervalo se aplicara de una
+        # vez, una acción que empieza y termina dentro de él no terminaría hasta la
+        # llamada siguiente, y otra que empezara más tarde en el mismo intervalo no
+        # vería sus efectos: el veredicto dependería del tamaño del intervalo. Por
+        # eso el tiempo avanza de suceso en suceso, en orden temporal. El orden en
+        # que se escribió el plan solo deshace los empates entre inicios del mismo
+        # instante, y no cambia el veredicto (ver _aplicar_suceso()).
+        # tiempo_objetivo decide hasta dónde llega esta llamada, no el orden de los
+        # efectos.
         while True:
             tiempo_suceso = self._tiempo_siguiente_suceso(tiempo_objetivo)
             if tiempo_suceso is None:
                 break
 
             # Las acciones, _al_iniciar_accion/_al_terminar_accion y el
-            # seguimiento de los objetivos ven el instante exacto del suceso, no el
-            # final del tic.
+            # seguimiento de los objetivos ven el instante exacto del suceso, no
+            # tiempo_objetivo.
             self._tiempo_simulacion = tiempo_suceso
             self._aplicar_suceso(tiempo_suceso)
 
@@ -548,9 +525,8 @@ class Simulacion:
 
         # Si el plan ha terminado, el reloj se queda en el instante de su último
         # suceso y no avanza hasta tiempo_objetivo, que no tiene por qué ser un
-        # instante del plan (p. ej. el final de un tic, o math.inf).
+        # instante del plan (p. ej. el final de un fotograma, o math.inf).
         if self._terminada:
-            self._reproduciendo = False
             return
 
         self._tiempo_simulacion = tiempo_objetivo
@@ -663,7 +639,6 @@ class Simulacion:
             return
 
         self._acciones_activas.append(accion)
-        self._texto_estado = accion.desc
 
         # Los objetivos se comprueban después de cada suceso, también de los
         # inicios, para que los instantes anotados no dependan de qué efectos
@@ -715,16 +690,7 @@ class Simulacion:
         """
         self._error = mensaje
         self._accion_fallida = accion
-        self._reproduciendo = False
         self._acciones_activas.clear()
-
-    def _reproducir(self) -> None:
-        """Deja que ``_actualizar()`` avance la simulación."""
-        self._reproduciendo = True
-
-    def _pausar(self) -> None:
-        """Impide que ``_actualizar()`` avance la simulación."""
-        self._reproduciendo = False
 
     def _reiniciar(self) -> None:
         """Vuelve al instante 0, con los objetos en su estado inicial.
@@ -732,14 +698,10 @@ class Simulacion:
         También olvida lo que pasó en la ejecución: qué acciones empezaron o
         terminaron, el error, si lo hubo, y cuándo se cumplió cada objetivo.
         """
-        # La velocidad no se toca: la elige quien mira la simulación visual, con el
-        # deslizador, y solo cambia lo rápido que se ve el plan, no lo que pasa en él.
-        self._reproduciendo = False
         self._tiempo_simulacion = 0.0
         self._acciones_activas.clear()
         self._error = None
         self._accion_fallida = None
-        self._texto_estado = "Simulación reiniciada"
 
         for accion in self._acciones:
             accion._reiniciar()
@@ -795,14 +757,6 @@ class Simulacion:
     def _terminada(self) -> bool:
         """Si han terminado todas las acciones del plan."""
         return all(accion.terminada for accion in self._acciones)
-
-    @property
-    def _puede_reproducir(self) -> bool:
-        """Si pulsar reproducir haría algo.
-
-        La ventana lo usa para atenuar el botón de reproducir del panel de control.
-        """
-        return not self._tiene_error and not self._terminada
 
     @property
     def _tiene_error(self) -> bool:

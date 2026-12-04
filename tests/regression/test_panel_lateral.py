@@ -46,6 +46,7 @@ from simulador_pddl import (
 from simulador_pddl.simulacion import InformeVerificacion
 from simulador_pddl.visualizacion.panel_control import (
     PanelControl,
+    _texto_estado,
     _texto_recuento_acciones,
 )
 from simulador_pddl.visualizacion.panel_lateral import (
@@ -375,6 +376,47 @@ class TestAccionesDelPlan(unittest.TestCase):
             ["sin empezar", "sin empezar", "sin empezar"],
         )
 
+    def test_la_linea_de_estado_es_la_ultima_accion_que_empezo(self) -> None:
+        """Comprueba que la línea de estado da la última acción que empezó.
+
+        Antes de empezar, y otra vez después de reiniciar, dice que la simulación
+        está preparada. Si dos acciones empiezan en el mismo instante, da la que va
+        después en el plan, que es la que empieza la última.
+        """
+        mundo = crear_mundo()
+        simulacion = mundo._simulacion
+        coger, mover, entregar = simulacion._acciones
+        casos = {
+            0: coger.desc,
+            1.5: mover.desc,
+            math.inf: entregar.desc,
+        }
+        self.assertEqual(_texto_estado(simulacion), "Simulación preparada")
+        for instante, esperado in casos.items():
+            with self.subTest(instante=instante):
+                mundo.avanzar_hasta(instante)
+                self.assertEqual(_texto_estado(simulacion), esperado)
+        mundo.reiniciar()
+        self.assertEqual(_texto_estado(simulacion), "Simulación preparada")
+
+        deposito = Localizacion("deposito")
+        izquierdo, derecho = Brazo("izquierdo"), Brazo("derecho")
+        dron = Dron("dron1", deposito, [izquierdo, derecho])
+        comida = Contenido("comida")
+        caja1 = Caja("caja1", deposito, comida)
+        caja2 = Caja("caja2", deposito, comida)
+        segunda = CogerCaja(dron, derecho, caja2, 0)
+        mundo = Mundo(
+            acciones=[CogerCaja(dron, izquierdo, caja1, 0), segunda],
+            localizaciones=[deposito],
+            drones=[dron],
+            cajas=[caja1, caja2],
+            personas=[],
+            contenidos=[comida],
+        )
+        mundo.avanzar_hasta(0)
+        self.assertEqual(_texto_estado(mundo._simulacion), segunda.desc)
+
     def test_el_recuento_del_panel_de_control_cuadra_con_la_lista(self) -> None:
         """Comprueba que el recuento de acciones dice lo mismo que la lista del plan.
 
@@ -421,7 +463,7 @@ class TestAccionesDelPlan(unittest.TestCase):
 
 
 class TestSaltarAUnaAccion(unittest.TestCase):
-    """Pulsar una acción de la lista lleva la simulación a su inicio, en pausa."""
+    """Pulsar una acción de la lista lleva la simulación a su inicio."""
 
     def setUp(self) -> None:
         """Silencia el registro."""
@@ -443,18 +485,16 @@ class TestSaltarAUnaAccion(unittest.TestCase):
         self.assertFalse(mover.terminada)
         self.assertFalse(entregar.iniciada)
 
-    def test_salta_a_una_accion_posterior_y_queda_en_pausa(self) -> None:
-        """Comprueba que se salta también hacia delante y que queda en pausa."""
+    def test_salta_tambien_a_una_accion_posterior(self) -> None:
+        """Comprueba que se salta también hacia delante."""
         mundo = crear_mundo()
         simulacion = mundo._simulacion
         entregar = simulacion._acciones[2]
-        simulacion._reproducir()
 
         _saltar_a_accion(simulacion, entregar)
 
         self.assertEqual(simulacion._tiempo_simulacion, entregar.inicio_sim)
         self.assertTrue(entregar.iniciada)
-        self.assertFalse(simulacion._reproduciendo)
 
     def test_si_falla_una_accion_anterior_se_detiene_en_ella(self) -> None:
         """Comprueba que el salto se para en el error y que otro salto lo deshace."""

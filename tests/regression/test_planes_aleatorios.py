@@ -600,14 +600,13 @@ class TestPlanesAleatorios(unittest.TestCase):
         problema = alterar(generar_problema(elector), elector)
         esperado = datos_comparables(construir_mundo(problema).avanzar_hasta(math.inf))
 
-        # Avanza como la simulación visual, que llama a _actualizar() en cada
-        # fotograma con el tiempo que ha pasado desde el anterior.
+        # Avanza como la simulación visual, que en cada fotograma avanza el tiempo
+        # que ha pasado desde el anterior.
         for dt in VALORES_DT:
             mundo = construir_mundo(problema)
             simulacion = mundo._simulacion
-            simulacion._reproducir()
             while not simulacion._terminada and not simulacion._tiene_error:
-                simulacion._actualizar(dt)
+                simulacion._avanzar_hasta(simulacion._tiempo_simulacion + dt)
             self.assertEqual(
                 datos_comparables(mundo._simulacion._crear_informe()),
                 esperado,

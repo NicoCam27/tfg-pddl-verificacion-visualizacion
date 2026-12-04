@@ -527,9 +527,7 @@ class TestInstanteObjetivoDeEntrega(unittest.TestCase):
         contenido y el objetivo no se cumple. Pedir un informe en ese momento no
         debe cambiar el instante que se anota después.
         """
-        simulacion = self.mundo._simulacion
-        simulacion._reproducir()
-        simulacion._actualizar(2.5)
+        self.mundo.avanzar_hasta(2.5)
 
         self.assertIs(self.brazo.caja, self.caja)
         self.assertNotIn(self.caja, self.persona.cajas_poseidas)
@@ -538,7 +536,7 @@ class TestInstanteObjetivoDeEntrega(unittest.TestCase):
         self.assertFalse(estado.cumplido)
         self.assertIsNone(estado.logrado_en)
 
-        simulacion._actualizar(10)
+        self.mundo.avanzar_hasta(math.inf)
 
         self.assertIsNone(self.brazo.caja)
         self.assertIn(self.caja, self.persona.cajas_poseidas)

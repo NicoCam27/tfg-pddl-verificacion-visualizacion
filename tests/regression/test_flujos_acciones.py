@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import math
 import unittest
 from typing import TYPE_CHECKING, Any
 
@@ -332,15 +333,14 @@ class TestSoltar(unittest.TestCase):
             contenidos=[COMIDA],
         )
 
-        mundo._simulacion._reproducir()
         # A mitad de Soltar.
-        mundo._simulacion._actualizar(2.0)
+        mundo.avanzar_hasta(2.0)
 
         self.assertIs(brazo.caja, caja)
         self.assertEqual(caja.estado, Caja.TRANSPORTADA)
         self.assertIs(caja.propietario_actual, dron)
 
-        mundo._simulacion._actualizar(10)
+        mundo.avanzar_hasta(math.inf)
 
         self.assertIsNone(brazo.caja)
         self.assertEqual(caja.estado, Caja.DISPONIBLE)
@@ -776,14 +776,13 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
             transportadores=[transportador],
         )
 
-        mundo._simulacion._reproducir()
         # A mitad de SoltarTransportador.
-        mundo._simulacion._actualizar(2.0)
+        mundo.avanzar_hasta(2.0)
 
         self.assertIs(transportador.propietario_actual, dron)
         self.assertIs(brazo.transportador, transportador)
 
-        mundo._simulacion._actualizar(10)
+        mundo.avanzar_hasta(math.inf)
 
         self.assertIsNone(transportador.propietario_actual)
         self.assertIsNone(brazo.transportador)
@@ -1245,15 +1244,14 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
         ]
         mundo = Mundo(acciones=acciones, **self._objetos())
 
-        mundo._simulacion._reproducir()
         # A mitad de PonerCajaEnTransportador.
-        mundo._simulacion._actualizar(3.0)
+        mundo.avanzar_hasta(3.0)
 
         self.assertIs(self.brazo1.caja, self.caja1)
         self.assertIs(self.caja1.propietario_actual, self.dron1)
         self.assertEqual(self.transportador.cajas_dentro, [])
 
-        mundo._simulacion._actualizar(10)
+        mundo.avanzar_hasta(math.inf)
 
         self.assertIsNone(self.brazo1.caja)
         self.assertIs(self.caja1.propietario_actual, self.transportador)
@@ -1492,8 +1490,7 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
         ]
         mundo = Mundo(acciones=acciones, **self._objetos())
 
-        mundo._simulacion._reproducir()
-        mundo._simulacion._actualizar(3.0)
+        mundo.avanzar_hasta(3.0)
         mundo.reiniciar()
 
         self.assertIsNone(self.brazo1.caja)
@@ -1535,9 +1532,8 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
         ]
         mundo = Mundo(acciones=acciones, **self._objetos())
 
-        mundo._simulacion._reproducir()
         # A mitad de SacarCajaDeTransportador.
-        mundo._simulacion._actualizar(4.0)
+        mundo.avanzar_hasta(4.0)
         mundo.reiniciar()
 
         coger = [
