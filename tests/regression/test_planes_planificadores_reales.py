@@ -2,7 +2,8 @@
 
 Hay dos grupos de planes. Los de ``planes_reales/``, junto a este fichero, son
 de problemas escritos para estas pruebas, resueltos con ff, LAMA, LPG-td y
-OPTIC-CLP, y están en el repositorio: se ejecutan siempre. Cada script define
+OPTIC-CLP, y están en el repositorio: se ejecutan siempre. Uno de ellos resuelve
+el problema temporal con un dominio mal planteado a propósito. Cada script define
 ``mundo``.
 
 Los de ``tests/tests_private/real_tests/`` son de problemas que no se pueden
@@ -92,8 +93,8 @@ class TestPlanesPlanificadoresReales(unittest.TestCase):
 
                 self.assertEqual(informe.veredicto, esperado, informe.resumen())
 
-    def test_los_planes_reales_publicos_son_validos(self) -> None:
-        """Comprueba que cada script de ``planes_reales/`` da ``"VÁLIDO"``."""
+    def test_los_planes_reales_publicos_dan_el_veredicto_esperado(self) -> None:
+        """Comprueba que cada script de ``planes_reales/`` da el veredicto esperado."""
         self.comprobar_planes(PLANES_PUBLICOS, lambda plan: plan["mundo"])
 
     def test_todos_los_planes_reales_dan_el_veredicto_esperado(self) -> None:
