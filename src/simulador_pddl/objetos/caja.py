@@ -67,6 +67,10 @@ class Caja:
             f"propietario_actual={propietario_actual})"
         )
 
+    # ------------------------------------------------------------------
+    # Propietario
+    # ------------------------------------------------------------------
+
     def _asignar_a(self, propietario: Dron | Transportador) -> None:
         """Asigna la caja a un dron o a un transportador, si está disponible.
 
@@ -114,6 +118,10 @@ class Caja:
             return "nadie"
         return con_articulo(self._propietario_actual)
 
+    # ------------------------------------------------------------------
+    # Movimiento
+    # ------------------------------------------------------------------
+
     def _mover(self, destino: Localizacion) -> None:
         """Cambia la localización de la caja.
 
@@ -124,6 +132,10 @@ class Caja:
         su propietario.
         """
         self._localizacion = destino
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def nombre(self) -> str:

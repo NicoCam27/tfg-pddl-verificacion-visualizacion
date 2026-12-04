@@ -62,6 +62,10 @@ class EntregarCaja(Accion):
 
         super().__init__(inicio_sim=inicio_sim, duracion_sim=duracion_sim, desc=desc)
 
+    # ------------------------------------------------------------------
+    # Fases de la acción
+    # ------------------------------------------------------------------
+
     @override
     def _iniciar_ejecucion(self) -> str | None:
         """Comprueba que la caja se puede entregar (``at start``).
@@ -86,6 +90,10 @@ class EntregarCaja(Accion):
             return str(e)
         else:
             return None
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def brazo(self) -> Brazo:

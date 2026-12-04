@@ -44,6 +44,10 @@ class Brazo:
             f"Brazo(nombre={self._nombre}, caja={caja}, transportador={transportador})"
         )
 
+    # ------------------------------------------------------------------
+    # Sujetar y soltar
+    # ------------------------------------------------------------------
+
     def _poner_transportador(self, transportador: Transportador) -> None:
         self._transportador = transportador
 
@@ -55,6 +59,10 @@ class Brazo:
 
     def _quitar_caja(self) -> None:
         self._caja = None
+
+    # ------------------------------------------------------------------
+    # Comprobaciones
+    # ------------------------------------------------------------------
 
     def _exigir_sin_caja(self) -> None:
         """Lanza ``ValueError`` si el brazo sujeta una caja."""
@@ -95,6 +103,10 @@ class Brazo:
             f"{con_articulo(self)} no sujeta {con_articulo(caja)}, {estado_brazo}"
         )
         raise ValueError(msg_caja_brazo)
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def nombre(self) -> str:

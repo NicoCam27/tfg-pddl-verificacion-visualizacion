@@ -78,6 +78,10 @@ class MoverTransportador(Accion):
 
         super().__init__(inicio_sim=inicio_sim, duracion_sim=duracion_sim, desc=desc)
 
+    # ------------------------------------------------------------------
+    # Fases de la acción
+    # ------------------------------------------------------------------
+
     @override
     def _iniciar_ejecucion(self) -> str | None:
         """Comprueba el origen y coge el transportador por completo (``at start``).
@@ -115,6 +119,10 @@ class MoverTransportador(Accion):
             return str(e)
         else:
             return None
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def brazo(self) -> Brazo:

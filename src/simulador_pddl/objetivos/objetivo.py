@@ -36,6 +36,10 @@ class Objetivo(ABC):
         """Devuelve la descripción del objetivo."""
         return self._describir()
 
+    # ------------------------------------------------------------------
+    # Evaluación y descripción
+    # ------------------------------------------------------------------
+
     @abstractmethod
     def _se_cumple(self) -> bool:
         """Devuelve si el objetivo se cumple en este momento.
@@ -78,6 +82,10 @@ class Objetivo(ABC):
         por no válido.
         """
         return
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     @abstractmethod

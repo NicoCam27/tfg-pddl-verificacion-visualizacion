@@ -57,6 +57,10 @@ class CogerCaja(Accion):
 
         super().__init__(inicio_sim=inicio_sim, duracion_sim=duracion_sim, desc=desc)
 
+    # ------------------------------------------------------------------
+    # Fases de la acción
+    # ------------------------------------------------------------------
+
     @override
     def _iniciar_ejecucion(self) -> str | None:
         """Reclama la caja con el brazo (``at start``).
@@ -82,6 +86,10 @@ class CogerCaja(Accion):
             return str(e)
         else:
             return None
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def brazo(self) -> Brazo:

@@ -67,6 +67,10 @@ class PonerCajaEnTransportador(Accion):
 
         super().__init__(inicio_sim=inicio_sim, duracion_sim=duracion_sim, desc=desc)
 
+    # ------------------------------------------------------------------
+    # Fases de la acción
+    # ------------------------------------------------------------------
+
     @override
     def _iniciar_ejecucion(self) -> str | None:
         """Reserva un hueco del transportador para la caja (``at start``).
@@ -99,6 +103,10 @@ class PonerCajaEnTransportador(Accion):
             return str(e)
         else:
             return None
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def brazo(self) -> Brazo:

@@ -57,6 +57,10 @@ class Mover(Accion):
 
         super().__init__(inicio_sim=inicio_sim, duracion_sim=duracion_sim, desc=desc)
 
+    # ------------------------------------------------------------------
+    # Fases de la acción
+    # ------------------------------------------------------------------
+
     @override
     def _iniciar_ejecucion(self) -> str | None:
         """Comprueba el origen del dron: ``Mover`` no tiene efectos ``at start``.
@@ -85,6 +89,10 @@ class Mover(Accion):
             return str(e)
         else:
             return None
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def origen(self) -> Localizacion:

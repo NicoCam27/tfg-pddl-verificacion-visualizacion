@@ -41,6 +41,10 @@ class PersonaTieneContenido(Objetivo):
     def __repr__(self) -> str:
         return f"PersonaTieneContenido({self._persona!r}, {self._contenido!r})"
 
+    # ------------------------------------------------------------------
+    # Evaluación y descripción
+    # ------------------------------------------------------------------
+
     @override
     def _se_cumple(self) -> bool:
         return any(
@@ -100,6 +104,10 @@ class PersonaTieneContenido(Objetivo):
             "pueden entregar cajas con algo que necesita"
         )
         raise ValueError(msg_objetivo_inalcanzable)
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def persona(self) -> Persona:

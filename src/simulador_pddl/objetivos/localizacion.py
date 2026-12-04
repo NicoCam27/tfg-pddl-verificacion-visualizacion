@@ -41,6 +41,10 @@ class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
             f"{type(self).__name__}({self._objeto_dominio!r}, {self._localizacion!r})"
         )
 
+    # ------------------------------------------------------------------
+    # Evaluación y descripción
+    # ------------------------------------------------------------------
+
     @override
     def _se_cumple(self) -> bool:
         return self._objeto_dominio.localizacion == self._localizacion
@@ -59,6 +63,10 @@ class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
             f"{con_articulo(self._objeto_dominio.localizacion)}, no en "
             f"{con_articulo(self._localizacion)}"
         )
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def localizacion(self) -> Localizacion:

@@ -105,6 +105,10 @@ class Deslizador:
     def __repr__(self) -> str:
         return f"Deslizador(valor={self._valor!r})"
 
+    # ------------------------------------------------------------------
+    # Tamaño y disposición
+    # ------------------------------------------------------------------
+
     def _colocar(
         self, x: int, y: int, ancho: int, tamano_fuente: int, radio_mando: int
     ) -> None:
@@ -119,6 +123,10 @@ class Deslizador:
         self._ancho = ancho
         self._fuente = pygame.font.SysFont(None, tamano_fuente)
         self._radio_mando = radio_mando
+
+    # ------------------------------------------------------------------
+    # Dibujo
+    # ------------------------------------------------------------------
 
     def _dibujar(self, pantalla: pygame.Surface) -> None:
         """Dibuja la barra, una marca por cada velocidad, el mando y la etiqueta."""
@@ -161,6 +169,10 @@ class Deslizador:
             texto,
             (self._x, self._y + self._radio_mando + _SEPARACION_ETIQUETA_DESLIZADOR),
         )
+
+    # ------------------------------------------------------------------
+    # Eventos
+    # ------------------------------------------------------------------
 
     def _gestionar_evento(self, evento: pygame.event.Event) -> None:
         """Lleva el mando a la velocidad más cercana al pulsar o arrastrar."""
@@ -206,6 +218,10 @@ class Deslizador:
         """
         x = min(max(x_raton, self._x), self._x + self._ancho)
         return round((x - self._x) / self._ancho_tramo)
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def _ancho_tramo(self) -> float:

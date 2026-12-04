@@ -36,6 +36,10 @@ class EstadoObjetivo:
         marca = "OK" if self._cumplido else "--"
         return f"[{marca}] {self._objetivo._describir()}"
 
+    # ------------------------------------------------------------------
+    # Seguimiento del objetivo
+    # ------------------------------------------------------------------
+
     def _observar(self, *, cumplido: bool, tiempo_simulacion: float) -> None:
         """Anota si el objetivo se cumple en ``tiempo_simulacion``.
 
@@ -78,6 +82,10 @@ class EstadoObjetivo:
             )
 
         return "nunca se cumplió"
+
+    # ------------------------------------------------------------------
+    # Propiedades
+    # ------------------------------------------------------------------
 
     @property
     def objetivo(self) -> Objetivo:
