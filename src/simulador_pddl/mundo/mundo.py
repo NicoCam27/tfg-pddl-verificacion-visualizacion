@@ -4,6 +4,7 @@ import math
 from typing import TYPE_CHECKING
 
 from simulador_pddl.simulacion.simulacion import Simulacion
+from simulador_pddl.simulacion.terminal import _ejecutar_en_terminal
 from simulador_pddl.tipos_basicos import validar_cadena, validar_entero, validar_numero
 
 if TYPE_CHECKING:
@@ -156,7 +157,7 @@ class Mundo:
         Returns:
             El ``InformeVerificacion`` de la ejecución.
         """
-        return self._simulacion._simulacion_texto()
+        return _ejecutar_en_terminal(self._simulacion)
 
     def verificar(self) -> InformeVerificacion:
         """Ejecuta el plan hasta el final, sin imprimir nada, y devuelve su informe.

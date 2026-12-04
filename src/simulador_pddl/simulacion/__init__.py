@@ -14,8 +14,10 @@ comprueba el problema y el plan al construirse y, cuando ``Mundo`` se lo pide,
 aplica sus acciones a lo largo del tiempo y construye el informe. ``Simulacion``
 usa a su vez ``InstantaneaMundo`` (``simulacion.instantanea``), que captura el estado
 del mundo al construir la simulación para que ``Mundo.reiniciar()`` pueda volver a
-él. ``Simulacion`` solo la usa ``Mundo``, e ``InstantaneaMundo`` solo la usa
-``Simulacion``, así que el paquete no exporta ninguna de las dos.
+él. ``Mundo.simulacion_texto()`` ejecuta la simulación en la terminal con
+``_ejecutar_en_terminal()`` (``simulacion.terminal``), que imprime cada acción que
+empieza o termina y el informe. Las tres son internas de la biblioteca, así que el
+paquete no las exporta.
 """
 
 from simulador_pddl.simulacion.verificacion import EstadoObjetivo, InformeVerificacion

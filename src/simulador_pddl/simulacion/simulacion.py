@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 import copy
-import logging
-import math
-import sys
 from typing import TYPE_CHECKING, assert_never
 
 from simulador_pddl.acciones import Accion, Mover, MoverTransportador
@@ -97,8 +94,8 @@ class Simulacion:
 
     ``Mundo`` es la única clase que crea y usa una ``Simulacion``, así que todos
     los miembros de ``Simulacion`` salvo el constructor son privados. Los métodos
-    de ``Mundo`` ejecutan la simulación sin imprimir nada, en la terminal o en una
-    ventana de pygame.
+    de ``Mundo`` la ejecutan sin mostrar nada, en la terminal
+    (``_ejecutar_en_terminal()``) o en una ventana de pygame (``_ejecutar_ventana()``).
 
     Todos los argumentos se pasan por nombre, como en ``Mundo``. Cada uno es una
     lista o una tupla, salvo ``transportadores`` y ``objetivos``, que también
@@ -197,11 +194,11 @@ class Simulacion:
         self._accion_fallida: Accion | None = None
 
         # Las funciones que se llaman con cada acción justo después de que empiece
-        # o termine, o None si no hay que llamar a ninguna. Solo _simulacion_texto()
-        # les da valor, mientras ejecuta el plan, para imprimir en la terminal una
-        # línea por cada acción que empieza o termina. Así _avanzar_hasta() no
-        # imprime nada por su cuenta, y las demás formas de ejecutar el plan usan el
-        # mismo código sin escribir en la terminal.
+        # o termine, o None si no hay que llamar a ninguna. Solo
+        # _ejecutar_en_terminal() les da valor, mientras ejecuta el plan, para
+        # imprimir en la terminal una línea por cada acción que empieza o termina.
+        # Así _avanzar_hasta() no imprime nada por su cuenta, y las demás formas de
+        # ejecutar el plan usan el mismo código sin escribir en la terminal.
         self._al_iniciar_accion: Callable[[Accion], None] | None = None
         self._al_terminar_accion: Callable[[Accion], None] | None = None
 
@@ -789,68 +786,6 @@ class Simulacion:
             acciones_totales=len(self._acciones),
             acciones_terminadas=sum(accion.terminada for accion in self._acciones),
         )
-
-    # ------------------------------------------------------------------
-    # Uso en terminal, sin pygame
-    # ------------------------------------------------------------------
-
-    def _simulacion_texto(self) -> InformeVerificacion:
-        """Ejecuta el plan en la terminal, imprimiendo cada inicio y final.
-
-        Si una acción falla, imprime también una línea ``NO INICIA`` o
-        ``NO TERMINA`` con ella, en el instante en que falló, antes del error.
-
-        Returns:
-            El ``InformeVerificacion`` de la ejecución. Su veredicto nunca es
-            ``"INCOMPLETO"``, porque la ejecución siempre llega al final del plan
-            o se detiene en la primera acción que falla.
-        """
-        # Los drones narran mediante logging, no con print(), para que la
-        # biblioteca no diga nada cuando la usa otro código. _simulacion_texto()
-        # es para la terminal, así que activa esa narración. basicConfig no hace
-        # nada si quien llama ya ha configurado logging.
-        logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
-
-        # Solo durante esta ejecución: al terminar vuelven a None, para que una
-        # ejecución posterior con otro método no imprima nada en la terminal.
-        self._al_iniciar_accion = lambda accion: print(
-            f"[t={self._tiempo_simulacion:6.2f}s] INICIA  {accion.desc}"
-        )
-        self._al_terminar_accion = lambda accion: print(
-            f"[t={self._tiempo_simulacion:6.2f}s] TERMINA {accion.desc}"
-        )
-
-        try:
-            print(f"Simulación preparada: {len(self._acciones)} acciones")
-
-            # Sin ventana no hay fotogramas que animar, así que no hace falta
-            # avanzar por tics: la ejecución va de suceso en suceso, cada uno en su
-            # instante exacto, hasta que termina el plan o falla una acción.
-            self._avanzar_hasta(math.inf)
-
-            if self._accion_fallida is not None:
-                # La acción que falla no se narra como INICIA ni como TERMINA,
-                # porque esas líneas solo se imprimen cuando el suceso se aplica.
-                # Se narra aquí, en el instante en que falló: si había empezado,
-                # lo que no pudo hacer es terminar.
-                fase = "NO TERMINA" if self._accion_fallida.iniciada else "NO INICIA"
-                print(
-                    f"[t={self._tiempo_simulacion:6.2f}s] {fase} "
-                    f"{self._accion_fallida.desc}"
-                )
-                print(f"\nError en la simulación: {self._error}")
-            else:
-                print(f"\nEjecución terminada en t={self._tiempo_simulacion:.2f}s")
-
-            informe = self._crear_informe()
-
-            print()
-            print(informe.resumen())
-
-            return informe
-        finally:
-            self._al_iniciar_accion = None
-            self._al_terminar_accion = None
 
     # ------------------------------------------------------------------
     # Consultas del estado
