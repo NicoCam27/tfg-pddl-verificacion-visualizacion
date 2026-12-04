@@ -321,10 +321,8 @@ class PanelLateral:
         alto_panel_control: El alto del panel de control, en píxeles.
     """
 
-    # El panel mide esta parte del ancho de la ventana, hasta un máximo en
-    # píxeles.
+    # El panel mide esta parte del ancho de la ventana (ver _redimensionar()).
     _PROPORCION_ANCHO = 0.3
-    _ANCHO_MAXIMO = 480
 
     def __init__(
         self, ancho_ventana: int, alto_ventana: int, alto_panel_control: int
@@ -379,9 +377,10 @@ class PanelLateral:
         self._desplazamiento_por_unidad_rueda = int(40 * escala)
         self._ancho_barra = int(10 * escala)
 
-        ancho_panel = int(
-            min(self._ANCHO_MAXIMO, ancho_ventana * self._PROPORCION_ANCHO)
-        )
+        # El ancho del panel es, como sus demás medidas, un valor de diseño escalado:
+        # 480 píxeles a escala 1, así que crece con su texto. Pero nunca ocupa más de
+        # una parte del ancho de la ventana, para que el resto quede para el mundo.
+        ancho_panel = int(min(480 * escala, ancho_ventana * self._PROPORCION_ANCHO))
         self._rectangulo = pygame.Rect(
             ancho_ventana - ancho_panel,
             0,

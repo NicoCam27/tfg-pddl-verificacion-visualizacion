@@ -67,7 +67,9 @@ from simulador_pddl.visualizacion.panel_lateral import (
 from simulador_pddl.visualizacion.renderizador import Renderizador
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _ALTO_MINIMO,
+    _ALTO_POR_DEFECTO,
     _ANCHO_MINIMO,
+    _ANCHO_POR_DEFECTO,
     _LADO_MINIMO_PULSABLE,
     _clase_accion,
 )
@@ -864,6 +866,31 @@ class TestPanelLateral(unittest.TestCase):
                 self.assertGreaterEqual(rectangulo.width, _LADO_MINIMO_PULSABLE)
                 self.assertGreaterEqual(rectangulo.height, _LADO_MINIMO_PULSABLE)
         self.assertGreaterEqual(control._deslizador._ancho_tramo, _LADO_MINIMO_PULSABLE)
+
+    def test_en_una_ventana_grande_el_panel_crece_con_su_texto(self) -> None:
+        """Comprueba que el ancho del panel crece con la escala tanto como su texto.
+
+        Las dos ventanas son mucho más anchas que altas. Así, en las dos, la parte de
+        su ancho que puede ocupar el panel (``_PROPORCION_ANCHO``) es mayor que su
+        ancho de diseño escalado, y el panel mide este último. Entre ellas solo cambia
+        la escala: 1 en la primera y la máxima en la segunda. Como el panel y su texto
+        crecen con la escala, en una línea del panel tienen que caber casi tantas
+        letras en las dos ventanas.
+        """
+
+        # Cuenta cuántas "m" caben en una línea del panel. Valdría cualquier letra,
+        # porque se compara lo mismo en las dos ventanas, pero una letra ancha, como
+        # la "m", se mide con menos error.
+        def letras_por_linea(ancho: int, alto: int) -> float:
+            lateral = PanelLateral(ancho, alto, 0)
+            return lateral._rectangulo.width / lateral._fuente_texto.size("m")[0]
+
+        normal = letras_por_linea(2 * _ANCHO_POR_DEFECTO, _ALTO_POR_DEFECTO)
+        grande = letras_por_linea(4 * _ANCHO_POR_DEFECTO, 2 * _ALTO_POR_DEFECTO)
+        # Las dos cuentas no salen idénticas: los tamaños del texto se redondean, así
+        # que el texto no crece exactamente lo mismo que el panel. Por eso se admite
+        # que en la ventana grande quepan hasta un 10 % menos de letras.
+        self.assertGreaterEqual(grande, 0.9 * normal)
 
     def test_cambiar_de_pestana_vuelve_al_principio_de_la_lista(self) -> None:
         """Comprueba que la lista de la otra pestaña se ve desde su principio."""
