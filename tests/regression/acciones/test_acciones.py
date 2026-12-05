@@ -41,9 +41,7 @@ from simulador_pddl.acciones import (
 from simulador_pddl.objetos import (
     Brazo,
     Caja,
-    Contenido,
     Dron,
-    Localizacion,
     Persona,
     Transportador,
 )
@@ -61,16 +59,65 @@ TODAS_LAS_CLASES_ACCION = [
 ]
 
 
-class TestAccionesInstanciables(unittest.TestCase):
-    """Cada clase de acción implementa los miembros abstractos de ``Accion``."""
+def argumentos_de_cada_accion() -> dict[type[Accion], dict[str, Any]]:
+    """Devuelve argumentos objeto válidos de cada clase de acción, por su nombre.
 
-    def test_cada_clase_de_accion_implementa_los_miembros_abstractos(self) -> None:
-        """Comprueba que a ninguna clase de acción le queda un miembro abstracto."""
-        for cls in TODAS_LAS_CLASES_ACCION:
-            with self.subTest(cls=cls.__name__):
-                for miembro in ("objetos", "_iniciar_ejecucion", "_terminar_ejecucion"):
-                    self.assertIn(miembro, cls.__dict__)
-                self.assertEqual(cls.__abstractmethods__, frozenset())
+    Cada llamada crea objetos nuevos, así que las acciones que una prueba construye
+    con ellos no afectan a las de otra.
+    """
+    brazo = Brazo("brazo")
+    dron = Dron("dron1", DEPOSITO, [brazo])
+    caja = Caja("caja1", DEPOSITO, COMIDA)
+    persona = Persona("persona1", DEPOSITO, COMIDA)
+    transportador = Transportador("transportador1", DEPOSITO, 4)
+    return {
+        Mover: {
+            "dron": dron,
+            "origen": DEPOSITO,
+            "destino": LOCALIZACION1,
+        },
+        CogerCaja: {"dron": dron, "brazo": brazo, "caja": caja},
+        EntregarCaja: {
+            "dron": dron,
+            "brazo": brazo,
+            "caja": caja,
+            "persona": persona,
+        },
+        Soltar: {"dron": dron, "brazo": brazo, "caja": caja},
+        CogerTransportador: {
+            "dron": dron,
+            "brazo": brazo,
+            "transportador": transportador,
+        },
+        SoltarTransportador: {
+            "dron": dron,
+            "brazo": brazo,
+            "transportador": transportador,
+        },
+        MoverTransportador: {
+            "dron": dron,
+            "brazo": brazo,
+            "transportador": transportador,
+            "origen": DEPOSITO,
+            "destino": LOCALIZACION1,
+        },
+        PonerCajaEnTransportador: {
+            "dron": dron,
+            "brazo": brazo,
+            "caja": caja,
+            "transportador": transportador,
+        },
+        SacarCajaDeTransportador: {
+            "dron": dron,
+            "brazo": brazo,
+            "caja": caja,
+            "transportador": transportador,
+        },
+    }
+
+
+class TestAccionesInstanciables(unittest.TestCase):
+    """Cada acción se puede construir y conserva sus argumentos."""
 
     def test_la_lista_de_acciones_tiene_todas_las_de_la_biblioteca(self) -> None:
         """Comprueba que ``TODAS_LAS_CLASES_ACCION`` tiene todas las acciones.
@@ -81,9 +128,13 @@ class TestAccionesInstanciables(unittest.TestCase):
         """
         self.assertEqual(set(Accion.__subclasses__()), set(TODAS_LAS_CLASES_ACCION))
 
-
-class TestAccionesConservanSusArgumentos(unittest.TestCase):
-    """Cada acción devuelve en sus propiedades los argumentos con que se construyó."""
+    def test_cada_clase_de_accion_implementa_los_miembros_abstractos(self) -> None:
+        """Comprueba que a ninguna clase de acción le queda un miembro abstracto."""
+        for cls in TODAS_LAS_CLASES_ACCION:
+            with self.subTest(cls=cls.__name__):
+                for miembro in ("objetos", "_iniciar_ejecucion", "_terminar_ejecucion"):
+                    self.assertIn(miembro, cls.__dict__)
+                self.assertEqual(cls.__abstractmethods__, frozenset())
 
     def test_cada_accion_conserva_sus_argumentos(self) -> None:
         """Comprueba cada propiedad pública de las nueve acciones.
@@ -91,62 +142,31 @@ class TestAccionesConservanSusArgumentos(unittest.TestCase):
         Cada argumento objeto se lee en la propiedad del mismo nombre y es el mismo
         objeto, no una copia. Los tiempos dan también ``tiempo_fin``.
         """
-        deposito, destino = Localizacion("deposito"), Localizacion("destino")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        caja = Caja("caja1", deposito, Contenido("comida"))
-        persona = Persona("persona1", deposito, Contenido("comida"))
-        transportador = Transportador("transportador1", deposito, 1)
-        argumentos: dict[type, dict[str, object]] = {
-            Mover: {"dron": dron, "origen": deposito, "destino": destino},
-            CogerCaja: {"dron": dron, "brazo": brazo, "caja": caja},
-            EntregarCaja: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "persona": persona,
-            },
-            Soltar: {"dron": dron, "brazo": brazo, "caja": caja},
-            MoverTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "transportador": transportador,
-                "origen": deposito,
-                "destino": destino,
-            },
-            CogerTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "transportador": transportador,
-            },
-            SoltarTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "transportador": transportador,
-            },
-            PonerCajaEnTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "transportador": transportador,
-            },
-            SacarCajaDeTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "transportador": transportador,
-            },
-        }
+        argumentos = argumentos_de_cada_accion()
         self.assertEqual(set(argumentos), set(TODAS_LAS_CLASES_ACCION))
 
         for cls, objetos in argumentos.items():
             with self.subTest(cls=cls.__name__):
                 accion = cls(**objetos, inicio_sim=2, duracion_sim=3)
+
                 for nombre, objeto in objetos.items():
                     self.assertIs(getattr(accion, nombre), objeto)
                 self.assertEqual(accion.inicio_sim, 2)
                 self.assertEqual(accion.duracion_sim, 3)
                 self.assertEqual(accion.tiempo_fin, 5)
+
+    def test_objetos_de_cada_accion_indexados_por_su_rol(self) -> None:
+        """Comprueba que ``objetos`` da los argumentos de cada acción por su rol.
+
+        Los da en el orden de los argumentos: de ese orden salen la descripción
+        automática y ``repr()``.
+        """
+        for cls, argumentos in argumentos_de_cada_accion().items():
+            with self.subTest(cls=cls.__name__):
+                accion = cls(**argumentos, inicio_sim=0, duracion_sim=1)
+
+                self.assertEqual(accion.objetos, argumentos)
+                self.assertEqual(list(accion.objetos), list(argumentos))
 
 
 class TestExcepcionesAcciones(unittest.TestCase):
@@ -161,68 +181,19 @@ class TestExcepcionesAcciones(unittest.TestCase):
         self.persona = Persona("persona1", DEPOSITO, COMIDA)
         self.transportador = Transportador("transportador1", DEPOSITO, 4)
 
-    def _argumentos_objeto(self) -> dict[type[Accion], dict[str, Any]]:
-        """Devuelve valores válidos de los argumentos objeto de cada clase de acción."""
-        dron, brazo, caja = self.dron, self.brazo, self.caja
-        transportador = self.transportador
-        return {
-            Mover: {
-                "dron": dron,
-                "origen": DEPOSITO,
-                "destino": LOCALIZACION1,
-            },
-            CogerCaja: {"dron": dron, "brazo": brazo, "caja": caja},
-            EntregarCaja: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "persona": self.persona,
-            },
-            Soltar: {"dron": dron, "brazo": brazo, "caja": caja},
-            CogerTransportador: {
-                "dron": dron,
-                "transportador": transportador,
-                "brazo": brazo,
-            },
-            SoltarTransportador: {
-                "dron": dron,
-                "transportador": transportador,
-                "brazo": brazo,
-            },
-            MoverTransportador: {
-                "dron": dron,
-                "transportador": transportador,
-                "brazo": brazo,
-                "origen": DEPOSITO,
-                "destino": LOCALIZACION1,
-            },
-            PonerCajaEnTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "transportador": transportador,
-            },
-            SacarCajaDeTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "transportador": transportador,
-            },
-        }
-
     def test_argumentos_validos_construyen_todas_las_acciones(self) -> None:
         """Comprueba que los argumentos de los que parten las otras pruebas son válidos.
 
         Sin esto, una prueba de abajo podría pasar por un error en
-        ``_argumentos_objeto()`` y no por el valor incorrecto que prueba.
+        ``argumentos_de_cada_accion()`` y no por el valor incorrecto que prueba.
         """
-        for cls, argumentos in self._argumentos_objeto().items():
+        for cls, argumentos in argumentos_de_cada_accion().items():
             with self.subTest(cls=cls.__name__):
                 cls(**argumentos, inicio_sim=0, duracion_sim=1)
 
     def test_tipo_de_objeto_incorrecto_en_cualquier_argumento(self) -> None:
         """Comprueba que cada acción rechaza un argumento objeto de otro tipo."""
-        for cls, argumentos in self._argumentos_objeto().items():
+        for cls, argumentos in argumentos_de_cada_accion().items():
             for argumento in argumentos:
                 incorrecto = {**argumentos, argumento: "no es un objeto"}
                 with (
@@ -233,7 +204,7 @@ class TestExcepcionesAcciones(unittest.TestCase):
 
     def test_brazo_de_otro_dron(self) -> None:
         """Comprueba que una acción rechaza un brazo que no es de su dron."""
-        for cls, argumentos in self._argumentos_objeto().items():
+        for cls, argumentos in argumentos_de_cada_accion().items():
             if "brazo" not in argumentos:
                 continue
             incorrecto = {**argumentos, "brazo": self.otro_brazo}
@@ -291,7 +262,7 @@ class TestExcepcionesAcciones(unittest.TestCase):
             ("inicio", -1, 1, ValueError),
             ("duracion", 0, 0, ValueError),
         ]
-        for cls, argumentos in self._argumentos_objeto().items():
+        for cls, argumentos in argumentos_de_cada_accion().items():
             for incorrecto, inicio_sim, duracion_sim, error in casos:
                 with (
                     self.subTest(cls=cls.__name__, incorrecto=incorrecto),
@@ -305,12 +276,16 @@ class TestExcepcionesAcciones(unittest.TestCase):
         La comprobación no depende del estado, así que se hace al construir la
         acción, no al ejecutarla.
         """
-        for cls, argumentos in self._argumentos_objeto().items():
+        for cls, argumentos in argumentos_de_cada_accion().items():
             if "origen" not in argumentos:
                 continue
             mismo = {**argumentos, "destino": argumentos["origen"]}
             with self.subTest(cls=cls.__name__), self.assertRaises(ValueError):
                 cls(**mismo, inicio_sim=0, duracion_sim=1)
+
+
+class TestAccionesDeSoloLectura(unittest.TestCase):
+    """Una acción no se cambia desde fuera después de construirla."""
 
     def test_atributos_validados_son_de_solo_lectura(self) -> None:
         """Comprueba que los valores validados de una acción no se escriben.
@@ -327,7 +302,7 @@ class TestExcepcionesAcciones(unittest.TestCase):
             "iniciada",
             "terminada",
         )
-        for cls, argumentos in self._argumentos_objeto().items():
+        for cls, argumentos in argumentos_de_cada_accion().items():
             accion = cls(**argumentos, inicio_sim=1, duracion_sim=2)
             # Los argumentos objeto de cada acción, p. ej. "dron", "brazo", "caja".
             for atributo in (*solo_lectura, *argumentos):
@@ -337,6 +312,16 @@ class TestExcepcionesAcciones(unittest.TestCase):
                 ):
                     setattr(accion, atributo, 0)
             self.assertEqual(accion.tiempo_fin, 3)
+
+    def test_cambiar_los_objetos_devueltos_no_cambia_la_accion(self) -> None:
+        """Comprueba que ``objetos`` devuelve un diccionario nuevo en cada llamada."""
+        for cls, argumentos in argumentos_de_cada_accion().items():
+            with self.subTest(cls=cls.__name__):
+                accion = cls(**argumentos, inicio_sim=0, duracion_sim=1)
+
+                accion.objetos.clear()
+
+                self.assertEqual(accion.objetos, argumentos)
 
 
 class TestDescripcionAutomatica(unittest.TestCase):
