@@ -2,9 +2,11 @@
 
 Cada objeto se construye con argumentos válidos, los conserva y empieza en su
 estado inicial. Con argumentos incorrectos lanza ``TypeError`` (un valor de tipo
-incorrecto) o ``ValueError`` (un valor del tipo correcto que no está permitido),
-y lo que se comprueba al construir no se puede escribir después
-(``AttributeError``).
+incorrecto) o ``ValueError`` (un valor del tipo correcto que no está permitido).
+
+Una localización y un contenido se comparan por su nombre, y los demás objetos,
+por identidad. El estado de un objeto no se cambia desde fuera: sus atributos no
+se pueden escribir (``AttributeError``) y sus listas son copias.
 
 Las últimas pruebas comprueban ``str()`` y ``repr()``. Los objetos relacionados
 se imprimen entre sí por su nombre, nunca enteros: si una caja imprimiera entero
@@ -40,6 +42,8 @@ from simulador_pddl.objetos import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from simulador_pddl.acciones import Accion
 
 # Los contenidos y la localización de los problemas de este módulo. Ni un
@@ -55,40 +59,12 @@ class TestObjetosInstanciables(unittest.TestCase):
     """Cada objeto del dominio se puede construir y conserva sus argumentos."""
 
     def test_localizacion_instanciable(self) -> None:
-        """Comprueba que una localización conserva su nombre y se compara por él.
-
-        Dos localizaciones con el mismo nombre son iguales y tienen el mismo hash, y
-        una localización no es igual a la cadena de su nombre.
-        """
+        """Comprueba que una localización conserva su nombre."""
         self.assertEqual(DEPOSITO.nombre, "deposito")
-        self.assertEqual(Localizacion("deposito"), DEPOSITO)
-        self.assertEqual(len({Localizacion("deposito"), DEPOSITO}), 1)
-        self.assertNotEqual(Localizacion("almacen"), DEPOSITO)
-        self.assertNotEqual(DEPOSITO, "deposito")
 
     def test_contenido_instanciable(self) -> None:
-        """Comprueba que un contenido conserva su nombre y se compara por él.
-
-        Dos contenidos con el mismo nombre son iguales y tienen el mismo hash, y un
-        contenido no es igual a la cadena de su nombre.
-        """
+        """Comprueba que un contenido conserva su nombre."""
         self.assertEqual(COMIDA.nombre, "comida")
-        self.assertEqual(Contenido("comida"), COMIDA)
-        self.assertEqual(len({Contenido("comida"), COMIDA}), 1)
-        self.assertNotEqual(Contenido("agua"), COMIDA)
-        self.assertNotEqual(COMIDA, "comida")
-
-    def test_localizacion_y_contenido_con_el_mismo_nombre_son_distintos(self) -> None:
-        """Comprueba que la igualdad por nombre solo vale entre objetos del mismo tipo.
-
-        Una localización y un contenido que se llaman igual no son el mismo objeto,
-        aunque los dos se comparen por su nombre.
-        """
-        localizacion = Localizacion("comida")
-
-        self.assertNotEqual(localizacion, COMIDA)
-        self.assertNotEqual(COMIDA, localizacion)
-        self.assertEqual(len({localizacion, COMIDA}), 2)
 
     def test_caja_instanciable(self) -> None:
         """Comprueba que una caja nueva conserva sus argumentos y está disponible."""
@@ -108,41 +84,44 @@ class TestObjetosInstanciables(unittest.TestCase):
         self.assertIsNone(brazo.caja)
         self.assertIsNone(brazo.transportador)
 
-    def test_dron_instanciable(self) -> None:
-        """Comprueba que un dron conserva su nombre, su localización y sus brazos."""
+    def test_dron_instanciable_con_cada_forma_de_brazos(self) -> None:
+        """Comprueba que un dron puede tener varios brazos o ninguno.
+
+        Los brazos se dan en una lista o en una tupla. Sea cual sea la forma, el
+        dron guarda sus brazos como una lista.
+        """
         izquierda = Brazo("izquierda")
         derecha = Brazo("derecha")
-        dron = Dron("dron1", DEPOSITO, [izquierda, derecha])
+        formas_brazos: list[tuple[list[Brazo] | tuple[Brazo, ...], list[Brazo]]] = [
+            ([izquierda, derecha], [izquierda, derecha]),
+            ([], []),
+            ((izquierda, derecha), [izquierda, derecha]),
+        ]
 
-        self.assertEqual(dron.nombre, "dron1")
-        self.assertEqual(dron.localizacion, DEPOSITO)
-        self.assertEqual(dron.brazos, [izquierda, derecha])
+        for brazos, esperado in formas_brazos:
+            with self.subTest(brazos=brazos):
+                dron = Dron("dron1", DEPOSITO, brazos)
 
-    def test_dron_sin_brazos_instanciable(self) -> None:
-        """Comprueba que un dron se puede construir con una lista de brazos vacía."""
-        dron = Dron("dron1", DEPOSITO, [])
-
-        self.assertEqual(dron.brazos, [])
-
-    def test_brazos_del_dron_pueden_ser_una_tupla(self) -> None:
-        """Comprueba que una tupla de brazos se guarda como una lista."""
-        izquierda = Brazo("izquierda")
-        derecha = Brazo("derecha")
-        dron = Dron("dron1", DEPOSITO, (izquierda, derecha))
-
-        self.assertEqual(dron.brazos, [izquierda, derecha])
+                self.assertEqual(dron.nombre, "dron1")
+                self.assertEqual(dron.localizacion, DEPOSITO)
+                self.assertEqual(dron.brazos, esperado)
 
     def test_persona_instanciable_con_cada_forma_de_necesidades(self) -> None:
         """Comprueba que una persona puede no necesitar nada, un contenido o varios.
 
-        Sea cual sea la forma, la persona guarda sus necesidades como una lista.
+        Varios contenidos se dan en una lista o en una tupla. Sea cual sea la forma,
+        la persona guarda sus necesidades como una lista.
         """
         formas_necesidades: list[
-            tuple[Contenido | list[Contenido] | None, list[Contenido]]
+            tuple[
+                Contenido | list[Contenido] | tuple[Contenido, ...] | None,
+                list[Contenido],
+            ]
         ] = [
             (None, []),
             (COMIDA, [COMIDA]),
             ([COMIDA, MEDICINA], [COMIDA, MEDICINA]),
+            ((COMIDA, MEDICINA), [COMIDA, MEDICINA]),
         ]
 
         for necesidades, esperado in formas_necesidades:
@@ -160,12 +139,6 @@ class TestObjetosInstanciables(unittest.TestCase):
 
         self.assertEqual(persona.necesidades, [])
 
-    def test_necesidades_de_la_persona_pueden_ser_una_tupla(self) -> None:
-        """Comprueba que una tupla de necesidades se guarda como una lista."""
-        persona = Persona("persona1", DEPOSITO, (COMIDA, MEDICINA))
-
-        self.assertEqual(persona.necesidades, [COMIDA, MEDICINA])
-
     def test_transportador_instanciable(self) -> None:
         """Comprueba que un transportador nuevo conserva sus argumentos y está libre."""
         transportador = Transportador("transportador1", DEPOSITO, 4)
@@ -177,52 +150,9 @@ class TestObjetosInstanciables(unittest.TestCase):
         self.assertIsNone(transportador.propietario_actual)
         self.assertIsNone(transportador.brazo_actual)
 
-    def test_dron_guarda_su_propia_lista_de_brazos(self) -> None:
-        """Comprueba que cambiar la lista que se dio a un dron no cambia el dron."""
-        izquierda = Brazo("izquierda")
-        brazos = [izquierda]
-        dron = Dron("dron1", DEPOSITO, brazos)
-
-        brazos.append(Brazo("derecha"))
-
-        self.assertEqual(dron.brazos, [izquierda])
-
-    def test_persona_guarda_su_propia_lista_de_necesidades(self) -> None:
-        """Comprueba que cambiar la lista que se dio a una persona no la cambia."""
-        necesidades = [COMIDA]
-        persona = Persona("persona1", DEPOSITO, necesidades)
-
-        necesidades.append(MEDICINA)
-
-        self.assertEqual(persona.necesidades, [COMIDA])
-
-    def test_las_listas_que_devuelve_un_objeto_son_copias(self) -> None:
-        """Comprueba que cada propiedad que devuelve una lista devuelve una copia.
-
-        ``brazos``, ``necesidades``, ``cajas_poseidas`` y ``cajas_dentro`` son
-        propiedades de solo lectura que devuelven una copia de la lista interna del
-        objeto, así que cambiar esa copia no cambia el objeto. Así, el estado de un
-        objeto solo lo cambia la biblioteca al ejecutar un plan.
-        """
-        izquierda = Brazo("izquierda")
-        dron = Dron("dron1", DEPOSITO, [izquierda])
-        persona = Persona("persona1", DEPOSITO, COMIDA)
-        transportador = Transportador("transportador1", DEPOSITO, 4)
-        caja = Caja("caja1", DEPOSITO, COMIDA)
-
-        dron.brazos.append(Brazo("derecha"))
-        persona.necesidades.append(MEDICINA)
-        persona.cajas_poseidas.append(caja)
-        transportador.cajas_dentro.append(caja)
-
-        self.assertEqual(dron.brazos, [izquierda])
-        self.assertEqual(persona.necesidades, [COMIDA])
-        self.assertEqual(persona.cajas_poseidas, [])
-        self.assertEqual(transportador.cajas_dentro, [])
-
 
 class TestExcepcionesObjetos(unittest.TestCase):
-    """Cada objeto del dominio rechaza argumentos incorrectos y es de solo lectura."""
+    """Cada objeto del dominio rechaza argumentos incorrectos al construirse."""
 
     def setUp(self) -> None:
         """Crea un brazo, que necesitan los drones."""
@@ -355,6 +285,65 @@ class TestExcepcionesObjetos(unittest.TestCase):
             with self.subTest(capacidad=capacidad), self.assertRaises(ValueError):
                 Transportador("transportador1", DEPOSITO, capacidad)
 
+
+class TestIgualdadDeLosObjetos(unittest.TestCase):
+    """Cuándo dos objetos del dominio son el mismo."""
+
+    def test_localizacion_y_contenido_se_comparan_por_nombre(self) -> None:
+        """Comprueba que una localización y un contenido se comparan por su nombre.
+
+        Dos localizaciones con el mismo nombre son iguales y tienen el mismo hash, y
+        lo mismo dos contenidos. Ninguno es igual a la cadena de su nombre.
+        """
+        for cls in (Localizacion, Contenido):
+            with self.subTest(cls=cls.__name__):
+                objeto = cls("deposito")
+
+                self.assertEqual(cls("deposito"), objeto)
+                self.assertEqual(len({cls("deposito"), objeto}), 1)
+                self.assertNotEqual(cls("almacen"), objeto)
+                self.assertNotEqual(objeto, "deposito")
+
+    def test_localizacion_y_contenido_con_el_mismo_nombre_son_distintos(self) -> None:
+        """Comprueba que la igualdad por nombre solo vale entre objetos del mismo tipo.
+
+        Una localización y un contenido que se llaman igual no son el mismo objeto,
+        aunque los dos se comparen por su nombre.
+        """
+        localizacion = Localizacion("comida")
+
+        self.assertNotEqual(localizacion, COMIDA)
+        self.assertNotEqual(COMIDA, localizacion)
+        self.assertEqual(len({localizacion, COMIDA}), 2)
+
+    def test_los_demas_objetos_se_comparan_por_identidad(self) -> None:
+        """Comprueba que dos objetos construidos igual son objetos distintos.
+
+        Una caja, un brazo, un dron, una persona y un transportador tienen un estado
+        propio, que cambia al ejecutar un plan, así que su nombre no los identifica.
+        """
+        constructores: list[Callable[[], object]] = [
+            lambda: Caja("caja1", DEPOSITO, COMIDA),
+            lambda: Brazo("brazo"),
+            lambda: Dron("dron1", DEPOSITO, []),
+            lambda: Persona("persona1", DEPOSITO, COMIDA),
+            lambda: Transportador("transportador1", DEPOSITO, 4),
+        ]
+
+        for construir in constructores:
+            primero, segundo = construir(), construir()
+            with self.subTest(cls=type(primero).__name__):
+                self.assertNotEqual(primero, segundo)
+                self.assertEqual(len({primero, segundo}), 2)
+
+
+class TestObjetosDeSoloLectura(unittest.TestCase):
+    """El estado de un objeto del dominio no se cambia desde fuera.
+
+    Ni escribiendo un atributo, ni cambiando la lista que se le dio al construirlo,
+    ni cambiando una lista que devuelve.
+    """
+
     def test_atributos_de_los_objetos_son_de_solo_lectura(self) -> None:
         """Comprueba que ningún atributo de un objeto se escribe desde fuera.
 
@@ -372,7 +361,7 @@ class TestExcepcionesObjetos(unittest.TestCase):
                 "estado",
                 "propietario_actual",
             ),
-            self.brazo: ("nombre", "caja", "transportador"),
+            Brazo("brazo"): ("nombre", "caja", "transportador"),
             Dron("dron1", DEPOSITO, [Brazo("otro-brazo")]): (
                 "nombre",
                 "localizacion",
@@ -400,6 +389,49 @@ class TestExcepcionesObjetos(unittest.TestCase):
                     self.assertRaises(AttributeError),
                 ):
                     setattr(objeto, atributo, None)
+
+    def test_dron_guarda_su_propia_lista_de_brazos(self) -> None:
+        """Comprueba que cambiar la lista que se dio a un dron no cambia el dron."""
+        izquierda = Brazo("izquierda")
+        brazos = [izquierda]
+        dron = Dron("dron1", DEPOSITO, brazos)
+
+        brazos.append(Brazo("derecha"))
+
+        self.assertEqual(dron.brazos, [izquierda])
+
+    def test_persona_guarda_su_propia_lista_de_necesidades(self) -> None:
+        """Comprueba que cambiar la lista que se dio a una persona no la cambia."""
+        necesidades = [COMIDA]
+        persona = Persona("persona1", DEPOSITO, necesidades)
+
+        necesidades.append(MEDICINA)
+
+        self.assertEqual(persona.necesidades, [COMIDA])
+
+    def test_las_listas_que_devuelve_un_objeto_son_copias(self) -> None:
+        """Comprueba que cada propiedad que devuelve una lista devuelve una copia.
+
+        ``brazos``, ``necesidades``, ``cajas_poseidas`` y ``cajas_dentro`` son
+        propiedades de solo lectura que devuelven una copia de la lista interna del
+        objeto, así que cambiar esa copia no cambia el objeto. Así, el estado de un
+        objeto solo lo cambia la biblioteca al ejecutar un plan.
+        """
+        izquierda = Brazo("izquierda")
+        dron = Dron("dron1", DEPOSITO, [izquierda])
+        persona = Persona("persona1", DEPOSITO, COMIDA)
+        transportador = Transportador("transportador1", DEPOSITO, 4)
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+
+        dron.brazos.append(Brazo("derecha"))
+        persona.necesidades.append(MEDICINA)
+        persona.cajas_poseidas.append(caja)
+        transportador.cajas_dentro.append(caja)
+
+        self.assertEqual(dron.brazos, [izquierda])
+        self.assertEqual(persona.necesidades, [COMIDA])
+        self.assertEqual(persona.cajas_poseidas, [])
+        self.assertEqual(transportador.cajas_dentro, [])
 
 
 class TestStrObjetos(unittest.TestCase):
@@ -436,9 +468,9 @@ class TestStrObjetos(unittest.TestCase):
     def test_str_y_repr_de_cada_objeto_recien_construido(self) -> None:
         """Comprueba el texto completo de ``str()`` y ``repr()`` de cada objeto.
 
-        ``repr()`` es el nombre de la clase con el nombre del objeto. ``str()`` es
-        solo el nombre en una localización y en un contenido, y todos los atributos
-        en los demás objetos.
+        ``str()`` es solo el nombre en una localización y en un contenido, y en los
+        demás objetos, el nombre de la clase con todos los atributos. ``repr()`` es
+        el nombre de la clase con el nombre del objeto.
         """
         esperados: list[tuple[object, str, str]] = [
             (DEPOSITO, "deposito", "Localizacion('deposito')"),
@@ -508,6 +540,24 @@ class TestStrObjetos(unittest.TestCase):
         self.assertIn("caja=caja1", str(self.brazo))
         self.assertIn("caja=caja1", str(self.dron))
 
+    def test_caja_en_un_transportador_que_nadie_sujeta(self) -> None:
+        """Comprueba ``str()`` de una caja dentro de un transportador sin sujetar."""
+        self.ejecutar_plan(
+            [
+                CogerCaja(self.dron, self.brazo, self.caja, 0, 1),
+                PonerCajaEnTransportador(
+                    self.dron, self.brazo, self.caja, self.transportador, 1, 1
+                ),
+            ]
+        )
+
+        self.assertIn("cajas_dentro=['caja1']", str(self.transportador))
+        self.assertIn(
+            "propietario_actual=None, brazo_actual=None", str(self.transportador)
+        )
+        self.assertIn("propietario_actual=transportador1", str(self.caja))
+        self.assertIn("caja=None, transportador=None", str(self.brazo))
+
     def test_transportador_sujeto_su_brazo_y_su_dron(self) -> None:
         """Comprueba ``str()`` de un transportador sujeto, su brazo, dron y caja."""
         self.ejecutar_plan(
@@ -526,23 +576,3 @@ class TestStrObjetos(unittest.TestCase):
         self.assertIn("transportador=transportador1", str(self.brazo))
         self.assertIn("propietario_actual=transportador1", str(self.caja))
         self.assertIn("transportador=transportador1", str(self.dron))
-
-    def test_objetos_sin_nada_relacionado(self) -> None:
-        """Comprueba ``str()`` de objetos que no sujetan nada ni tienen propietario."""
-        self.assertIn("propietario_actual=None", str(self.caja))
-        self.assertIn("caja=None, transportador=None", str(self.brazo))
-        self.assertIn("cajas_poseidas=[]", str(self.persona))
-        self.assertIn(
-            "propietario_actual=None, brazo_actual=None", str(self.transportador)
-        )
-
-    def test_contenido_en_una_caja_y_en_una_persona(self) -> None:
-        """Comprueba que un contenido se muestra por su nombre.
-
-        ``repr()`` muestra la llamada que lo construye, y ``str()``, solo el nombre,
-        como en una localización.
-        """
-        self.assertEqual(repr(COMIDA), "Contenido('comida')")
-        self.assertEqual(str(COMIDA), "comida")
-        self.assertIn("contenido=comida", str(self.caja))
-        self.assertIn("necesidades=['comida']", str(self.persona))
