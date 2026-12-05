@@ -46,18 +46,6 @@ from simulador_pddl.objetos import (
     Transportador,
 )
 
-TODAS_LAS_CLASES_ACCION = [
-    Mover,
-    CogerCaja,
-    EntregarCaja,
-    Soltar,
-    MoverTransportador,
-    CogerTransportador,
-    SoltarTransportador,
-    PonerCajaEnTransportador,
-    SacarCajaDeTransportador,
-]
-
 
 def argumentos_de_cada_accion() -> dict[type[Accion], dict[str, Any]]:
     """Devuelve argumentos objeto válidos de cada clase de acción, por su nombre.
@@ -119,18 +107,20 @@ def argumentos_de_cada_accion() -> dict[type[Accion], dict[str, Any]]:
 class TestAccionesInstanciables(unittest.TestCase):
     """Cada acción se puede construir y conserva sus argumentos."""
 
-    def test_la_lista_de_acciones_tiene_todas_las_de_la_biblioteca(self) -> None:
-        """Comprueba que ``TODAS_LAS_CLASES_ACCION`` tiene todas las acciones.
+    def test_la_tabla_de_argumentos_tiene_todas_las_acciones_de_la_biblioteca(
+        self,
+    ) -> None:
+        """Comprueba que ``argumentos_de_cada_accion()`` tiene todas las acciones.
 
-        Las pruebas que recorren las acciones usan esa lista, escrita a mano. Si se
-        añadiera una acción a la biblioteca sin añadirla a la lista, esas pruebas no
+        Las pruebas que recorren las acciones usan esa tabla, escrita a mano. Si se
+        añadiera una acción a la biblioteca sin añadirla a la tabla, esas pruebas no
         la comprobarían.
         """
-        self.assertEqual(set(Accion.__subclasses__()), set(TODAS_LAS_CLASES_ACCION))
+        self.assertEqual(set(argumentos_de_cada_accion()), set(Accion.__subclasses__()))
 
     def test_cada_clase_de_accion_implementa_los_miembros_abstractos(self) -> None:
         """Comprueba que a ninguna clase de acción le queda un miembro abstracto."""
-        for cls in TODAS_LAS_CLASES_ACCION:
+        for cls in argumentos_de_cada_accion():
             with self.subTest(cls=cls.__name__):
                 for miembro in ("objetos", "_iniciar_ejecucion", "_terminar_ejecucion"):
                     self.assertIn(miembro, cls.__dict__)
@@ -143,10 +133,7 @@ class TestAccionesInstanciables(unittest.TestCase):
         objeto, no una copia. Los tiempos dan también ``tiempo_fin``, y una
         descripción dada por el usuario se conserva tal cual.
         """
-        argumentos = argumentos_de_cada_accion()
-        self.assertEqual(set(argumentos), set(TODAS_LAS_CLASES_ACCION))
-
-        for cls, objetos in argumentos.items():
+        for cls, objetos in argumentos_de_cada_accion().items():
             with self.subTest(cls=cls.__name__):
                 accion = cls(**objetos, inicio_sim=2, duracion_sim=3, desc="(paso 1)")
 
@@ -156,6 +143,15 @@ class TestAccionesInstanciables(unittest.TestCase):
                 self.assertEqual(accion.duracion_sim, 3)
                 self.assertEqual(accion.tiempo_fin, 5)
                 self.assertEqual(accion.desc, "(paso 1)")
+
+    def test_cada_accion_dura_uno_por_defecto(self) -> None:
+        """Comprueba que, sin ``duracion_sim``, una acción dura 1."""
+        for cls, argumentos in argumentos_de_cada_accion().items():
+            with self.subTest(cls=cls.__name__):
+                accion = cls(**argumentos, inicio_sim=2)
+
+                self.assertEqual(accion.duracion_sim, 1)
+                self.assertEqual(accion.tiempo_fin, 3)
 
     def test_objetos_de_cada_accion_indexados_por_su_rol(self) -> None:
         """Comprueba que ``objetos`` da los argumentos de cada acción por su rol.
