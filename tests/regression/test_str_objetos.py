@@ -1,9 +1,8 @@
-"""Pruebas de ``repr()`` de los objetivos, el mundo y los informes.
+"""Pruebas de ``repr()`` del mundo y de los informes.
 
-Comprueban ``repr()`` de los objetivos, que es lo que muestra una lista de ellos,
-y del mundo, la simulación, la instantánea y el informe. Las pruebas de los textos
-de los objetos están en ``objetos/test_objetos.py`` y las de las acciones, en
-``acciones/test_acciones.py``.
+Comprueban ``repr()`` del mundo, la simulación, la instantánea y el informe. Las
+pruebas de los textos de los objetos, las acciones y los objetivos están en
+``objetos/``, ``acciones/`` y ``objetivos/``.
 """
 
 from __future__ import annotations
@@ -13,74 +12,12 @@ import unittest
 
 from simulador_pddl import (
     Brazo,
-    Contenido,
     Dron,
     DronEnLocalizacion,
     Localizacion,
     Mover,
     Mundo,
-    Persona,
-    PersonaTieneContenido,
-    Transportador,
-    TransportadorEnLocalizacion,
 )
-
-# Los contenidos de los problemas de este módulo. Un contenido no cambia al
-# ejecutar un plan, así que todas las pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-
-
-class TestReprObjetivos(unittest.TestCase):
-    """``repr()`` de cada tipo de objetivo."""
-
-    def setUp(self) -> None:
-        """Crea los objetos a los que se refieren los objetivos."""
-        self.deposito = Localizacion("deposito")
-        self.dron = Dron("dron1", self.deposito, [Brazo("brazo")])
-        self.persona = Persona("persona1", self.deposito, COMIDA)
-        self.transportador = Transportador("transportador1", self.deposito, 2)
-
-    def test_persona_tiene_contenido(self) -> None:
-        """Comprueba que el objetivo muestra su persona y su contenido.
-
-        ``repr()`` muestra la llamada que lo construye, y ``str()``, su descripción.
-        """
-        objetivo = PersonaTieneContenido(self.persona, COMIDA)
-        self.assertEqual(
-            repr(objetivo),
-            "PersonaTieneContenido(Persona('persona1'), Contenido('comida'))",
-        )
-        self.assertEqual(str(objetivo), objetivo._describir())
-
-    def test_dron_en_localizacion(self) -> None:
-        """Comprueba que el objetivo muestra su dron y su localización."""
-        objetivo = DronEnLocalizacion(self.dron, self.deposito)
-        self.assertEqual(
-            repr(objetivo),
-            "DronEnLocalizacion(Dron('dron1'), Localizacion('deposito'))",
-        )
-
-    def test_transportador_en_localizacion(self) -> None:
-        """Comprueba que el objetivo muestra su transportador y su localización."""
-        objetivo = TransportadorEnLocalizacion(self.transportador, self.deposito)
-        self.assertEqual(
-            repr(objetivo),
-            "TransportadorEnLocalizacion(Transportador('transportador1'), "
-            "Localizacion('deposito'))",
-        )
-
-    def test_una_lista_de_objetivos_muestra_cada_objetivo(self) -> None:
-        """Comprueba que una lista de objetivos no muestra direcciones de memoria."""
-        objetivos = [
-            PersonaTieneContenido(self.persona, COMIDA),
-            DronEnLocalizacion(self.dron, self.deposito),
-        ]
-        self.assertEqual(
-            str(objetivos),
-            "[PersonaTieneContenido(Persona('persona1'), Contenido('comida')), "
-            "DronEnLocalizacion(Dron('dron1'), Localizacion('deposito'))]",
-        )
-        self.assertEqual(str(objetivos[0]), objetivos[0]._describir())
 
 
 class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):

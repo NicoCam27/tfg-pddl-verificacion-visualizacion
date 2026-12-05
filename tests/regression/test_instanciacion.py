@@ -1,8 +1,8 @@
-"""Pruebas de que se pueden instanciar los objetivos y ``Mundo``.
+"""Pruebas de que se puede instanciar ``Mundo``.
 
-Construyen los tres objetivos y un ``Mundo`` y comprueban que conservan sus
-argumentos. Las pruebas de los objetos están en ``objetos/test_objetos.py`` y las
-de las acciones, en ``acciones/test_acciones.py``.
+Construyen un ``Mundo`` y comprueban que conserva sus listas y que las devuelve
+como copias de solo lectura. Las pruebas de los objetos, las acciones y los
+objetivos están en ``objetos/``, ``acciones/`` y ``objetivos/``.
 """
 
 import unittest
@@ -13,8 +13,6 @@ from simulador_pddl.acciones import (
 )
 from simulador_pddl.objetivos import (
     DronEnLocalizacion,
-    PersonaTieneContenido,
-    TransportadorEnLocalizacion,
 )
 from simulador_pddl.objetos import (
     Brazo,
@@ -29,74 +27,6 @@ from simulador_pddl.objetos import (
 # Los contenidos de las pruebas de este módulo. Un contenido no cambia,
 # así que todas las pruebas pueden compartirlos.
 COMIDA = Contenido("comida")
-
-
-class TestObjetivosInstanciables(unittest.TestCase):
-    """Cada objetivo se puede construir y conserva sus argumentos."""
-
-    def setUp(self) -> None:
-        """Crea una localización para los objetos de los objetivos."""
-        self.deposito = Localizacion("deposito")
-
-    def test_persona_tiene_contenido_instanciable(self) -> None:
-        """Comprueba que el objetivo conserva su persona y su contenido."""
-        persona = Persona("persona1", self.deposito, COMIDA)
-        objetivo = PersonaTieneContenido(persona, COMIDA)
-
-        self.assertIs(objetivo.persona, persona)
-        self.assertEqual(objetivo.contenido, COMIDA)
-
-    def test_dron_en_localizacion_instanciable(self) -> None:
-        """Comprueba que el objetivo conserva su dron y su localización."""
-        dron = Dron("dron1", self.deposito, [Brazo("brazo")])
-        meta = Localizacion("meta")
-        objetivo = DronEnLocalizacion(dron, meta)
-
-        self.assertIs(objetivo.dron, dron)
-        self.assertEqual(objetivo.localizacion, meta)
-
-    def test_transportador_en_localizacion_instanciable(self) -> None:
-        """Comprueba que el objetivo conserva su transportador y su localización."""
-        transportador = Transportador("transportador1", self.deposito, 4)
-        meta = Localizacion("meta")
-        objetivo = TransportadorEnLocalizacion(transportador, meta)
-
-        self.assertIs(objetivo.transportador, transportador)
-        self.assertEqual(objetivo.localizacion, meta)
-
-    def test_objetos_de_cada_objetivo_indexados_por_su_rol(self) -> None:
-        """Comprueba que ``objetos`` da los argumentos de cada objetivo por su rol."""
-        persona = Persona("persona1", self.deposito, COMIDA)
-        dron = Dron("dron1", self.deposito, [Brazo("brazo")])
-        transportador = Transportador("transportador1", self.deposito, 4)
-        localizacion_final = Localizacion("localizacion_final")
-        esperados = {
-            PersonaTieneContenido(persona, COMIDA): {
-                "persona": persona,
-                "contenido": COMIDA,
-            },
-            DronEnLocalizacion(dron, localizacion_final): {
-                "dron": dron,
-                "localizacion": localizacion_final,
-            },
-            TransportadorEnLocalizacion(transportador, localizacion_final): {
-                "transportador": transportador,
-                "localizacion": localizacion_final,
-            },
-        }
-        for objetivo, objetos in esperados.items():
-            with self.subTest(objetivo=objetivo):
-                self.assertEqual(objetivo.objetos, objetos)
-
-    def test_cambiar_los_objetos_devueltos_no_cambia_el_objetivo(self) -> None:
-        """Comprueba que ``objetos`` devuelve un diccionario nuevo en cada llamada."""
-        dron = Dron("dron1", self.deposito, [Brazo("brazo")])
-        localizacion_final = Localizacion("localizacion_final")
-        objetivo = DronEnLocalizacion(dron, localizacion_final)
-
-        objetivo.objetos["localizacion"] = self.deposito
-
-        self.assertEqual(objetivo.objetos["localizacion"], localizacion_final)
 
 
 class TestMundoInstanciable(unittest.TestCase):

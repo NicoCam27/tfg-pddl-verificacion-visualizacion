@@ -1,12 +1,11 @@
-"""Pruebas de los errores que se lanzan al construir algo con argumentos incorrectos.
+"""Pruebas de los errores que lanza ``Mundo`` al construirse.
 
-Los objetivos y ``Mundo`` comprueban sus argumentos al construirse: un valor de
-tipo incorrecto lanza ``TypeError``, y un valor del tipo correcto que no está
-permitido lanza ``ValueError``. Un error que ocurre mientras se ejecuta un plan no
-se lanza: se devuelve en el ``InformeVerificacion`` (ver las pruebas de
-``acciones/``). Los atributos de un objetivo no se pueden escribir después
-(``AttributeError``). Las pruebas de los objetos y de las acciones, que siguen las
-mismas reglas, están en ``objetos/test_objetos.py`` y ``acciones/test_acciones.py``.
+``Mundo`` comprueba sus argumentos al construirse: un valor de tipo incorrecto
+lanza ``TypeError``, y un valor del tipo correcto que no está permitido lanza
+``ValueError``. Un error que ocurre mientras se ejecuta un plan no se lanza: se
+devuelve en el ``InformeVerificacion`` (ver las pruebas de ``acciones/``). Las
+pruebas de los objetos, las acciones y los objetivos, que siguen las mismas
+reglas, están en ``objetos/``, ``acciones/`` y ``objetivos/``.
 """
 
 from __future__ import annotations
@@ -15,7 +14,6 @@ import logging
 import unittest
 from typing import Any
 
-from regression.apoyo.valores_incorrectos import NO_CONTENIDOS, NO_LOCALIZACIONES
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -44,84 +42,6 @@ from simulador_pddl.simulacion import InformeVerificacion
 COMIDA = Contenido("comida")
 MEDICINA = Contenido("medicina")
 CONTENIDOS = (COMIDA, MEDICINA)
-
-
-class TestExcepcionesObjetivos(unittest.TestCase):
-    """Cada objetivo rechaza argumentos incorrectos al construirse.
-
-    Después, los objetos a los que se refiere no se pueden cambiar.
-    """
-
-    def setUp(self) -> None:
-        """Crea un objeto de cada tipo al que se puede referir un objetivo."""
-        self.deposito = Localizacion("deposito")
-        self.dron = Dron("dron1", self.deposito, [Brazo("brazo")])
-        self.persona = Persona("persona1", self.deposito, COMIDA)
-        self.transportador = Transportador("transportador1", self.deposito, 4)
-
-    def test_persona_tiene_contenido_incorrecto(self) -> None:
-        """Comprueba que el objetivo rechaza argumentos incorrectos.
-
-        Una persona o un contenido de otro tipo lanzan ``TypeError``.
-        """
-        for persona in ("persona1", None, self.dron):
-            with self.subTest(persona=persona), self.assertRaises(TypeError):
-                PersonaTieneContenido(persona, COMIDA)  # type: ignore[arg-type]
-
-        for contenido in NO_CONTENIDOS:
-            with self.subTest(contenido=contenido), self.assertRaises(TypeError):
-                PersonaTieneContenido(self.persona, contenido)  # type: ignore[arg-type]
-
-    def test_dron_en_localizacion_incorrecto(self) -> None:
-        """Comprueba que el objetivo rechaza argumentos incorrectos.
-
-        Un dron o una localización de otro tipo lanzan ``TypeError``.
-        """
-        for dron in ("dron1", None, self.transportador):
-            with self.subTest(dron=dron), self.assertRaises(TypeError):
-                DronEnLocalizacion(dron, self.deposito)  # type: ignore[arg-type]
-
-        for localizacion in NO_LOCALIZACIONES:
-            with self.subTest(localizacion=localizacion), self.assertRaises(TypeError):
-                DronEnLocalizacion(self.dron, localizacion)  # type: ignore[arg-type]
-
-    def test_transportador_en_localizacion_incorrecto(self) -> None:
-        """Comprueba que el objetivo rechaza argumentos incorrectos.
-
-        Un transportador o una localización de otro tipo lanzan ``TypeError``.
-        """
-        for transportador in ("transportador1", None, self.dron):
-            with (
-                self.subTest(transportador=transportador),
-                self.assertRaises(TypeError),
-            ):
-                TransportadorEnLocalizacion(transportador, self.deposito)  # type: ignore[arg-type]
-
-        for localizacion in NO_LOCALIZACIONES:
-            with self.subTest(localizacion=localizacion), self.assertRaises(TypeError):
-                TransportadorEnLocalizacion(self.transportador, localizacion)  # type: ignore[arg-type]
-
-    def test_atributos_de_los_objetivos_son_de_solo_lectura(self) -> None:
-        """Comprueba que los objetos de un objetivo no se cambian tras construirlo.
-
-        ``Mundo`` comprueba al construirse que cada objetivo se puede lograr, así
-        que cambiarlos después se saltaría esa comprobación.
-        """
-        atributos = {
-            PersonaTieneContenido(self.persona, COMIDA): ("persona", "contenido"),
-            DronEnLocalizacion(self.dron, self.deposito): ("dron", "localizacion"),
-            TransportadorEnLocalizacion(self.transportador, self.deposito): (
-                "transportador",
-                "localizacion",
-            ),
-        }
-        for objetivo, nombres in atributos.items():
-            for atributo in nombres:
-                with (
-                    self.subTest(objetivo=objetivo, atributo=atributo),
-                    self.assertRaises(AttributeError),
-                ):
-                    setattr(objetivo, atributo, None)
 
 
 class TestExcepcionesSimulacion(unittest.TestCase):
