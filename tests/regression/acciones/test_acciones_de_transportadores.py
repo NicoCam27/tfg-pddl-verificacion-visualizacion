@@ -918,10 +918,6 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
         self.assertIs(self.transportador.propietario_actual, self.dron2)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestExclusividadDeTransportadorEntreDrones(unittest.TestCase):
     """Un transportador solo lo puede sujetar un dron a la vez."""
 

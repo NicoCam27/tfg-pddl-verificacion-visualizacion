@@ -83,7 +83,3 @@ class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):
             str(despues.estados_objetivos[0]),
             "[OK] el dron dron1 está en la localización loc1",
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

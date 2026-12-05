@@ -249,7 +249,3 @@ class TestVerificar(BasePlanDeEntrega):
             self.mundo.verificar()
 
         self.assertEqual(salida.getvalue(), "")
-
-
-if __name__ == "__main__":
-    unittest.main()

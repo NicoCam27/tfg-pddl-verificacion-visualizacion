@@ -613,7 +613,3 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         self.assertEqual(
             mundo_siguiente.verificar().veredicto, InformeVerificacion.VALIDO
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

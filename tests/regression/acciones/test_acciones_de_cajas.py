@@ -670,7 +670,3 @@ class TestInstanteObjetivoDeEntrega(unittest.TestCase):
         self.assertEqual(
             self.mundo._simulacion._crear_informe().estados_objetivos[0].logrado_en, 5
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

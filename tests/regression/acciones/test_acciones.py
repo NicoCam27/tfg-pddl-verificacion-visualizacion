@@ -140,20 +140,22 @@ class TestAccionesInstanciables(unittest.TestCase):
         """Comprueba cada propiedad pública de las nueve acciones.
 
         Cada argumento objeto se lee en la propiedad del mismo nombre y es el mismo
-        objeto, no una copia. Los tiempos dan también ``tiempo_fin``.
+        objeto, no una copia. Los tiempos dan también ``tiempo_fin``, y una
+        descripción dada por el usuario se conserva tal cual.
         """
         argumentos = argumentos_de_cada_accion()
         self.assertEqual(set(argumentos), set(TODAS_LAS_CLASES_ACCION))
 
         for cls, objetos in argumentos.items():
             with self.subTest(cls=cls.__name__):
-                accion = cls(**objetos, inicio_sim=2, duracion_sim=3)
+                accion = cls(**objetos, inicio_sim=2, duracion_sim=3, desc="(paso 1)")
 
                 for nombre, objeto in objetos.items():
                     self.assertIs(getattr(accion, nombre), objeto)
                 self.assertEqual(accion.inicio_sim, 2)
                 self.assertEqual(accion.duracion_sim, 3)
                 self.assertEqual(accion.tiempo_fin, 5)
+                self.assertEqual(accion.desc, "(paso 1)")
 
     def test_objetos_de_cada_accion_indexados_por_su_rol(self) -> None:
         """Comprueba que ``objetos`` da los argumentos de cada acción por su rol.
@@ -466,20 +468,6 @@ class TestDescripcionAutomatica(unittest.TestCase):
             with self.subTest(accion=type(accion).__name__):
                 self.assertEqual(accion.desc, esperado)
 
-    def test_una_descripcion_dada_se_conserva_tal_cual(self) -> None:
-        """Comprueba que una descripción dada por el usuario no se sustituye."""
-        accion = CogerCaja(
-            dron=self.dron,
-            brazo=self.brazo,
-            caja=self.caja,
-            inicio_sim=0,
-            duracion_sim=1,
-            desc="0.0000: (LOAD DRONE1 ARM BOX1 DEPOSIT) [D:1.00; C:1.00]",
-        )
-        self.assertEqual(
-            accion.desc, "0.0000: (LOAD DRONE1 ARM BOX1 DEPOSIT) [D:1.00; C:1.00]"
-        )
-
     def test_desc_none_genera_la_descripcion(self) -> None:
         """Comprueba que ``desc=None`` equivale a no dar ninguna descripción."""
         accion = CogerCaja(self.dron, self.brazo, self.caja, 0, desc=None)
@@ -488,10 +476,6 @@ class TestDescripcionAutomatica(unittest.TestCase):
             "CogerCaja(dron=dron1, brazo=brazo, caja=caja1, inicio_sim=0, "
             "duracion_sim=1.0)",
         )
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestReprAcciones(unittest.TestCase):

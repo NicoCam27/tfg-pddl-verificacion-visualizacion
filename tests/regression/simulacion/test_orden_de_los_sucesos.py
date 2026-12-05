@@ -258,10 +258,6 @@ class TestVeredictoNoDependeDeDt(unittest.TestCase):
                 self.assertEqual(mundo._simulacion._tiempo_simulacion, 7)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestInicioSimultaneoDeDescargaYCarga(unittest.TestCase):
     """El orden del plan no decide si una carga cabe en un transportador."""
 
@@ -404,7 +400,3 @@ class TestInicioSimultaneoDeDescargaYCarga(unittest.TestCase):
             "máxima de 3, contando las cajas que se están metiendo en él o "
             "sacando de él",
         )
-
-
-if __name__ == "__main__":
-    unittest.main()
