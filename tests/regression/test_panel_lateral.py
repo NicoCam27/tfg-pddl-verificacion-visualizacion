@@ -741,6 +741,49 @@ class TestPanelLateral(unittest.TestCase):
                     lateral._dibujar(renderizador._pantalla, mundo._simulacion)
                     renderizador._dibujar_ayuda()
 
+    def test_se_dibuja_a_mitad_de_una_accion_con_un_transportador(self) -> None:
+        """Comprueba que el panel se dibuja con una acción en curso y un transportador.
+
+        A mitad de la carga, la fila de la acción lleva su barra de progreso, y la
+        pestaña de objetos tiene el grupo de los transportadores. Dibujar no lanza
+        nada en ninguna pestaña.
+        """
+        deposito = Localizacion("deposito")
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", deposito, [brazo])
+        caja = Caja("caja1", deposito, COMIDA)
+        transportador = Transportador("transportador1", deposito, 2)
+        carga = PonerCajaEnTransportador(dron, brazo, caja, transportador, 1, 1)
+        mundo = Mundo(
+            acciones=[CogerCaja(dron, brazo, caja, 0, 1), carga],
+            localizaciones=[deposito],
+            drones=[dron],
+            cajas=[caja],
+            personas=[],
+            contenidos=CONTENIDOS,
+            transportadores=[transportador],
+        )
+        mundo.avanzar_hasta(1.5)
+        self.assertTrue(carga.iniciada)
+        self.assertFalse(carga.terminada)
+
+        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
+        pygame.init()
+        self.addCleanup(pygame.quit)
+        renderizador = Renderizador(ancho, alto)
+        control = PanelControl(ancho, alto)
+        lateral = PanelLateral(ancho, alto, control._alto_panel)
+        renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
+        lateral._abierto = True
+        renderizador._reservar_panel_lateral(
+            lateral._ancho_ocupado, lateral._ancho_esquina
+        )
+        for pestana in ("Plan", "Objetivos", "Objetos"):
+            with self.subTest(pestana=pestana):
+                lateral._pestana = pestana
+                renderizador._dibujar(mundo._simulacion)
+                lateral._dibujar(renderizador._pantalla, mundo._simulacion)
+
     def panel_con_lista_larga(self, pestana: str = "Objetivos") -> PanelLateral:
         """Devuelve un panel abierto, en la ventana más pequeña, cuya lista no cabe.
 

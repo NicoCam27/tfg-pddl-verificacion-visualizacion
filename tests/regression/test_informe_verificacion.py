@@ -266,6 +266,53 @@ class TestExplicacionFalloNoSigueALaSimulacion(unittest.TestCase):
         self.assertIn(esperado, informe.resumen())
 
 
+class TestExplicacionDeUnaEntregaQueFalta(unittest.TestCase):
+    """La explicación de un ``PersonaTieneContenido`` que no se cumple."""
+
+    def test_la_explicacion_da_las_cajas_que_la_persona_si_recibio(self) -> None:
+        """Comprueba que la explicación nombra cada caja recibida y su contenido.
+
+        La persona necesita comida, agua y medicina, y solo recibe el agua y la
+        medicina. El plan se ejecuta sin errores, pero el objetivo de la comida no
+        se cumple, y la explicación tiene que decir qué cajas recibió, para que
+        quien corrige el plan vea que falta la entrega de la comida.
+        """
+        logging.disable(logging.CRITICAL)
+        self.addCleanup(logging.disable, logging.NOTSET)
+        agua, medicina = Contenido("agua"), Contenido("medicina")
+        deposito = Localizacion("deposito")
+        localizacion1 = Localizacion("localizacion1")
+        izquierdo, derecho = Brazo("izquierdo"), Brazo("derecho")
+        dron = Dron("dron1", deposito, [izquierdo, derecho])
+        caja_agua = Caja("caja_agua", deposito, agua)
+        caja_medicina = Caja("caja_medicina", deposito, medicina)
+        persona = Persona("persona1", localizacion1, [COMIDA, agua, medicina])
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron, izquierdo, caja_agua, 0, 1),
+                CogerCaja(dron, derecho, caja_medicina, 0, 1),
+                Mover(dron, deposito, localizacion1, 1, 1),
+                EntregarCaja(dron, izquierdo, caja_agua, persona, 2, 1),
+                EntregarCaja(dron, derecho, caja_medicina, persona, 3, 1),
+            ],
+            localizaciones=[deposito, localizacion1],
+            drones=[dron],
+            cajas=[caja_agua, caja_medicina],
+            personas=[persona],
+            contenidos=[COMIDA, agua, medicina],
+            objetivos=[PersonaTieneContenido(persona, COMIDA)],
+        )
+
+        informe = mundo.verificar()
+
+        self.assertEqual(informe.veredicto, informe.NO_RESUELVE)
+        self.assertEqual(
+            informe.estados_objetivos[0].explicacion_fallo,
+            "la persona persona1 posee las cajas caja_agua ('agua'), "
+            "caja_medicina ('medicina'), pero ninguna tiene el contenido 'comida'",
+        )
+
+
 class TestEjecucionSinTerminar(unittest.TestCase):
     """Una ejecución detenida antes del final del plan es ``"INCOMPLETO"``."""
 

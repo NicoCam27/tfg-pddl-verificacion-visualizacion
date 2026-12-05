@@ -808,6 +808,23 @@ class TestDibujoSinPantalla(unittest.TestCase):
         self.assertEqual(self.renderizador._ancho, _ANCHO_MINIMO)
         self.assertEqual(self.renderizador._alto, _ALTO_MINIMO)
 
+    def test_un_cambio_de_tamano_por_debajo_del_minimo_vuelve_al_minimo(self) -> None:
+        """Comprueba que la ventana no se queda más pequeña que el mínimo.
+
+        El gestor de ventanas puede dejar que el usuario encoja la ventana por
+        debajo de ``_ANCHO_MINIMO`` y ``_ALTO_MINIMO``. Al recibir ese
+        ``VIDEORESIZE``, el renderizador tiene que devolverla al tamaño mínimo.
+        """
+        pygame.display.set_mode((300, 200), pygame.RESIZABLE)
+        evento = pygame.event.Event(pygame.VIDEORESIZE, w=300, h=200)
+
+        self.assertTrue(self.renderizador._gestionar_evento(evento))
+
+        self.assertEqual(
+            self.renderizador._pantalla.get_size(), (_ANCHO_MINIMO, _ALTO_MINIMO)
+        )
+        self.dibujar_fotograma()
+
     def test_el_mundo_deja_al_panel_el_espacio_que_ocupa(self) -> None:
         """Comprueba que el mundo termina justo donde empieza el panel.
 

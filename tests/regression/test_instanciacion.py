@@ -68,6 +68,73 @@ class TestAccionesInstanciables(unittest.TestCase):
                 self.assertEqual(cls.__abstractmethods__, frozenset())
 
 
+class TestAccionesConservanSusArgumentos(unittest.TestCase):
+    """Cada acción devuelve en sus propiedades los argumentos con que se construyó."""
+
+    def test_cada_accion_conserva_sus_argumentos(self) -> None:
+        """Comprueba cada propiedad pública de las nueve acciones.
+
+        Cada argumento objeto se lee en la propiedad del mismo nombre y es el mismo
+        objeto, no una copia. Los tiempos dan también ``tiempo_fin``.
+        """
+        deposito, destino = Localizacion("deposito"), Localizacion("destino")
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", deposito, [brazo])
+        caja = Caja("caja1", deposito, Contenido("comida"))
+        persona = Persona("persona1", deposito, Contenido("comida"))
+        transportador = Transportador("transportador1", deposito, 1)
+        argumentos: dict[type, dict[str, object]] = {
+            Mover: {"dron": dron, "origen": deposito, "destino": destino},
+            CogerCaja: {"dron": dron, "brazo": brazo, "caja": caja},
+            EntregarCaja: {
+                "dron": dron,
+                "brazo": brazo,
+                "caja": caja,
+                "persona": persona,
+            },
+            Soltar: {"dron": dron, "brazo": brazo, "caja": caja},
+            MoverTransportador: {
+                "dron": dron,
+                "brazo": brazo,
+                "transportador": transportador,
+                "origen": deposito,
+                "destino": destino,
+            },
+            CogerTransportador: {
+                "dron": dron,
+                "brazo": brazo,
+                "transportador": transportador,
+            },
+            SoltarTransportador: {
+                "dron": dron,
+                "brazo": brazo,
+                "transportador": transportador,
+            },
+            PonerCajaEnTransportador: {
+                "dron": dron,
+                "brazo": brazo,
+                "caja": caja,
+                "transportador": transportador,
+            },
+            SacarCajaDeTransportador: {
+                "dron": dron,
+                "brazo": brazo,
+                "caja": caja,
+                "transportador": transportador,
+            },
+        }
+        self.assertEqual(set(argumentos), set(TODAS_LAS_CLASES_ACCION))
+
+        for cls, objetos in argumentos.items():
+            with self.subTest(cls=cls.__name__):
+                accion = cls(**objetos, inicio_sim=2, duracion_sim=3)
+                for nombre, objeto in objetos.items():
+                    self.assertIs(getattr(accion, nombre), objeto)
+                self.assertEqual(accion.inicio_sim, 2)
+                self.assertEqual(accion.duracion_sim, 3)
+                self.assertEqual(accion.tiempo_fin, 5)
+
+
 class TestObjetosInstanciables(unittest.TestCase):
     """Cada objeto del dominio se puede construir y conserva sus argumentos."""
 
