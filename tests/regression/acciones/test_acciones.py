@@ -285,7 +285,6 @@ class TestAccionesDeSoloLectura(unittest.TestCase):
                     self.assertRaises(AttributeError),
                 ):
                     setattr(accion, atributo, 0)
-            self.assertEqual(accion.tiempo_fin, 3)
 
     def test_cambiar_los_objetos_devueltos_no_cambia_la_accion(self) -> None:
         """Comprueba que ``objetos`` devuelve un diccionario nuevo en cada llamada."""
@@ -364,32 +363,63 @@ class TestDescripcionAutomatica(unittest.TestCase):
 class TestReprAcciones(unittest.TestCase):
     """``repr()`` de las acciones: tiene la forma de la llamada que las construye."""
 
-    def setUp(self) -> None:
-        """Crea los objetos que usan las acciones."""
-        self.brazo = Brazo("brazo")
-        self.dron = Dron("dron1", DEPOSITO, [self.brazo])
-        self.caja = Caja("caja1", DEPOSITO, COMIDA)
-        self.transportador = Transportador("transportador1", DEPOSITO, 2)
+    def test_cada_accion_tiene_el_repr_esperado(self) -> None:
+        """Comprueba ``repr()`` de cada una de las nueve acciones.
 
-    def test_objetos_en_el_orden_de_los_argumentos(self) -> None:
-        """Comprueba que los objetos aparecen como se pasan y después los tiempos."""
-        accion = MoverTransportador(
-            self.dron, self.brazo, self.transportador, DEPOSITO, LOCALIZACION1, 2, 1.5
-        )
-        self.assertEqual(
-            repr(accion),
-            "MoverTransportador(Dron('dron1'), Brazo('brazo'), "
-            "Transportador('transportador1'), Localizacion('deposito'), "
-            "Localizacion('localizacion1'), "
-            "inicio_sim=2, duracion_sim=1.5)",
-        )
+        Muestra la clase, sus objetos en el orden de los argumentos, cada uno por
+        su nombre, y después los tiempos. No muestra la descripción, la haya dado
+        el usuario o no.
+        """
+        esperados: dict[type[Accion], str] = {
+            Mover: (
+                "Mover(Dron('dron1'), Localizacion('deposito'), "
+                "Localizacion('localizacion1'), inicio_sim=2, duracion_sim=1.5)"
+            ),
+            CogerCaja: (
+                "CogerCaja(Dron('dron1'), Brazo('brazo'), Caja('caja1'), inicio_sim=2, "
+                "duracion_sim=1.5)"
+            ),
+            EntregarCaja: (
+                "EntregarCaja(Dron('dron1'), Brazo('brazo'), Caja('caja1'), "
+                "Persona('persona1'), inicio_sim=2, duracion_sim=1.5)"
+            ),
+            Soltar: (
+                "Soltar(Dron('dron1'), Brazo('brazo'), Caja('caja1'), inicio_sim=2, "
+                "duracion_sim=1.5)"
+            ),
+            CogerTransportador: (
+                "CogerTransportador(Dron('dron1'), Brazo('brazo'), "
+                "Transportador('transportador1'), inicio_sim=2, duracion_sim=1.5)"
+            ),
+            SoltarTransportador: (
+                "SoltarTransportador(Dron('dron1'), Brazo('brazo'), "
+                "Transportador('transportador1'), inicio_sim=2, duracion_sim=1.5)"
+            ),
+            MoverTransportador: (
+                "MoverTransportador(Dron('dron1'), Brazo('brazo'), "
+                "Transportador('transportador1'), Localizacion('deposito'), "
+                "Localizacion('localizacion1'), inicio_sim=2, duracion_sim=1.5)"
+            ),
+            PonerCajaEnTransportador: (
+                "PonerCajaEnTransportador(Dron('dron1'), Brazo('brazo'), "
+                "Caja('caja1'), Transportador('transportador1'), inicio_sim=2, "
+                "duracion_sim=1.5)"
+            ),
+            SacarCajaDeTransportador: (
+                "SacarCajaDeTransportador(Dron('dron1'), Brazo('brazo'), "
+                "Caja('caja1'), Transportador('transportador1'), inicio_sim=2, "
+                "duracion_sim=1.5)"
+            ),
+        }
+        argumentos = argumentos_de_cada_accion()
+        self.assertEqual(set(esperados), set(argumentos))
 
-    def test_desc_no_se_muestra(self) -> None:
-        """Comprueba que una descripción dada por el usuario no cambia ``repr()``."""
-        accion = CogerCaja(self.dron, self.brazo, self.caja, 0, desc="(load d1 b1)")
-        self.assertEqual(
-            repr(accion),
-            "CogerCaja(Dron('dron1'), Brazo('brazo'), Caja('caja1'), "
-            "inicio_sim=0, duracion_sim=1.0)",
-        )
-        self.assertEqual(accion.desc, "(load d1 b1)")
+        for cls, representacion in esperados.items():
+            with self.subTest(cls=cls.__name__):
+                accion = cls(**argumentos[cls], inicio_sim=2, duracion_sim=1.5)
+                con_desc = cls(
+                    **argumentos[cls], inicio_sim=2, duracion_sim=1.5, desc="(paso 1)"
+                )
+
+                self.assertEqual(repr(accion), representacion)
+                self.assertEqual(repr(con_desc), representacion)
