@@ -1,8 +1,9 @@
-"""Pruebas de ``repr()`` de las acciones, los objetivos, el mundo y los informes.
+"""Pruebas de ``repr()`` de los objetivos, el mundo y los informes.
 
-Comprueban ``repr()`` de los objetivos y las acciones, que es lo que muestra una
-lista de ellos, y del mundo, la simulación, la instantánea y el informe. Las
-pruebas de ``str()`` de los objetos están en ``objetos/test_objetos.py``.
+Comprueban ``repr()`` de los objetivos, que es lo que muestra una lista de ellos,
+y del mundo, la simulación, la instantánea y el informe. Las pruebas de los textos
+de los objetos están en ``objetos/test_objetos.py`` y las de las acciones, en
+``acciones/test_acciones.py``.
 """
 
 from __future__ import annotations
@@ -12,14 +13,11 @@ import unittest
 
 from simulador_pddl import (
     Brazo,
-    Caja,
-    CogerCaja,
     Contenido,
     Dron,
     DronEnLocalizacion,
     Localizacion,
     Mover,
-    MoverTransportador,
     Mundo,
     Persona,
     PersonaTieneContenido,
@@ -83,51 +81,6 @@ class TestReprObjetivos(unittest.TestCase):
             "DronEnLocalizacion(Dron('dron1'), Localizacion('deposito'))]",
         )
         self.assertEqual(str(objetivos[0]), objetivos[0]._describir())
-
-
-class TestReprAcciones(unittest.TestCase):
-    """``repr()`` de las acciones: la llamada que construye cada una."""
-
-    def setUp(self) -> None:
-        """Crea los objetos que usan las acciones."""
-        self.deposito = Localizacion("deposito")
-        self.loc1 = Localizacion("loc1")
-        self.brazo = Brazo("brazo")
-        self.dron = Dron("dron1", self.deposito, [self.brazo])
-        self.caja = Caja("caja1", self.deposito, COMIDA)
-        self.transportador = Transportador("transportador1", self.deposito, 2)
-
-    def test_objetos_en_el_orden_de_los_argumentos(self) -> None:
-        """Comprueba que los objetos aparecen como se pasan y después los tiempos."""
-        accion = MoverTransportador(
-            self.dron, self.brazo, self.transportador, self.deposito, self.loc1, 2, 1.5
-        )
-        self.assertEqual(
-            repr(accion),
-            "MoverTransportador(Dron('dron1'), Brazo('brazo'), "
-            "Transportador('transportador1'), Localizacion('deposito'), "
-            "Localizacion('loc1'), "
-            "inicio_sim=2, duracion_sim=1.5)",
-        )
-
-    def test_desc_no_se_muestra(self) -> None:
-        """Comprueba que una descripción dada por el usuario no cambia ``repr()``."""
-        accion = CogerCaja(self.dron, self.brazo, self.caja, 0, desc="(load d1 b1)")
-        self.assertEqual(
-            repr(accion),
-            "CogerCaja(Dron('dron1'), Brazo('brazo'), Caja('caja1'), "
-            "inicio_sim=0, duracion_sim=1.0)",
-        )
-        self.assertEqual(accion.desc, "(load d1 b1)")
-
-    def test_una_lista_de_acciones_muestra_cada_accion(self) -> None:
-        """Comprueba que imprimir un plan no muestra direcciones de memoria."""
-        plan = [Mover(self.dron, self.deposito, self.loc1, 0, 1)]
-        self.assertEqual(
-            str(plan),
-            "[Mover(Dron('dron1'), Localizacion('deposito'), Localizacion('loc1'), "
-            "inicio_sim=0, duracion_sim=1)]",
-        )
 
 
 class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):

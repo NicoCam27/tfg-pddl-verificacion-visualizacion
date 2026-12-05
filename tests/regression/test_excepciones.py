@@ -1,20 +1,19 @@
 """Pruebas de los errores que se lanzan al construir algo con argumentos incorrectos.
 
-Las acciones, los objetivos y ``Mundo`` comprueban sus argumentos al construirse:
-un valor de tipo incorrecto lanza ``TypeError``, y un valor del tipo correcto que
-no está permitido lanza ``ValueError``. Un error que ocurre mientras se ejecuta un
-plan no se lanza: se devuelve en el ``InformeVerificacion`` (ver
-``test_flujos_acciones.py``). Lo que se comprueba al construir no se puede
-escribir después (``AttributeError``): ni los atributos de un objetivo, ni los
-valores y los objetos de una acción. Las pruebas de los objetos, que siguen las
-mismas reglas, están en ``objetos/test_objetos.py``.
+Los objetivos y ``Mundo`` comprueban sus argumentos al construirse: un valor de
+tipo incorrecto lanza ``TypeError``, y un valor del tipo correcto que no está
+permitido lanza ``ValueError``. Un error que ocurre mientras se ejecuta un plan no
+se lanza: se devuelve en el ``InformeVerificacion`` (ver las pruebas de
+``acciones/``). Los atributos de un objetivo no se pueden escribir después
+(``AttributeError``). Las pruebas de los objetos y de las acciones, que siguen las
+mismas reglas, están en ``objetos/test_objetos.py`` y ``acciones/test_acciones.py``.
 """
 
 from __future__ import annotations
 
 import logging
 import unittest
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from regression.apoyo.valores_incorrectos import NO_CONTENIDOS, NO_LOCALIZACIONES
 from simulador_pddl.acciones import (
@@ -22,11 +21,6 @@ from simulador_pddl.acciones import (
     CogerTransportador,
     EntregarCaja,
     Mover,
-    MoverTransportador,
-    PonerCajaEnTransportador,
-    SacarCajaDeTransportador,
-    Soltar,
-    SoltarTransportador,
 )
 from simulador_pddl.mundo import Mundo
 from simulador_pddl.objetivos import (
@@ -45,206 +39,11 @@ from simulador_pddl.objetos import (
 )
 from simulador_pddl.simulacion import InformeVerificacion
 
-if TYPE_CHECKING:
-    from simulador_pddl.acciones import Accion
-
 # Los contenidos de los problemas de este módulo. Un contenido no cambia al
 # ejecutar un plan, así que todas las pruebas pueden compartirlos.
 COMIDA = Contenido("comida")
 MEDICINA = Contenido("medicina")
 CONTENIDOS = (COMIDA, MEDICINA)
-
-
-# Valores que no son un número, para inicio_sim y duracion_sim. Un bool es un int
-# para Python, pero no un tiempo.
-NO_NUMEROS = ("1", None, True, [1])
-
-
-class TestExcepcionesAcciones(unittest.TestCase):
-    """Cada acción rechaza argumentos incorrectos al construirse."""
-
-    def setUp(self) -> None:
-        """Crea un objeto de cada tipo y un brazo que no es de ningún dron."""
-        self.deposito = Localizacion("deposito")
-        self.localizacion1 = Localizacion("localizacion1")
-        self.brazo = Brazo("brazo")
-        self.otro_brazo = Brazo("otro-brazo")
-        self.dron = Dron("dron1", self.deposito, [self.brazo])
-        self.caja = Caja("caja1", self.deposito, COMIDA)
-        self.persona = Persona("persona1", self.deposito, COMIDA)
-        self.transportador = Transportador("transportador1", self.deposito, 4)
-
-    def _argumentos_objeto(self) -> dict[type[Accion], dict[str, Any]]:
-        """Devuelve valores válidos de los argumentos objeto de cada clase de acción."""
-        dron, brazo, caja = self.dron, self.brazo, self.caja
-        transportador = self.transportador
-        return {
-            Mover: {
-                "dron": dron,
-                "origen": self.deposito,
-                "destino": self.localizacion1,
-            },
-            CogerCaja: {"dron": dron, "brazo": brazo, "caja": caja},
-            EntregarCaja: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "persona": self.persona,
-            },
-            Soltar: {"dron": dron, "brazo": brazo, "caja": caja},
-            CogerTransportador: {
-                "dron": dron,
-                "transportador": transportador,
-                "brazo": brazo,
-            },
-            SoltarTransportador: {
-                "dron": dron,
-                "transportador": transportador,
-                "brazo": brazo,
-            },
-            MoverTransportador: {
-                "dron": dron,
-                "transportador": transportador,
-                "brazo": brazo,
-                "origen": self.deposito,
-                "destino": self.localizacion1,
-            },
-            PonerCajaEnTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "transportador": transportador,
-            },
-            SacarCajaDeTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "transportador": transportador,
-            },
-        }
-
-    def test_argumentos_validos_construyen_todas_las_acciones(self) -> None:
-        """Comprueba que los argumentos de los que parten las otras pruebas son válidos.
-
-        Sin esto, una prueba de abajo podría pasar por un error en
-        ``_argumentos_objeto()`` y no por el valor incorrecto que prueba.
-        """
-        for cls, argumentos in self._argumentos_objeto().items():
-            with self.subTest(cls=cls.__name__):
-                cls(**argumentos, inicio_sim=0, duracion_sim=1)
-
-    def test_tipo_de_objeto_incorrecto_en_cualquier_argumento(self) -> None:
-        """Comprueba que cada acción rechaza un argumento objeto de otro tipo."""
-        for cls, argumentos in self._argumentos_objeto().items():
-            for argumento in argumentos:
-                incorrecto = {**argumentos, argumento: "no es un objeto"}
-                with (
-                    self.subTest(cls=cls.__name__, argumento=argumento),
-                    self.assertRaises(TypeError),
-                ):
-                    cls(**incorrecto, inicio_sim=0, duracion_sim=1)
-
-    def test_brazo_de_otro_dron(self) -> None:
-        """Comprueba que una acción rechaza un brazo que no es de su dron."""
-        for cls, argumentos in self._argumentos_objeto().items():
-            if "brazo" not in argumentos:
-                continue
-            incorrecto = {**argumentos, "brazo": self.otro_brazo}
-            with self.subTest(cls=cls.__name__), self.assertRaises(ValueError):
-                cls(**incorrecto, inicio_sim=0, duracion_sim=1)
-
-    def test_tipo_de_inicio_sim_incorrecto(self) -> None:
-        """Comprueba que un ``inicio_sim`` no numérico lanza ``TypeError``."""
-        for inicio_sim in NO_NUMEROS:
-            with self.subTest(inicio_sim=inicio_sim), self.assertRaises(TypeError):
-                CogerCaja(self.dron, self.brazo, self.caja, inicio_sim)  # type: ignore[arg-type]
-
-    def test_inicio_sim_tiene_que_ser_cero_o_mayor_y_finito(self) -> None:
-        """Comprueba que se rechaza un ``inicio_sim`` negativo, infinito o NaN."""
-        for inicio_sim in (-1, -0.5, float("inf"), float("nan")):
-            with self.subTest(inicio_sim=inicio_sim), self.assertRaises(ValueError):
-                CogerCaja(self.dron, self.brazo, self.caja, inicio_sim)
-
-    def test_tipo_de_duracion_sim_incorrecto(self) -> None:
-        """Comprueba que una ``duracion_sim`` no numérica lanza ``TypeError``."""
-        for duracion_sim in NO_NUMEROS:
-            with (
-                self.subTest(duracion_sim=duracion_sim),
-                self.assertRaises(TypeError),
-            ):
-                CogerCaja(self.dron, self.brazo, self.caja, 0, duracion_sim)  # type: ignore[arg-type]
-
-    def test_duracion_sim_tiene_que_ser_mayor_que_cero_y_finita(self) -> None:
-        """Comprueba que se rechaza una ``duracion_sim`` fuera de rango.
-
-        Una de 0 o menos, infinita o NaN lanza ``ValueError``.
-        """
-        for duracion_sim in (0, -1, float("inf"), float("nan")):
-            with (
-                self.subTest(duracion_sim=duracion_sim),
-                self.assertRaises(ValueError),
-            ):
-                CogerCaja(self.dron, self.brazo, self.caja, 0, duracion_sim)
-
-    def test_tipo_de_desc_incorrecto(self) -> None:
-        """Comprueba que una ``desc`` que no es una cadena lanza ``TypeError``."""
-        for desc in (5, ["una descripción"]):
-            with self.subTest(desc=desc), self.assertRaises(TypeError):
-                CogerCaja(self.dron, self.brazo, self.caja, 0, 1, desc)  # type: ignore[arg-type]
-
-    def test_cada_accion_comprueba_sus_tiempos(self) -> None:
-        """Comprueba que todas las acciones validan sus tiempos, no solo una."""
-        for cls, argumentos in self._argumentos_objeto().items():
-            nombre = cls.__name__
-            with (
-                self.subTest(cls=nombre, incorrecto="inicio"),
-                self.assertRaises(ValueError),
-            ):
-                cls(**argumentos, inicio_sim=-1, duracion_sim=1)
-            with (
-                self.subTest(cls=nombre, incorrecto="duracion"),
-                self.assertRaises(ValueError),
-            ):
-                cls(**argumentos, inicio_sim=0, duracion_sim=0)
-
-    def test_acciones_de_movimiento_rechazan_el_mismo_origen_y_destino(self) -> None:
-        """Comprueba que los movimientos piden dos localizaciones distintas.
-
-        La comprobación no depende del estado, así que se hace al construir la
-        acción, no al ejecutarla.
-        """
-        for cls, argumentos in self._argumentos_objeto().items():
-            if "origen" not in argumentos:
-                continue
-            mismo = {**argumentos, "destino": argumentos["origen"]}
-            with self.subTest(cls=cls.__name__), self.assertRaises(ValueError):
-                cls(**mismo, inicio_sim=0, duracion_sim=1)
-
-    def test_atributos_validados_son_de_solo_lectura(self) -> None:
-        """Comprueba que los valores validados de una acción no se escriben.
-
-        Son los tiempos, la ``desc``, los indicadores y los objetos. ``Mundo`` los
-        valida una vez, al construirse, así que escribirlos después se saltaría sus
-        comprobaciones.
-        """
-        solo_lectura = (
-            "inicio_sim",
-            "duracion_sim",
-            "tiempo_fin",
-            "desc",
-            "iniciada",
-            "terminada",
-        )
-        for cls, argumentos in self._argumentos_objeto().items():
-            accion = cls(**argumentos, inicio_sim=1, duracion_sim=2)
-            # Los argumentos objeto de cada acción, p. ej. "dron", "brazo", "caja".
-            for atributo in (*solo_lectura, *argumentos):
-                with (
-                    self.subTest(cls=cls.__name__, atributo=atributo),
-                    self.assertRaises(AttributeError),
-                ):
-                    setattr(accion, atributo, 0)
-            self.assertEqual(accion.tiempo_fin, 3)
 
 
 class TestExcepcionesObjetivos(unittest.TestCase):

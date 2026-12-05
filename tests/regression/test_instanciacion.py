@@ -1,27 +1,15 @@
-"""Pruebas de que se pueden instanciar las acciones, los objetivos y ``Mundo``.
+"""Pruebas de que se pueden instanciar los objetivos y ``Mundo``.
 
-``Accion`` es abstracta: una subclase a la que le falta ``objetos``,
-``_iniciar_ejecucion()`` o ``_terminar_ejecucion()`` no se puede construir, y el
-error solo aparece cuando un plan la usa. La primera prueba lo comprueba para las
-nueve acciones. Las demás construyen las acciones, los tres objetivos y un
-``Mundo`` y comprueban que conservan sus argumentos. Las pruebas de los objetos
-están en ``objetos/test_objetos.py``.
+Construyen los tres objetivos y un ``Mundo`` y comprueban que conservan sus
+argumentos. Las pruebas de los objetos están en ``objetos/test_objetos.py`` y las
+de las acciones, en ``acciones/test_acciones.py``.
 """
 
 import unittest
 
 from simulador_pddl import Mundo
 from simulador_pddl.acciones import (
-    Accion,
     CogerCaja,
-    CogerTransportador,
-    EntregarCaja,
-    Mover,
-    MoverTransportador,
-    PonerCajaEnTransportador,
-    SacarCajaDeTransportador,
-    Soltar,
-    SoltarTransportador,
 )
 from simulador_pddl.objetivos import (
     DronEnLocalizacion,
@@ -41,107 +29,6 @@ from simulador_pddl.objetos import (
 # Los contenidos de las pruebas de este módulo. Un contenido no cambia,
 # así que todas las pruebas pueden compartirlos.
 COMIDA = Contenido("comida")
-
-
-TODAS_LAS_CLASES_ACCION = [
-    Mover,
-    CogerCaja,
-    EntregarCaja,
-    Soltar,
-    MoverTransportador,
-    CogerTransportador,
-    SoltarTransportador,
-    PonerCajaEnTransportador,
-    SacarCajaDeTransportador,
-]
-
-
-class TestAccionesInstanciables(unittest.TestCase):
-    """Cada clase de acción implementa los miembros abstractos de ``Accion``."""
-
-    def test_cada_clase_de_accion_implementa_los_miembros_abstractos(self) -> None:
-        """Comprueba que a ninguna clase de acción le queda un miembro abstracto."""
-        for cls in TODAS_LAS_CLASES_ACCION:
-            with self.subTest(cls=cls.__name__):
-                for miembro in ("objetos", "_iniciar_ejecucion", "_terminar_ejecucion"):
-                    self.assertIn(miembro, cls.__dict__)
-                self.assertEqual(cls.__abstractmethods__, frozenset())
-
-    def test_la_lista_de_acciones_tiene_todas_las_de_la_biblioteca(self) -> None:
-        """Comprueba que ``TODAS_LAS_CLASES_ACCION`` tiene todas las acciones.
-
-        Las pruebas que recorren las acciones usan esa lista, escrita a mano. Si se
-        añadiera una acción a la biblioteca sin añadirla a la lista, esas pruebas no
-        la comprobarían.
-        """
-        self.assertEqual(set(Accion.__subclasses__()), set(TODAS_LAS_CLASES_ACCION))
-
-
-class TestAccionesConservanSusArgumentos(unittest.TestCase):
-    """Cada acción devuelve en sus propiedades los argumentos con que se construyó."""
-
-    def test_cada_accion_conserva_sus_argumentos(self) -> None:
-        """Comprueba cada propiedad pública de las nueve acciones.
-
-        Cada argumento objeto se lee en la propiedad del mismo nombre y es el mismo
-        objeto, no una copia. Los tiempos dan también ``tiempo_fin``.
-        """
-        deposito, destino = Localizacion("deposito"), Localizacion("destino")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        caja = Caja("caja1", deposito, Contenido("comida"))
-        persona = Persona("persona1", deposito, Contenido("comida"))
-        transportador = Transportador("transportador1", deposito, 1)
-        argumentos: dict[type, dict[str, object]] = {
-            Mover: {"dron": dron, "origen": deposito, "destino": destino},
-            CogerCaja: {"dron": dron, "brazo": brazo, "caja": caja},
-            EntregarCaja: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "persona": persona,
-            },
-            Soltar: {"dron": dron, "brazo": brazo, "caja": caja},
-            MoverTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "transportador": transportador,
-                "origen": deposito,
-                "destino": destino,
-            },
-            CogerTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "transportador": transportador,
-            },
-            SoltarTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "transportador": transportador,
-            },
-            PonerCajaEnTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "transportador": transportador,
-            },
-            SacarCajaDeTransportador: {
-                "dron": dron,
-                "brazo": brazo,
-                "caja": caja,
-                "transportador": transportador,
-            },
-        }
-        self.assertEqual(set(argumentos), set(TODAS_LAS_CLASES_ACCION))
-
-        for cls, objetos in argumentos.items():
-            with self.subTest(cls=cls.__name__):
-                accion = cls(**objetos, inicio_sim=2, duracion_sim=3)
-                for nombre, objeto in objetos.items():
-                    self.assertIs(getattr(accion, nombre), objeto)
-                self.assertEqual(accion.inicio_sim, 2)
-                self.assertEqual(accion.duracion_sim, 3)
-                self.assertEqual(accion.tiempo_fin, 5)
 
 
 class TestObjetivosInstanciables(unittest.TestCase):

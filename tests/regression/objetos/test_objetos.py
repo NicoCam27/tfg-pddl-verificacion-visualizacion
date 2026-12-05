@@ -542,7 +542,7 @@ class TestStrObjetos(unittest.TestCase):
     def test_contenido_en_una_caja_y_en_una_persona(self) -> None:
         """Comprueba que un contenido se muestra por su nombre.
 
-        ``repr()`` es la llamada que lo construye, y ``str()``, solo el nombre,
+        ``repr()`` muestra la llamada que lo construye, y ``str()``, solo el nombre,
         como en una localización.
         """
         self.assertEqual(repr(COMIDA), "Contenido('comida')")
