@@ -923,3 +923,63 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestExclusividadDeTransportadorEntreDrones(unittest.TestCase):
+    """Un transportador solo lo puede sujetar un dron a la vez."""
+
+    def setUp(self) -> None:
+        """Crea dos drones y un transportador en la misma localización."""
+        self.brazo1 = Brazo("brazo1")
+        self.brazo2 = Brazo("brazo2")
+        self.dron1 = Dron("dron1", DEPOSITO, [self.brazo1])
+        self.dron2 = Dron("dron2", DEPOSITO, [self.brazo2])
+        self.transportador = Transportador("transportador1", DEPOSITO, 4)
+
+    def _objetos(self) -> dict[str, list[Any]]:
+        """Devuelve los objetos del problema, con su transportador."""
+        return {
+            "localizaciones": [DEPOSITO, LOCALIZACION1],
+            "drones": [self.dron1, self.dron2],
+            "cajas": [],
+            "personas": [],
+            "contenidos": [],
+            "transportadores": [self.transportador],
+        }
+
+    def test_coger_un_transportador_que_mueve_otro_dron_se_rechaza(self) -> None:
+        """Comprueba que un transportador no se puede coger mientras otro dron lo mueve.
+
+        Las acciones de dos drones distintos no se comparan al construir el plan,
+        así que el conflicto aparece mientras se ejecuta: ``dron1`` reclama el
+        transportador al inicio de su ``MoverTransportador``, y el
+        ``CogerTransportador`` de ``dron2`` se rechaza.
+        """
+        acciones = [
+            MoverTransportador(
+                dron=self.dron1,
+                transportador=self.transportador,
+                brazo=self.brazo1,
+                origen=DEPOSITO,
+                destino=LOCALIZACION1,
+                inicio_sim=0,
+                duracion_sim=2,
+            ),
+            CogerTransportador(
+                dron=self.dron2,
+                transportador=self.transportador,
+                brazo=self.brazo2,
+                inicio_sim=0.5,
+                duracion_sim=0.5,
+            ),
+        ]
+        mundo = Mundo(acciones=acciones, **self._objetos())
+        informe = mundo.verificar()
+
+        self.assertFalse(informe.ejecutable)
+        self.assertIs(informe.accion_fallida, acciones[1])
+        self.assertEqual(
+            informe.error,
+            "el transportador transportador1 no se puede coger, "
+            "lo sujeta el dron dron1 con el brazo brazo1",
+        )

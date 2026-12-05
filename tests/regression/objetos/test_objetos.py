@@ -14,7 +14,6 @@ terminaría nunca.
 
 from __future__ import annotations
 
-import logging
 import unittest
 from typing import TYPE_CHECKING
 
@@ -412,9 +411,7 @@ class TestStrObjetos(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        """Silencia el registro y crea un objeto de cada tipo."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
+        """Crea un objeto de cada tipo."""
         self.brazo = Brazo("brazo")
         self.dron = Dron("dron1", DEPOSITO, [self.brazo])
         self.caja = Caja("caja1", DEPOSITO, COMIDA)

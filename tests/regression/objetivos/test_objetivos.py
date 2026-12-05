@@ -10,12 +10,11 @@ muestra la llamada que construye el objetivo y ``str()``, su descripción.
 
 from __future__ import annotations
 
-import logging
 import unittest
 from typing import TYPE_CHECKING
 
 from regression.apoyo.valores_incorrectos import NO_CONTENIDOS, NO_LOCALIZACIONES
-from simulador_pddl.acciones import CogerCaja, EntregarCaja
+from simulador_pddl.acciones import CogerCaja, EntregarCaja, Mover
 from simulador_pddl.mundo import Mundo
 from simulador_pddl.objetivos import (
     DronEnLocalizacion,
@@ -193,8 +192,6 @@ class TestCumplimientoDeLosObjetivos(unittest.TestCase):
         se cumple el objetivo de la medicina. Poseer una caja con otro contenido no
         cumple el de la comida.
         """
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
         brazo = Brazo("brazo")
         dron = Dron("dron1", DEPOSITO, [brazo])
         caja = Caja("caja1", DEPOSITO, MEDICINA)
@@ -240,6 +237,51 @@ class TestCumplimientoDeLosObjetivos(unittest.TestCase):
         for objetivo, esperado in casos:
             with self.subTest(objetivo=objetivo):
                 self.assertIs(objetivo._se_cumple(), esperado)
+
+
+class TestExplicacionDeUnaEntregaQueFalta(unittest.TestCase):
+    """La explicación de un ``PersonaTieneContenido`` que no se cumple."""
+
+    def test_la_explicacion_da_las_cajas_que_la_persona_si_recibio(self) -> None:
+        """Comprueba que la explicación nombra cada caja recibida y su contenido.
+
+        La persona necesita comida, agua y medicina, y solo recibe el agua y la
+        medicina. El plan se ejecuta sin errores, pero el objetivo de la comida no
+        se cumple, y la explicación tiene que decir qué cajas recibió, para que
+        quien corrige el plan vea que falta la entrega de la comida.
+        """
+        agua, medicina = Contenido("agua"), Contenido("medicina")
+        deposito = Localizacion("deposito")
+        localizacion1 = Localizacion("localizacion1")
+        izquierdo, derecho = Brazo("izquierdo"), Brazo("derecho")
+        dron = Dron("dron1", deposito, [izquierdo, derecho])
+        caja_agua = Caja("caja_agua", deposito, agua)
+        caja_medicina = Caja("caja_medicina", deposito, medicina)
+        persona = Persona("persona1", localizacion1, [COMIDA, agua, medicina])
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron, izquierdo, caja_agua, 0, 1),
+                CogerCaja(dron, derecho, caja_medicina, 0, 1),
+                Mover(dron, deposito, localizacion1, 1, 1),
+                EntregarCaja(dron, izquierdo, caja_agua, persona, 2, 1),
+                EntregarCaja(dron, derecho, caja_medicina, persona, 3, 1),
+            ],
+            localizaciones=[deposito, localizacion1],
+            drones=[dron],
+            cajas=[caja_agua, caja_medicina],
+            personas=[persona],
+            contenidos=[COMIDA, agua, medicina],
+            objetivos=[PersonaTieneContenido(persona, COMIDA)],
+        )
+
+        informe = mundo.verificar()
+
+        self.assertEqual(informe.veredicto, informe.NO_RESUELVE)
+        self.assertEqual(
+            informe.estados_objetivos[0].explicacion_fallo,
+            "la persona persona1 posee las cajas caja_agua ('agua'), "
+            "caja_medicina ('medicina'), pero ninguna tiene el contenido 'comida'",
+        )
 
 
 class TestReprObjetivos(unittest.TestCase):

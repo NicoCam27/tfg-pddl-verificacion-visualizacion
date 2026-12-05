@@ -1,13 +1,7 @@
-"""Pruebas de ``repr()`` del mundo y de los informes.
-
-Comprueban ``repr()`` del mundo, la simulación, la instantánea y el informe. Las
-pruebas de los textos de los objetos, las acciones y los objetivos están en
-``objetos/``, ``acciones/`` y ``objetivos/``.
-"""
+"""Pruebas de ``repr()`` del mundo, la simulación, la instantánea y el informe."""
 
 from __future__ import annotations
 
-import logging
 import unittest
 
 from simulador_pddl import (
@@ -24,9 +18,7 @@ class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):
     """``repr()`` del mundo, su simulación, su instantánea y su informe."""
 
     def setUp(self) -> None:
-        """Silencia el registro y crea un mundo con una acción y un objetivo."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
+        """Crea un mundo con una acción y un objetivo."""
         deposito = Localizacion("deposito")
         loc1 = Localizacion("loc1")
         dron = Dron("dron1", deposito, [Brazo("brazo")])
@@ -40,12 +32,12 @@ class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):
             objetivos=[DronEnLocalizacion(dron, loc1)],
         )
 
-    def test_mundo_y_simulacion(self) -> None:
-        """Comprueba ``repr()`` del mundo y de su simulación.
-
-        Ambos cuentan acciones y objetivos. La simulación muestra además su tiempo.
-        """
+    def test_mundo(self) -> None:
+        """Comprueba que el mundo muestra cuántas acciones y objetivos tiene."""
         self.assertEqual(repr(self.mundo), "Mundo(acciones=1, objetivos=1)")
+
+    def test_simulacion(self) -> None:
+        """Comprueba que la simulación muestra sus acciones, objetivos y tiempo."""
         self.assertEqual(
             repr(self.mundo._simulacion),
             "Simulacion(acciones=1, objetivos=1, tiempo_simulacion=0.0)",

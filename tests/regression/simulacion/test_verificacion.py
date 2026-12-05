@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import contextlib
 import io
-import logging
 import math
 import unittest
 from typing import TYPE_CHECKING
@@ -42,10 +41,15 @@ if TYPE_CHECKING:
     from simulador_pddl.simulacion import InformeVerificacion
 
 
-# Los contenidos de los problemas de este módulo. Un contenido no cambia al
-# ejecutar un plan, así que todas las pruebas pueden compartirlos.
+# Los contenidos y las localizaciones de los problemas de este módulo. Ni un
+# contenido ni una localización cambian al ejecutar un plan, así que todas las
+# pruebas pueden compartirlos.
 COMIDA = Contenido("comida")
 CONTENIDOS = (COMIDA,)
+DEPOSITO = Localizacion("deposito")
+LOCALIZACION1 = Localizacion("localizacion1")
+META = Localizacion("meta")
+OTRO_SITIO = Localizacion("otro_sitio")
 
 
 def crear_mundo_que_falla(*, al_terminar: bool) -> Mundo:
@@ -89,11 +93,6 @@ def crear_mundo_que_falla(*, al_terminar: bool) -> Mundo:
 
 class TestAccionFallida(unittest.TestCase):
     """El informe devuelve la acción que falló, y la salida de texto la nombra."""
-
-    def setUp(self) -> None:
-        """Silencia el registro."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
 
     def test_el_informe_devuelve_la_accion_que_fallo_y_cuando(self) -> None:
         """Comprueba que el informe da la acción que falló y el instante en que falló.
@@ -168,9 +167,7 @@ class TestInformeNoSigueALaSimulacion(unittest.TestCase):
     """Un informe no cambia cuando cambia su simulación."""
 
     def setUp(self) -> None:
-        """Silencia el registro y crea un plan que entrega una caja."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
+        """Crea un plan que entrega una caja."""
         deposito = Localizacion("deposito")
         brazo = Brazo("brazo")
         dron = Dron("dron1", deposito, [brazo])
@@ -228,21 +225,16 @@ class TestExplicacionFalloNoSigueALaSimulacion(unittest.TestCase):
     """La explicación de un objetivo fallido es la del momento del informe."""
 
     def setUp(self) -> None:
-        """Silencia el registro y crea un plan que deja al dron fuera de su objetivo."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
-        self.deposito = Localizacion("deposito")
-        self.meta = Localizacion("meta")
-        self.otro_sitio = Localizacion("otro_sitio")
-        self.dron = Dron("dron1", self.deposito, [Brazo("brazo")])
+        """Crea un plan que deja al dron fuera de su objetivo."""
+        self.dron = Dron("dron1", DEPOSITO, [Brazo("brazo")])
         self.mundo = Mundo(
-            acciones=[Mover(self.dron, self.deposito, self.otro_sitio, 0, 1)],
-            localizaciones=[self.deposito, self.meta, self.otro_sitio],
+            acciones=[Mover(self.dron, DEPOSITO, OTRO_SITIO, 0, 1)],
+            localizaciones=[DEPOSITO, META, OTRO_SITIO],
             drones=[self.dron],
             cajas=[],
             personas=[],
             contenidos=[],
-            objetivos=[DronEnLocalizacion(self.dron, self.meta)],
+            objetivos=[DronEnLocalizacion(self.dron, META)],
         )
 
     def test_explicacion_no_cambia_tras_reiniciar(self) -> None:
@@ -260,60 +252,11 @@ class TestExplicacionFalloNoSigueALaSimulacion(unittest.TestCase):
         self.assertIn(esperado, informe.resumen())
 
 
-class TestExplicacionDeUnaEntregaQueFalta(unittest.TestCase):
-    """La explicación de un ``PersonaTieneContenido`` que no se cumple."""
-
-    def test_la_explicacion_da_las_cajas_que_la_persona_si_recibio(self) -> None:
-        """Comprueba que la explicación nombra cada caja recibida y su contenido.
-
-        La persona necesita comida, agua y medicina, y solo recibe el agua y la
-        medicina. El plan se ejecuta sin errores, pero el objetivo de la comida no
-        se cumple, y la explicación tiene que decir qué cajas recibió, para que
-        quien corrige el plan vea que falta la entrega de la comida.
-        """
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
-        agua, medicina = Contenido("agua"), Contenido("medicina")
-        deposito = Localizacion("deposito")
-        localizacion1 = Localizacion("localizacion1")
-        izquierdo, derecho = Brazo("izquierdo"), Brazo("derecho")
-        dron = Dron("dron1", deposito, [izquierdo, derecho])
-        caja_agua = Caja("caja_agua", deposito, agua)
-        caja_medicina = Caja("caja_medicina", deposito, medicina)
-        persona = Persona("persona1", localizacion1, [COMIDA, agua, medicina])
-        mundo = Mundo(
-            acciones=[
-                CogerCaja(dron, izquierdo, caja_agua, 0, 1),
-                CogerCaja(dron, derecho, caja_medicina, 0, 1),
-                Mover(dron, deposito, localizacion1, 1, 1),
-                EntregarCaja(dron, izquierdo, caja_agua, persona, 2, 1),
-                EntregarCaja(dron, derecho, caja_medicina, persona, 3, 1),
-            ],
-            localizaciones=[deposito, localizacion1],
-            drones=[dron],
-            cajas=[caja_agua, caja_medicina],
-            personas=[persona],
-            contenidos=[COMIDA, agua, medicina],
-            objetivos=[PersonaTieneContenido(persona, COMIDA)],
-        )
-
-        informe = mundo.verificar()
-
-        self.assertEqual(informe.veredicto, informe.NO_RESUELVE)
-        self.assertEqual(
-            informe.estados_objetivos[0].explicacion_fallo,
-            "la persona persona1 posee las cajas caja_agua ('agua'), "
-            "caja_medicina ('medicina'), pero ninguna tiene el contenido 'comida'",
-        )
-
-
 class TestEjecucionSinTerminar(unittest.TestCase):
     """Una ejecución detenida antes del final del plan es ``"INCOMPLETO"``."""
 
     def setUp(self) -> None:
-        """Silencia el registro y crea un plan que sigue tras cumplir su objetivo."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
+        """Crea un plan que sigue tras cumplir su objetivo."""
         deposito = Localizacion("deposito")
         localizacion1 = Localizacion("localizacion1")
         brazo = Brazo("brazo")
@@ -378,11 +321,6 @@ class TestPlanSinObjetivos(unittest.TestCase):
 
     Si tiene objetivos y los cumple, es ``"VÁLIDO"``, y si no, ``"NO RESUELVE"``.
     """
-
-    def setUp(self) -> None:
-        """Silencia el registro."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
 
     def ejecutar_plan(
         self, objetivos_para: Callable[[Dron, Localizacion], list[Objetivo]]
@@ -463,23 +401,19 @@ class TestPeriodosDeObjetivos(unittest.TestCase):
     """``logrado_en`` y ``roto_en`` describen el último periodo en que se cumple."""
 
     def setUp(self) -> None:
-        """Silencia el registro y crea un dron y dos localizaciones."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
-        self.deposito = Localizacion("deposito")
-        self.localizacion1 = Localizacion("localizacion1")
-        self.dron = Dron("dron1", self.deposito, [Brazo("brazo")])
+        """Crea un dron."""
+        self.dron = Dron("dron1", DEPOSITO, [Brazo("brazo")])
 
     def ejecutar_plan(self, movimientos: list[Accion]) -> InformeVerificacion:
         """Ejecuta los movimientos. El objetivo es que el dron esté en el depósito."""
         mundo = Mundo(
             acciones=movimientos,
-            localizaciones=[self.deposito, self.localizacion1],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
             drones=[self.dron],
             cajas=[],
             personas=[],
             contenidos=[],
-            objetivos=[DronEnLocalizacion(self.dron, self.deposito)],
+            objetivos=[DronEnLocalizacion(self.dron, DEPOSITO)],
         )
         return mundo.verificar()
 
@@ -490,8 +424,8 @@ class TestPeriodosDeObjetivos(unittest.TestCase):
         """
         informe = self.ejecutar_plan(
             [
-                Mover(self.dron, self.deposito, self.localizacion1, 0, 1),
-                Mover(self.dron, self.localizacion1, self.deposito, 1, 1),
+                Mover(self.dron, DEPOSITO, LOCALIZACION1, 0, 1),
+                Mover(self.dron, LOCALIZACION1, DEPOSITO, 1, 1),
             ]
         )
         estado = informe.estados_objetivos[0]
@@ -508,9 +442,9 @@ class TestPeriodosDeObjetivos(unittest.TestCase):
         """
         informe = self.ejecutar_plan(
             [
-                Mover(self.dron, self.deposito, self.localizacion1, 0, 1),
-                Mover(self.dron, self.localizacion1, self.deposito, 1, 1),
-                Mover(self.dron, self.deposito, self.localizacion1, 2, 1),
+                Mover(self.dron, DEPOSITO, LOCALIZACION1, 0, 1),
+                Mover(self.dron, LOCALIZACION1, DEPOSITO, 1, 1),
+                Mover(self.dron, DEPOSITO, LOCALIZACION1, 2, 1),
             ]
         )
         estado = informe.estados_objetivos[0]
@@ -520,67 +454,3 @@ class TestPeriodosDeObjetivos(unittest.TestCase):
         self.assertEqual(
             estado._texto_tiempos(), "se cumplió en t=2.00s y se rompió en t=3.00s"
         )
-
-
-class TestInstanteObjetivoDeEntrega(unittest.TestCase):
-    """Un objetivo de entrega se logra al terminar ``EntregarCaja``, no al empezar."""
-
-    def setUp(self) -> None:
-        """Silencia el registro y crea un plan cuyo ``EntregarCaja`` dura de 2 a 5."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
-        deposito = Localizacion("deposito")
-        self.brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [self.brazo])
-        self.caja = Caja("caja1", deposito, COMIDA)
-        self.persona = Persona("persona1", deposito, COMIDA)
-        self.mundo = Mundo(
-            acciones=[
-                CogerCaja(dron, self.brazo, self.caja, 0, 1),
-                EntregarCaja(dron, self.brazo, self.caja, self.persona, 2, 3),
-            ],
-            localizaciones=[deposito],
-            drones=[dron],
-            cajas=[self.caja],
-            personas=[self.persona],
-            contenidos=CONTENIDOS,
-            objetivos=[PersonaTieneContenido(self.persona, COMIDA)],
-        )
-
-    def test_objetivo_de_entrega_se_logra_al_terminar_la_entrega(self) -> None:
-        """Comprueba que el objetivo se anota en t=5, el final de ``EntregarCaja``.
-
-        Entregar la caja a la persona es el efecto ``at end`` de ``EntregarCaja``.
-        """
-        informe = self.mundo.verificar()
-
-        self.assertEqual(informe.veredicto, informe.VALIDO)
-        self.assertEqual(informe.estados_objetivos[0].logrado_en, 5)
-
-    def test_la_caja_sigue_en_el_brazo_mientras_dura_la_entrega(self) -> None:
-        """Comprueba que la caja sigue en el brazo hasta que termina ``EntregarCaja``.
-
-        En t=2.5 el dron todavía sujeta la caja, la persona todavía necesita su
-        contenido y el objetivo no se cumple. Pedir un informe en ese momento no
-        debe cambiar el instante que se anota después.
-        """
-        self.mundo.avanzar_hasta(2.5)
-
-        self.assertIs(self.brazo.caja, self.caja)
-        self.assertNotIn(self.caja, self.persona.cajas_poseidas)
-        self.assertEqual(self.persona.necesidades, [COMIDA])
-        estado = self.mundo._simulacion._crear_informe().estados_objetivos[0]
-        self.assertFalse(estado.cumplido)
-        self.assertIsNone(estado.logrado_en)
-
-        self.mundo.avanzar_hasta(math.inf)
-
-        self.assertIsNone(self.brazo.caja)
-        self.assertIn(self.caja, self.persona.cajas_poseidas)
-        self.assertEqual(
-            self.mundo._simulacion._crear_informe().estados_objetivos[0].logrado_en, 5
-        )
-
-
-if __name__ == "__main__":
-    unittest.main()

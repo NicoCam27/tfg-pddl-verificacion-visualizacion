@@ -1,16 +1,17 @@
-"""Pruebas de los errores que lanza ``Mundo`` al construirse.
+"""Pruebas de lo que ``Mundo`` rechaza al construirse.
 
-``Mundo`` comprueba sus argumentos al construirse: un valor de tipo incorrecto
-lanza ``TypeError``, y un valor del tipo correcto que no está permitido lanza
-``ValueError``. Un error que ocurre mientras se ejecuta un plan no se lanza: se
-devuelve en el ``InformeVerificacion`` (ver las pruebas de ``acciones/``). Las
-pruebas de los objetos, las acciones y los objetivos, que siguen las mismas
-reglas, están en ``objetos/``, ``acciones/`` y ``objetivos/``.
+``Mundo`` entrega sus listas a la simulación, que comprueba lo que se puede ver
+sin ejecutar el plan. Un valor de tipo incorrecto lanza ``TypeError``. Un valor del
+tipo correcto que no está permitido lanza ``ValueError``: una acción o un objetivo
+con un objeto que no está declarado, un objeto en una localización o con un
+contenido sin declarar, un brazo en dos drones, un nombre repetido, una acción
+repetida o ya empezada por otro ``Mundo`` y un objetivo que ningún plan puede
+lograr. Un error que ocurre mientras se ejecuta un plan no se lanza: se devuelve
+en el ``InformeVerificacion`` (ver las pruebas de ``acciones/``).
 """
 
 from __future__ import annotations
 
-import logging
 import unittest
 from typing import Any
 
@@ -37,11 +38,16 @@ from simulador_pddl.objetos import (
 )
 from simulador_pddl.simulacion import InformeVerificacion
 
-# Los contenidos de los problemas de este módulo. Un contenido no cambia al
-# ejecutar un plan, así que todas las pruebas pueden compartirlos.
+# Los contenidos y las localizaciones de los problemas de este módulo. Ni un
+# contenido ni una localización cambian al ejecutar un plan, así que todas las
+# pruebas pueden compartirlos.
 COMIDA = Contenido("comida")
 MEDICINA = Contenido("medicina")
 CONTENIDOS = (COMIDA, MEDICINA)
+DEPOSITO = Localizacion("deposito")
+
+# Un contenido que no está en CONTENIDOS, para las pruebas de contenidos sin declarar.
+AGUA = Contenido("agua")
 
 
 class TestExcepcionesSimulacion(unittest.TestCase):
@@ -49,12 +55,11 @@ class TestExcepcionesSimulacion(unittest.TestCase):
 
     def setUp(self) -> None:
         """Crea un problema pequeño y un plan de una acción que es válido para él."""
-        self.deposito = Localizacion("deposito")
         self.brazo = Brazo("brazo")
-        self.dron = Dron("dron1", self.deposito, [self.brazo])
-        self.caja = Caja("caja1", self.deposito, COMIDA)
-        self.persona = Persona("persona1", self.deposito, COMIDA)
-        self.transportador = Transportador("transportador1", self.deposito, 4)
+        self.dron = Dron("dron1", DEPOSITO, [self.brazo])
+        self.caja = Caja("caja1", DEPOSITO, COMIDA)
+        self.persona = Persona("persona1", DEPOSITO, COMIDA)
+        self.transportador = Transportador("transportador1", DEPOSITO, 4)
 
         self.coger_caja = CogerCaja(self.dron, self.brazo, self.caja, inicio_sim=0)
         self.objetivo = PersonaTieneContenido(self.persona, COMIDA)
@@ -62,7 +67,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
     def _objetos(self) -> dict[str, list[Any]]:
         """Devuelve los objetos del problema, sin lista de transportadores."""
         return {
-            "localizaciones": [self.deposito],
+            "localizaciones": [DEPOSITO],
             "drones": [self.dron],
             "cajas": [self.caja],
             "personas": [self.persona],
@@ -80,7 +85,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         """
         mundo = Mundo(
             acciones=(self.coger_caja,),
-            localizaciones=(self.deposito,),
+            localizaciones=(DEPOSITO,),
             drones=(self.dron,),
             cajas=(self.caja,),
             personas=(self.persona,),
@@ -91,7 +96,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
 
         simulacion = mundo._simulacion
         self.assertEqual(simulacion._acciones, [self.coger_caja])
-        self.assertEqual(simulacion._localizaciones, [self.deposito])
+        self.assertEqual(simulacion._localizaciones, [DEPOSITO])
         self.assertEqual(simulacion._drones, [self.dron])
         self.assertEqual(simulacion._cajas, [self.caja])
         self.assertEqual(simulacion._personas, [self.persona])
@@ -139,6 +144,12 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         with self.assertRaises(TypeError):
             Mundo(acciones=None, **self._objetos())  # type: ignore[arg-type]
 
+    def test_una_lista_de_acciones_vacia_se_acepta(self) -> None:
+        """Comprueba que un plan sin acciones es válido para construir un ``Mundo``."""
+        mundo = Mundo(acciones=[], **self._objetos())
+
+        self.assertEqual(mundo.acciones, [])
+
     def test_tipo_interno_de_los_objetos_incorrecto(self) -> None:
         """Comprueba que cada tipo de objeto es una lista o tupla de su propio tipo."""
         # Se sustituye una lista cada vez por algo que no es una lista.
@@ -179,9 +190,9 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         """Comprueba que una acción solo puede usar los objetos que se dieron."""
         otra_localizacion = Localizacion("otra-localizacion")
         otro_brazo = Brazo("otro-brazo")
-        otro_dron = Dron("dron2", self.deposito, [otro_brazo])
-        otra_caja = Caja("caja2", self.deposito, COMIDA)
-        otra_persona = Persona("persona2", self.deposito, COMIDA)
+        otro_dron = Dron("dron2", DEPOSITO, [otro_brazo])
+        otra_caja = Caja("caja2", DEPOSITO, COMIDA)
+        otra_persona = Persona("persona2", DEPOSITO, COMIDA)
 
         no_declarado = {
             "dron": (
@@ -199,7 +210,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
                 "la persona persona2 no aparece en la lista de personas dada",
             ),
             "localizacion": (
-                Mover(self.dron, self.deposito, otra_localizacion, inicio_sim=1),
+                Mover(self.dron, DEPOSITO, otra_localizacion, inicio_sim=1),
                 (
                     "la localización otra-localizacion no aparece en la lista de "
                     "localizaciones dada"
@@ -282,17 +293,16 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         Un contenido mal escrito daría un veredicto falso sobre el plan, así que se
         rechaza al construir el mundo.
         """
-        agua = Contenido("agua")
         no_declarado: dict[str, tuple[dict[str, list[Any]], str]] = {
             "caja": (
-                {"cajas": [self.caja, Caja("caja2", self.deposito, agua)]},
+                {"cajas": [self.caja, Caja("caja2", DEPOSITO, AGUA)]},
                 (
                     "la caja caja2 tiene el contenido 'agua', que no aparece en la "
                     "lista de contenidos dada"
                 ),
             ),
             "necesidad": (
-                {"personas": [self.persona, Persona("persona2", self.deposito, agua)]},
+                {"personas": [self.persona, Persona("persona2", DEPOSITO, AGUA)]},
                 (
                     "la persona persona2 necesita el contenido 'agua', que no aparece "
                     "en la lista de contenidos dada"
@@ -356,7 +366,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         Los dos drones compartirían lo que sujeta el brazo, y un plan imposible
         podría ejecutarse sin ningún error.
         """
-        otro_dron = Dron("dron2", self.deposito, [self.brazo])
+        otro_dron = Dron("dron2", DEPOSITO, [self.brazo])
 
         with self.assertRaises(ValueError) as contexto:
             Mundo(
@@ -418,14 +428,14 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         """
         repetido: dict[str, tuple[dict[str, list[Any]], str]] = {
             "misma localizacion": (
-                {"localizaciones": [self.deposito, self.deposito]},
+                {"localizaciones": [DEPOSITO, DEPOSITO]},
                 (
                     "la localización deposito aparece más de una vez en la lista "
                     "de localizaciones dada"
                 ),
             ),
             "localizacion": (
-                {"localizaciones": [self.deposito, Localizacion("deposito")]},
+                {"localizaciones": [DEPOSITO, Localizacion("deposito")]},
                 "hay más de una localización con el nombre deposito",
             ),
             "mismo dron": (
@@ -436,24 +446,24 @@ class TestExcepcionesSimulacion(unittest.TestCase):
                 {
                     "drones": [
                         self.dron,
-                        Dron("dron1", self.deposito, [Brazo("otro-brazo")]),
+                        Dron("dron1", DEPOSITO, [Brazo("otro-brazo")]),
                     ]
                 },
                 "hay más de un dron con el nombre dron1",
             ),
             "brazo": (
-                {"drones": [self.dron, Dron("dron2", self.deposito, [Brazo("brazo")])]},
+                {"drones": [self.dron, Dron("dron2", DEPOSITO, [Brazo("brazo")])]},
                 "hay más de un brazo con el nombre brazo",
             ),
             "caja": (
-                {"cajas": [self.caja, Caja("caja1", self.deposito, COMIDA)]},
+                {"cajas": [self.caja, Caja("caja1", DEPOSITO, COMIDA)]},
                 "hay más de una caja con el nombre caja1",
             ),
             "persona": (
                 {
                     "personas": [
                         self.persona,
-                        Persona("persona1", self.deposito, COMIDA),
+                        Persona("persona1", DEPOSITO, COMIDA),
                     ]
                 },
                 "hay más de una persona con el nombre persona1",
@@ -466,13 +476,13 @@ class TestExcepcionesSimulacion(unittest.TestCase):
                 {
                     "transportadores": [
                         self.transportador,
-                        Transportador("transportador1", self.deposito, 4),
+                        Transportador("transportador1", DEPOSITO, 4),
                     ]
                 },
                 "hay más de un transportador con el nombre transportador1",
             ),
             "dron y caja": (
-                {"cajas": [self.caja, Caja("dron1", self.deposito, COMIDA)]},
+                {"cajas": [self.caja, Caja("dron1", DEPOSITO, COMIDA)]},
                 "el dron dron1 y la caja dron1 tienen el mismo nombre",
             ),
             "localizacion y contenido": (
@@ -493,8 +503,8 @@ class TestExcepcionesSimulacion(unittest.TestCase):
     def test_objetivo_con_un_objeto_no_declarado(self) -> None:
         """Comprueba que un objetivo solo se puede referir a objetos que se dieron."""
         otra_localizacion = Localizacion("otra-localizacion")
-        otro_dron = Dron("dron2", self.deposito, [Brazo("otro-brazo")])
-        otra_persona = Persona("persona2", self.deposito, COMIDA)
+        otro_dron = Dron("dron2", DEPOSITO, [Brazo("otro-brazo")])
+        otra_persona = Persona("persona2", DEPOSITO, COMIDA)
 
         # Cada mensaje nombra el objeto con su artículo, contraído con "a" si hace
         # falta ("al dron dron2").
@@ -508,7 +518,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
                 ),
             ),
             "dron": (
-                DronEnLocalizacion(otro_dron, self.deposito),
+                DronEnLocalizacion(otro_dron, DEPOSITO),
                 (
                     "el objetivo 'el dron dron2 está en la localización deposito' se "
                     "refiere al dron dron2, que no aparece en la lista de drones dada"
@@ -524,7 +534,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
                 ),
             ),
             "contenido": (
-                PersonaTieneContenido(self.persona, Contenido("agua")),
+                PersonaTieneContenido(self.persona, AGUA),
                 (
                     'el objetivo "la persona persona1 posee una caja con el contenido '
                     "'agua'\" se refiere al contenido 'agua', que no aparece en la "
@@ -533,7 +543,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             ),
             # El problema de _objetos() no tiene lista de transportadores.
             "transportador": (
-                TransportadorEnLocalizacion(self.transportador, self.deposito),
+                TransportadorEnLocalizacion(self.transportador, DEPOSITO),
                 (
                     "el objetivo 'el transportador transportador1 está en la "
                     "localización deposito' se refiere a un transportador, pero no se "
@@ -573,7 +583,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
 
     def test_objetivo_para_una_persona_sin_necesidades(self) -> None:
         """Comprueba que el mensaje dice que la persona no necesita nada."""
-        persona_sin_necesidades = Persona("persona2", self.deposito)
+        persona_sin_necesidades = Persona("persona2", DEPOSITO)
         objetivo = PersonaTieneContenido(persona_sin_necesidades, COMIDA)
         objetos = self._objetos() | {"personas": [persona_sin_necesidades]}
 
@@ -598,8 +608,6 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             **self._objetos(),
             objetivos=[self.objetivo],
         )
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
         mundo.verificar()
         self.assertNotIn(COMIDA, self.persona.necesidades)
 
