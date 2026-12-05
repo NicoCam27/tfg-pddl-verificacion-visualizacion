@@ -1,140 +1,35 @@
-"""Pruebas de ``str()`` y ``repr()`` de los objetos, acciones, objetivos e informes.
+"""Pruebas de ``repr()`` de las acciones, los objetivos, el mundo y los informes.
 
-Los objetos relacionados se imprimen entre sí por su nombre, nunca enteros: si
-una caja imprimiera entero a su propietario y el propietario imprimiera la caja
-de vuelta, ``str()`` no terminaría nunca. Las primeras pruebas construyen esas
-situaciones (una caja entregada y su persona, una caja sujeta por un brazo, un
-transportador sujeto) y comprueban que ``str()`` muestra los nombres de los
-objetos relacionados.
-
-Las demás comprueban ``repr()`` de los objetivos y las acciones, que es lo que
-muestra una lista de ellos, y del mundo, la simulación, la instantánea y el
-informe.
+Comprueban ``repr()`` de los objetivos y las acciones, que es lo que muestra una
+lista de ellos, y del mundo, la simulación, la instantánea y el informe. Las
+pruebas de ``str()`` de los objetos están en ``objetos/test_objetos.py``.
 """
 
 from __future__ import annotations
 
 import logging
 import unittest
-from typing import TYPE_CHECKING
 
 from simulador_pddl import (
     Brazo,
     Caja,
     CogerCaja,
-    CogerTransportador,
     Contenido,
     Dron,
     DronEnLocalizacion,
-    EntregarCaja,
     Localizacion,
     Mover,
     MoverTransportador,
     Mundo,
     Persona,
     PersonaTieneContenido,
-    PonerCajaEnTransportador,
     Transportador,
     TransportadorEnLocalizacion,
 )
 
-if TYPE_CHECKING:
-    from simulador_pddl import Accion
-
-
 # Los contenidos de los problemas de este módulo. Un contenido no cambia al
 # ejecutar un plan, así que todas las pruebas pueden compartirlos.
 COMIDA = Contenido("comida")
-CONTENIDOS = (COMIDA,)
-
-
-class TestStrObjetos(unittest.TestCase):
-    """``str()`` de objetos que se sujetan o se poseen entre sí."""
-
-    def setUp(self) -> None:
-        """Silencia el registro y crea un objeto de cada tipo."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
-        self.deposito = Localizacion("deposito")
-        self.brazo = Brazo("brazo")
-        self.dron = Dron("dron1", self.deposito, [self.brazo])
-        self.caja = Caja("caja1", self.deposito, COMIDA)
-        self.persona = Persona("persona1", self.deposito, COMIDA)
-        self.transportador = Transportador("transportador1", self.deposito, 2)
-
-    def ejecutar_plan(self, acciones: list[Accion]) -> None:
-        """Ejecuta las acciones como un plan y comprueba que es ejecutable."""
-        mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[self.deposito],
-            drones=[self.dron],
-            cajas=[self.caja],
-            personas=[self.persona],
-            contenidos=CONTENIDOS,
-            transportadores=[self.transportador],
-            objetivos=[],
-        )
-        informe = mundo.verificar()
-        self.assertTrue(informe.ejecutable, informe.error)
-
-    def test_caja_entregada_y_su_persona(self) -> None:
-        """Comprueba ``str()`` de una caja entregada y de la persona que la tiene."""
-        self.ejecutar_plan(
-            [
-                CogerCaja(self.dron, self.brazo, self.caja, 0, 1),
-                EntregarCaja(self.dron, self.brazo, self.caja, self.persona, 1, 1),
-            ]
-        )
-
-        self.assertIn("propietario_actual=persona1", str(self.caja))
-        self.assertIn("cajas_poseidas=['caja1']", str(self.persona))
-
-    def test_caja_transportada_su_brazo_y_su_dron(self) -> None:
-        """Comprueba ``str()`` de una caja transportada, de su brazo y de su dron."""
-        self.ejecutar_plan([CogerCaja(self.dron, self.brazo, self.caja, 0, 1)])
-
-        self.assertIn("propietario_actual=dron1", str(self.caja))
-        self.assertIn("caja=caja1", str(self.brazo))
-        self.assertIn("caja=caja1", str(self.dron))
-
-    def test_transportador_sujeto_su_brazo_y_su_dron(self) -> None:
-        """Comprueba ``str()`` de un transportador sujeto, su brazo, dron y caja."""
-        self.ejecutar_plan(
-            [
-                CogerCaja(self.dron, self.brazo, self.caja, 0, 1),
-                PonerCajaEnTransportador(
-                    self.dron, self.brazo, self.caja, self.transportador, 1, 1
-                ),
-                CogerTransportador(self.dron, self.brazo, self.transportador, 2, 1),
-            ]
-        )
-
-        self.assertIn("cajas_dentro=['caja1']", str(self.transportador))
-        self.assertIn("propietario_actual=dron1", str(self.transportador))
-        self.assertIn("brazo_actual=brazo", str(self.transportador))
-        self.assertIn("transportador=transportador1", str(self.brazo))
-        self.assertIn("propietario_actual=transportador1", str(self.caja))
-        self.assertIn("transportador=transportador1", str(self.dron))
-
-    def test_objetos_sin_nada_relacionado(self) -> None:
-        """Comprueba ``str()`` de objetos que no sujetan nada ni tienen propietario."""
-        self.assertIn("propietario_actual=None", str(self.caja))
-        self.assertIn("caja=None, transportador=None", str(self.brazo))
-        self.assertIn("cajas_poseidas=[]", str(self.persona))
-        self.assertIn(
-            "propietario_actual=None, brazo_actual=None", str(self.transportador)
-        )
-
-    def test_contenido_en_una_caja_y_en_una_persona(self) -> None:
-        """Comprueba que un contenido se muestra por su nombre.
-
-        ``repr()`` es la llamada que lo construye, y ``str()``, solo el nombre,
-        como en una localización.
-        """
-        self.assertEqual(repr(COMIDA), "Contenido('comida')")
-        self.assertEqual(str(COMIDA), "comida")
-        self.assertIn("contenido=comida", str(self.caja))
-        self.assertIn("necesidades=['comida']", str(self.persona))
 
 
 class TestReprObjetivos(unittest.TestCase):

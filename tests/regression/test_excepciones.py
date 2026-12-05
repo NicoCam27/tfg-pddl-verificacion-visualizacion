@@ -1,12 +1,13 @@
 """Pruebas de los errores que se lanzan al construir algo con argumentos incorrectos.
 
-Los objetos, las acciones, los objetivos y ``Mundo`` comprueban sus argumentos al
-construirse: un valor de tipo incorrecto lanza ``TypeError``, y un valor del tipo
-correcto que no está permitido lanza ``ValueError``. Un error que ocurre mientras
-se ejecuta un plan no se lanza: se devuelve en el ``InformeVerificacion`` (ver
+Las acciones, los objetivos y ``Mundo`` comprueban sus argumentos al construirse:
+un valor de tipo incorrecto lanza ``TypeError``, y un valor del tipo correcto que
+no está permitido lanza ``ValueError``. Un error que ocurre mientras se ejecuta un
+plan no se lanza: se devuelve en el ``InformeVerificacion`` (ver
 ``test_flujos_acciones.py``). Lo que se comprueba al construir no se puede
-escribir después (``AttributeError``): ni los atributos de un objeto o de un
-objetivo, ni los valores y los objetos de una acción.
+escribir después (``AttributeError``): ni los atributos de un objetivo, ni los
+valores y los objetos de una acción. Las pruebas de los objetos, que siguen las
+mismas reglas, están en ``objetos/test_objetos.py``.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import logging
 import unittest
 from typing import TYPE_CHECKING, Any
 
+from regression.apoyo.valores_incorrectos import NO_CONTENIDOS, NO_LOCALIZACIONES
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -53,216 +55,9 @@ MEDICINA = Contenido("medicina")
 CONTENIDOS = (COMIDA, MEDICINA)
 
 
-# Valores que no son una cadena, para los argumentos que tienen que serlo.
-NO_CADENAS = (
-    5,
-    -2.0,
-    True,
-    ["nombre_en_lista"],
-    ("nombre_en_tupla",),
-    {"nombre": "nombre_en_diccionario"},
-    {"nombre_en_conjunto"},
-    None,
-    b"nombre_en_bytes",
-)
-
-# Valores que no son una localización.
-NO_LOCALIZACIONES = ("deposito", 5, None, ["deposito"])
-
-# Valores que no son un contenido. Una cadena tampoco lo es.
-NO_CONTENIDOS = ("comida", 5, None, [COMIDA])
-
 # Valores que no son un número, para inicio_sim y duracion_sim. Un bool es un int
 # para Python, pero no un tiempo.
 NO_NUMEROS = ("1", None, True, [1])
-
-
-class TestExcepcionesObjetos(unittest.TestCase):
-    """Cada objeto del dominio rechaza argumentos incorrectos al construirse."""
-
-    def setUp(self) -> None:
-        """Crea una localización y un brazo, que necesitan los demás objetos."""
-        self.deposito = Localizacion("deposito")
-        self.brazo = Brazo("brazo")
-
-    def test_brazo_incorrecto(self) -> None:
-        """Comprueba que un brazo rechaza un nombre que no es una cadena."""
-        for nombre in NO_CADENAS:
-            with self.subTest(nombre=nombre), self.assertRaises(TypeError):
-                Brazo(nombre)  # type: ignore[arg-type]
-
-    def test_localizacion_incorrecta(self) -> None:
-        """Comprueba que una localización rechaza un nombre que no es una cadena."""
-        for nombre in NO_CADENAS:
-            with self.subTest(nombre=nombre), self.assertRaises(TypeError):
-                Localizacion(nombre)  # type: ignore[arg-type]
-
-    def test_contenido_incorrecto(self) -> None:
-        """Comprueba que un contenido rechaza un nombre que no es una cadena."""
-        for nombre in NO_CADENAS:
-            with self.subTest(nombre=nombre), self.assertRaises(TypeError):
-                Contenido(nombre)  # type: ignore[arg-type]
-
-    def test_nombre_de_localizacion_y_contenido_es_de_solo_lectura(self) -> None:
-        """Comprueba que una localización o un contenido no puede cambiar de nombre.
-
-        Los dos se comparan por nombre, y su hash depende de él.
-        """
-        for objeto in (Localizacion("deposito"), Contenido("comida")):
-            with self.subTest(objeto=objeto), self.assertRaises(AttributeError):
-                objeto.nombre = "otro"  # type: ignore[misc]
-
-    def test_atributos_de_los_objetos_son_de_solo_lectura(self) -> None:
-        """Comprueba que ningún atributo de los demás objetos se escribe desde fuera.
-
-        Su estado solo lo cambia la biblioteca al ejecutar un plan, así que
-        escribirlo a mano se saltaría las reglas del dominio.
-        """
-        atributos = {
-            self.brazo: ("nombre", "caja", "transportador"),
-            Caja("caja1", self.deposito, COMIDA): (
-                "nombre",
-                "localizacion",
-                "contenido",
-                "estado",
-                "propietario_actual",
-            ),
-            Dron("dron1", self.deposito, [Brazo("otro-brazo")]): (
-                "nombre",
-                "localizacion",
-                "brazos",
-            ),
-            Persona("persona1", self.deposito, COMIDA): (
-                "nombre",
-                "localizacion",
-                "necesidades",
-                "cajas_poseidas",
-            ),
-            Transportador("transportador1", self.deposito, 4): (
-                "nombre",
-                "localizacion",
-                "capacidad",
-                "cajas_dentro",
-                "propietario_actual",
-                "brazo_actual",
-            ),
-        }
-        for objeto, nombres in atributos.items():
-            for atributo in nombres:
-                with (
-                    self.subTest(objeto=objeto, atributo=atributo),
-                    self.assertRaises(AttributeError),
-                ):
-                    setattr(objeto, atributo, None)
-
-    def test_caja_incorrecta(self) -> None:
-        """Comprueba que una caja rechaza argumentos incorrectos.
-
-        Un nombre, una localización o un contenido de otro tipo lanzan ``TypeError``.
-        """
-        for nombre in NO_CADENAS:
-            with self.subTest(nombre=nombre), self.assertRaises(TypeError):
-                Caja(nombre, self.deposito, COMIDA)  # type: ignore[arg-type]
-
-        for localizacion in NO_LOCALIZACIONES:
-            with self.subTest(localizacion=localizacion), self.assertRaises(TypeError):
-                Caja("caja1", localizacion, COMIDA)  # type: ignore[arg-type]
-
-        for contenido in NO_CONTENIDOS:
-            with self.subTest(contenido=contenido), self.assertRaises(TypeError):
-                Caja("caja1", self.deposito, contenido)  # type: ignore[arg-type]
-
-    def test_transportador_incorrecto(self) -> None:
-        """Comprueba que un transportador rechaza argumentos incorrectos."""
-        for nombre in NO_CADENAS:
-            with self.subTest(nombre=nombre), self.assertRaises(TypeError):
-                Transportador(nombre, self.deposito, 4)  # type: ignore[arg-type]
-
-        for localizacion in NO_LOCALIZACIONES:
-            with self.subTest(localizacion=localizacion), self.assertRaises(TypeError):
-                Transportador("transportador1", localizacion, 4)  # type: ignore[arg-type]
-
-        for capacidad in ("4", 4.0, None, True, [4]):
-            with self.subTest(capacidad=capacidad), self.assertRaises(TypeError):
-                Transportador("transportador1", self.deposito, capacidad)  # type: ignore[arg-type]
-
-    def test_capacidad_del_transportador_tiene_que_ser_mayor_que_cero(self) -> None:
-        """Comprueba que una capacidad de 0 o menos lanza ``ValueError``."""
-        for capacidad in (0, -1):
-            with self.subTest(capacidad=capacidad), self.assertRaises(ValueError):
-                Transportador("transportador1", self.deposito, capacidad)
-
-    def test_dron_incorrecto(self) -> None:
-        """Comprueba que un dron rechaza nombre, localización o brazos incorrectos."""
-        for nombre in NO_CADENAS:
-            with self.subTest(nombre=nombre), self.assertRaises(TypeError):
-                Dron(nombre, self.deposito, [self.brazo])  # type: ignore[arg-type]
-
-        for localizacion in NO_LOCALIZACIONES:
-            with self.subTest(localizacion=localizacion), self.assertRaises(TypeError):
-                Dron("dron1", localizacion, [self.brazo])  # type: ignore[arg-type]
-
-        # Los brazos llegan en una lista o una tupla que solo contiene brazos.
-        for brazos in (
-            self.brazo,
-            "brazo",
-            None,
-            {self.brazo},
-            ["brazo"],
-            (self.brazo, None),
-        ):
-            with self.subTest(brazos=brazos), self.assertRaises(TypeError):
-                Dron("dron1", self.deposito, brazos)  # type: ignore[arg-type]
-
-    def test_brazos_del_dron_tienen_que_ser_distintos(self) -> None:
-        """Comprueba que repetir un brazo en un dron lanza ``ValueError``."""
-        with self.assertRaises(ValueError):
-            Dron("dron1", self.deposito, [self.brazo, self.brazo])
-
-    def test_necesidades_de_una_persona_tienen_que_ser_distintas(self) -> None:
-        """Comprueba que un contenido repetido en las necesidades lanza ``ValueError``.
-
-        Dos contenidos con el mismo nombre son el mismo contenido, aunque sean
-        objetos distintos.
-        """
-        for necesidades in (
-            [COMIDA, COMIDA],
-            [COMIDA, Contenido("comida")],
-            (COMIDA, MEDICINA, COMIDA),
-        ):
-            with self.subTest(necesidades=necesidades):
-                with self.assertRaises(ValueError) as contexto:
-                    Persona("persona1", self.deposito, necesidades)
-                self.assertEqual(
-                    str(contexto.exception),
-                    "'necesidades' no puede repetir contenidos, "
-                    "el contenido 'comida' aparece más de una vez",
-                )
-
-    def test_persona_incorrecta(self) -> None:
-        """Comprueba que una persona rechaza argumentos incorrectos."""
-        for nombre in NO_CADENAS:
-            with self.subTest(nombre=nombre), self.assertRaises(TypeError):
-                Persona(nombre, self.deposito, COMIDA)  # type: ignore[arg-type]
-
-        for localizacion in NO_LOCALIZACIONES:
-            with self.subTest(localizacion=localizacion), self.assertRaises(TypeError):
-                Persona("persona1", localizacion, COMIDA)  # type: ignore[arg-type]
-
-        # Las necesidades son un contenido, o una lista o una tupla de contenidos, y
-        # una cadena no es un contenido.
-        for necesidades in (
-            "comida",
-            ["comida"],
-            5,
-            True,
-            {COMIDA},
-            [COMIDA, 5],
-            (COMIDA, 5),
-            [None],
-        ):
-            with self.subTest(necesidades=necesidades), self.assertRaises(TypeError):
-                Persona("persona1", self.deposito, necesidades)  # type: ignore[arg-type]
 
 
 class TestExcepcionesAcciones(unittest.TestCase):
