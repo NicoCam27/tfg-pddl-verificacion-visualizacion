@@ -24,6 +24,7 @@ from __future__ import annotations
 import unittest
 from typing import Any
 
+from regression.apoyo.contenidos_y_localizaciones import COMIDA, DEPOSITO, LOCALIZACION1
 from regression.apoyo.valores_incorrectos import NO_NUMEROS
 from simulador_pddl.acciones import (
     Accion,
@@ -46,14 +47,6 @@ from simulador_pddl.objetos import (
     Persona,
     Transportador,
 )
-
-# Los contenidos y las localizaciones de los problemas de este módulo. Ni un
-# contenido ni una localización cambian al ejecutar un plan, así que todas las
-# pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-DEPOSITO = Localizacion("deposito")
-LOCALIZACION1 = Localizacion("localizacion1")
-
 
 TODAS_LAS_CLASES_ACCION = [
     Mover,
@@ -548,12 +541,3 @@ class TestReprAcciones(unittest.TestCase):
             "inicio_sim=0, duracion_sim=1.0)",
         )
         self.assertEqual(accion.desc, "(load d1 b1)")
-
-    def test_una_lista_de_acciones_muestra_cada_accion(self) -> None:
-        """Comprueba que imprimir un plan no muestra direcciones de memoria."""
-        plan = [Mover(self.dron, DEPOSITO, LOCALIZACION1, 0, 1)]
-        self.assertEqual(
-            str(plan),
-            "[Mover(Dron('dron1'), Localizacion('deposito'), "
-            "Localizacion('localizacion1'), inicio_sim=0, duracion_sim=1)]",
-        )

@@ -19,6 +19,7 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
+from regression.apoyo.contenidos_y_localizaciones import COMIDA, DEPOSITO, MEDICINA
 from regression.apoyo.valores_incorrectos import (
     NO_CADENAS,
     NO_CONTENIDOS,
@@ -45,14 +46,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from simulador_pddl.acciones import Accion
-
-# Los contenidos y la localización de los problemas de este módulo. Ni un
-# contenido ni una localización cambian al ejecutar un plan, así que todas las
-# pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-MEDICINA = Contenido("medicina")
-DEPOSITO = Localizacion("deposito")
-CONTENIDOS = (COMIDA,)
 
 
 class TestObjetosInstanciables(unittest.TestCase):
@@ -458,7 +451,7 @@ class TestStrObjetos(unittest.TestCase):
             drones=[self.dron],
             cajas=[self.caja],
             personas=[self.persona],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA],
             transportadores=[self.transportador],
             objetivos=[],
         )

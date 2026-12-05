@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import unittest
 
+from regression.apoyo.contenidos_y_localizaciones import COMIDA, MEDICINA
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -18,16 +19,10 @@ from simulador_pddl.mundo import Mundo
 from simulador_pddl.objetos import (
     Brazo,
     Caja,
-    Contenido,
     Dron,
     Localizacion,
     Transportador,
 )
-
-# Los contenidos de los problemas de este módulo. Un contenido no cambia al
-# ejecutar un plan, así que todas las pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-MEDICINA = Contenido("medicina")
 
 
 class TestOrigenDeMover(unittest.TestCase):

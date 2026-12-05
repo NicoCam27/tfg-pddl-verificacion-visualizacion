@@ -15,11 +15,11 @@ import io
 import math
 import unittest
 
+from regression.apoyo.contenidos_y_localizaciones import COMIDA, DEPOSITO, LOCALIZACION1
 from simulador_pddl import (
     Brazo,
     Caja,
     CogerCaja,
-    Contenido,
     Dron,
     EntregarCaja,
     InformeVerificacion,
@@ -29,14 +29,6 @@ from simulador_pddl import (
     Persona,
     PersonaTieneContenido,
 )
-
-# Los contenidos y las localizaciones de los problemas de este módulo. Ni un
-# contenido ni una localización cambian al ejecutar un plan, así que todas las
-# pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-CONTENIDOS = (COMIDA,)
-DEPOSITO = Localizacion("deposito")
-LOCALIZACION1 = Localizacion("localizacion1")
 
 
 class BasePlanDeEntrega(unittest.TestCase):
@@ -72,7 +64,7 @@ class BasePlanDeEntrega(unittest.TestCase):
             drones=[self.dron],
             cajas=[self.caja],
             personas=[self.persona],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA],
             objetivos=[PersonaTieneContenido(self.persona, COMIDA)],
         )
 
@@ -182,7 +174,7 @@ class TestAvanzarHasta(BasePlanDeEntrega):
             drones=[dron],
             cajas=[],
             personas=[],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA],
         )
 
         informe = mundo.avanzar_hasta(math.inf)

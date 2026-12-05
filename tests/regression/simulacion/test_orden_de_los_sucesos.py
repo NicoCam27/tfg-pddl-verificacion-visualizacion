@@ -18,6 +18,7 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
+from regression.apoyo.contenidos_y_localizaciones import COMIDA
 from simulador_pddl.acciones import (
     CogerCaja,
     EntregarCaja,
@@ -30,7 +31,6 @@ from simulador_pddl.objetivos import PersonaTieneContenido
 from simulador_pddl.objetos import (
     Brazo,
     Caja,
-    Contenido,
     Dron,
     Localizacion,
     Persona,
@@ -40,11 +40,6 @@ from simulador_pddl.simulacion import InformeVerificacion
 
 if TYPE_CHECKING:
     from simulador_pddl.acciones import Accion
-
-# Los contenidos de los problemas de este módulo. Un contenido no cambia al
-# ejecutar un plan, así que todas las pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-CONTENIDOS = (COMIDA,)
 
 
 # Desde tics más cortos que cualquier acción hasta uno que cubre el plan entero.
@@ -115,7 +110,7 @@ def crear_cadena_corta() -> Mundo:
         drones=[dron],
         cajas=[caja],
         personas=[persona],
-        contenidos=CONTENIDOS,
+        contenidos=[COMIDA],
         objetivos=objetivos,
     )
 
@@ -191,7 +186,7 @@ def crear_carrera_por_transportador() -> Mundo:
         drones=[dron1, dron2],
         cajas=[caja],
         personas=[],
-        contenidos=CONTENIDOS,
+        contenidos=[COMIDA],
         transportadores=[transportador],
     )
 
@@ -336,7 +331,7 @@ class TestInicioSimultaneoDeDescargaYCarga(unittest.TestCase):
             drones=drones,
             cajas=cajas,
             personas=[],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA],
             transportadores=[transportador],
         )
         return mundo.verificar()

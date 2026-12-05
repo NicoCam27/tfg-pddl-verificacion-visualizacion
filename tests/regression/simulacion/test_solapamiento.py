@@ -10,6 +10,7 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING, Any
 
+from regression.apoyo.contenidos_y_localizaciones import COMIDA, DEPOSITO, LOCALIZACION1
 from simulador_pddl.acciones import (
     CogerCaja,
     Mover,
@@ -19,9 +20,7 @@ from simulador_pddl.mundo import Mundo
 from simulador_pddl.objetos import (
     Brazo,
     Caja,
-    Contenido,
     Dron,
-    Localizacion,
     Transportador,
 )
 
@@ -29,14 +28,6 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from simulador_pddl.acciones import Accion
-
-# Los contenidos y las localizaciones de los problemas de este módulo. Ni un
-# contenido ni una localización cambian al ejecutar un plan, así que todas las
-# pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-CONTENIDOS = (COMIDA,)
-DEPOSITO = Localizacion("deposito")
-LOCALIZACION1 = Localizacion("localizacion1")
 
 
 class TestSolapamientoDentroDeUnDron(unittest.TestCase):
@@ -58,7 +49,7 @@ class TestSolapamientoDentroDeUnDron(unittest.TestCase):
             "drones": [self.dron],
             "cajas": [self.caja_a, self.caja_b],
             "personas": [],
-            "contenidos": list(CONTENIDOS),
+            "contenidos": [COMIDA],
             "transportadores": [self.transportador],
         }
 

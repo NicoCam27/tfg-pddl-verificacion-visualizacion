@@ -12,6 +12,7 @@ import math
 import unittest
 from typing import TYPE_CHECKING, Any
 
+from regression.apoyo.contenidos_y_localizaciones import COMIDA
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -27,7 +28,6 @@ from simulador_pddl.mundo import Mundo
 from simulador_pddl.objetos import (
     Brazo,
     Caja,
-    Contenido,
     Dron,
     Localizacion,
     Persona,
@@ -38,11 +38,6 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from simulador_pddl.acciones import Accion
-
-# Los contenidos de los problemas de este módulo. Un contenido no cambia al
-# ejecutar un plan, así que todas las pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-CONTENIDOS = (COMIDA,)
 
 
 def estado_de(objetos: Sequence[object]) -> list[dict[str, Any]]:
@@ -85,7 +80,7 @@ class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):
             drones=[dron],
             cajas=[caja],
             personas=[],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA],
         )
 
         # A mitad de CogerCaja: _iniciar_coger_caja() está aplicado,
@@ -216,7 +211,7 @@ class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):
             drones=[dron],
             cajas=[caja1, caja2],
             personas=[persona],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA],
             transportadores=[transportador],
         )
         objetos: list[object] = [

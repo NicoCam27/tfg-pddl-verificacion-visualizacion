@@ -19,11 +19,16 @@ import math
 import unittest
 from typing import TYPE_CHECKING
 
+from regression.apoyo.contenidos_y_localizaciones import (
+    COMIDA,
+    DEPOSITO,
+    LOCALIZACION1,
+    META,
+)
 from simulador_pddl import (
     Brazo,
     Caja,
     CogerCaja,
-    Contenido,
     Dron,
     DronEnLocalizacion,
     EntregarCaja,
@@ -41,14 +46,7 @@ if TYPE_CHECKING:
     from simulador_pddl.simulacion import InformeVerificacion
 
 
-# Los contenidos y las localizaciones de los problemas de este módulo. Ni un
-# contenido ni una localización cambian al ejecutar un plan, así que todas las
-# pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-CONTENIDOS = (COMIDA,)
-DEPOSITO = Localizacion("deposito")
-LOCALIZACION1 = Localizacion("localizacion1")
-META = Localizacion("meta")
+# Una localización que solo usan las pruebas de este módulo.
 OTRO_SITIO = Localizacion("otro_sitio")
 
 
@@ -87,7 +85,7 @@ def crear_mundo_que_falla(*, al_terminar: bool) -> Mundo:
         drones=[dron],
         cajas=[caja1, caja2],
         personas=[persona],
-        contenidos=CONTENIDOS,
+        contenidos=[COMIDA],
     )
 
 
@@ -182,7 +180,7 @@ class TestInformeNoSigueALaSimulacion(unittest.TestCase):
             drones=[dron],
             cajas=[caja],
             personas=[persona],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA],
             objetivos=[PersonaTieneContenido(persona, COMIDA)],
         )
 
@@ -277,7 +275,7 @@ class TestEjecucionSinTerminar(unittest.TestCase):
             drones=[dron],
             cajas=[caja],
             personas=[persona],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA],
             objetivos=[PersonaTieneContenido(persona, COMIDA)],
         )
         self.simulacion = self.mundo._simulacion

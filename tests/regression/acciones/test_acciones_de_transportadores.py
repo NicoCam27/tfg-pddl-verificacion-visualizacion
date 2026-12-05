@@ -13,6 +13,13 @@ import math
 import unittest
 from typing import TYPE_CHECKING, Any
 
+from regression.apoyo.contenidos_y_localizaciones import (
+    COMIDA,
+    DEPOSITO,
+    LOCALIZACION1,
+    LOCALIZACION2,
+    MEDICINA,
+)
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -25,7 +32,6 @@ from simulador_pddl.mundo import Mundo
 from simulador_pddl.objetos import (
     Brazo,
     Caja,
-    Contenido,
     Dron,
     Localizacion,
     Transportador,
@@ -33,15 +39,6 @@ from simulador_pddl.objetos import (
 
 if TYPE_CHECKING:
     from simulador_pddl.simulacion import InformeVerificacion
-
-# Los contenidos y las localizaciones de los problemas de este módulo. Ni un
-# contenido ni una localización cambian al ejecutar un plan, así que todas las
-# pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-MEDICINA = Contenido("medicina")
-DEPOSITO = Localizacion("deposito")
-LOCALIZACION1 = Localizacion("localizacion1")
-LOCALIZACION2 = Localizacion("localizacion2")
 
 
 class TestIdaYVueltaTransportador(unittest.TestCase):

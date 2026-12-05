@@ -11,6 +11,12 @@ import math
 import unittest
 from typing import TYPE_CHECKING, Any
 
+from regression.apoyo.contenidos_y_localizaciones import (
+    AGUA,
+    COMIDA,
+    DEPOSITO,
+    MEDICINA,
+)
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -25,7 +31,6 @@ from simulador_pddl.objetivos import PersonaTieneContenido
 from simulador_pddl.objetos import (
     Brazo,
     Caja,
-    Contenido,
     Dron,
     Localizacion,
     Persona,
@@ -34,15 +39,6 @@ from simulador_pddl.objetos import (
 
 if TYPE_CHECKING:
     from simulador_pddl.simulacion import InformeVerificacion
-
-# Los contenidos y las localizaciones de los problemas de este módulo. Ni un
-# contenido ni una localización cambian al ejecutar un plan, así que todas las
-# pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-MEDICINA = Contenido("medicina")
-AGUA = Contenido("agua")
-CONTENIDOS = (COMIDA, MEDICINA, AGUA)
-DEPOSITO = Localizacion("deposito")
 
 
 class TestEntregarCajaAPersona(unittest.TestCase):
@@ -148,7 +144,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             drones=[dron],
             cajas=[caja],
             personas=[persona],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA, MEDICINA, AGUA],
         )
         informe = mundo.verificar()
 
@@ -536,7 +532,7 @@ class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
             "drones": [self.dron1, self.dron2],
             "cajas": [self.caja6],
             "personas": [],
-            "contenidos": list(CONTENIDOS),
+            "contenidos": [COMIDA, MEDICINA, AGUA],
         }
 
     def test_coger_solapado_la_misma_caja_se_rechaza(self) -> None:
@@ -637,7 +633,7 @@ class TestInstanteObjetivoDeEntrega(unittest.TestCase):
             drones=[dron],
             cajas=[self.caja],
             personas=[self.persona],
-            contenidos=CONTENIDOS,
+            contenidos=[COMIDA, MEDICINA, AGUA],
             objetivos=[PersonaTieneContenido(self.persona, COMIDA)],
         )
 

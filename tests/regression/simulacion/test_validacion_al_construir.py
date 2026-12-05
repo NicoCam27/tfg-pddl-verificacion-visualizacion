@@ -15,6 +15,12 @@ from __future__ import annotations
 import unittest
 from typing import Any
 
+from regression.apoyo.contenidos_y_localizaciones import (
+    AGUA,
+    COMIDA,
+    DEPOSITO,
+    MEDICINA,
+)
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -38,17 +44,6 @@ from simulador_pddl.objetos import (
 )
 from simulador_pddl.simulacion import InformeVerificacion
 
-# Los contenidos y las localizaciones de los problemas de este módulo. Ni un
-# contenido ni una localización cambian al ejecutar un plan, así que todas las
-# pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-MEDICINA = Contenido("medicina")
-CONTENIDOS = (COMIDA, MEDICINA)
-DEPOSITO = Localizacion("deposito")
-
-# Un contenido que no está en CONTENIDOS, para las pruebas de contenidos sin declarar.
-AGUA = Contenido("agua")
-
 
 class TestExcepcionesSimulacion(unittest.TestCase):
     """``Mundo`` rechaza un plan o un problema que no está bien formado."""
@@ -71,7 +66,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
             "drones": [self.dron],
             "cajas": [self.caja],
             "personas": [self.persona],
-            "contenidos": list(CONTENIDOS),
+            "contenidos": [COMIDA, MEDICINA],
         }
 
     def test_argumentos_validos_construyen_un_mundo(self) -> None:
@@ -486,7 +481,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
                 "el dron dron1 y la caja dron1 tienen el mismo nombre",
             ),
             "localizacion y contenido": (
-                {"contenidos": [*CONTENIDOS, Contenido("deposito")]},
+                {"contenidos": [COMIDA, MEDICINA, Contenido("deposito")]},
                 (
                     "la localización deposito y el contenido 'deposito' tienen el "
                     "mismo nombre"

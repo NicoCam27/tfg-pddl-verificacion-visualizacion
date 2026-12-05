@@ -77,7 +77,10 @@ class Accion(ABC):
         self._terminada = False
 
     def __repr__(self) -> str:
-        """Devuelve la acción como la llamada que la construye, sin ``desc``."""
+        """Devuelve la acción con la forma de la llamada que la construye.
+
+        No incluye ``desc``.
+        """
         objetos = ", ".join(
             repr(objeto_dominio) for objeto_dominio in self.objetos.values()
         )
