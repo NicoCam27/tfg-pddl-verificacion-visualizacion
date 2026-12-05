@@ -12,6 +12,7 @@ import unittest
 
 from simulador_pddl import Mundo
 from simulador_pddl.acciones import (
+    Accion,
     CogerCaja,
     CogerTransportador,
     EntregarCaja,
@@ -66,6 +67,15 @@ class TestAccionesInstanciables(unittest.TestCase):
                 for miembro in ("objetos", "_iniciar_ejecucion", "_terminar_ejecucion"):
                     self.assertIn(miembro, cls.__dict__)
                 self.assertEqual(cls.__abstractmethods__, frozenset())
+
+    def test_la_lista_de_acciones_tiene_todas_las_de_la_biblioteca(self) -> None:
+        """Comprueba que ``TODAS_LAS_CLASES_ACCION`` tiene todas las acciones.
+
+        Las pruebas que recorren las acciones usan esa lista, escrita a mano. Si se
+        añadiera una acción a la biblioteca sin añadirla a la lista, esas pruebas no
+        la comprobarían.
+        """
+        self.assertEqual(set(Accion.__subclasses__()), set(TODAS_LAS_CLASES_ACCION))
 
 
 class TestAccionesConservanSusArgumentos(unittest.TestCase):
