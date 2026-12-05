@@ -17,7 +17,6 @@ from __future__ import annotations
 import contextlib
 import io
 import logging
-import math
 import unittest
 from typing import TYPE_CHECKING
 
@@ -239,11 +238,8 @@ class TestReprAcciones(unittest.TestCase):
         )
 
 
-class TestReprMundoEInforme(unittest.TestCase):
-    """``repr()`` del mundo, su simulación, su instantánea y su informe.
-
-    También ``str()`` de la simulación.
-    """
+class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):
+    """``repr()`` del mundo, su simulación, su instantánea y su informe."""
 
     def setUp(self) -> None:
         """Silencia el registro y crea un mundo con una acción y un objetivo."""
@@ -271,19 +267,6 @@ class TestReprMundoEInforme(unittest.TestCase):
         self.assertEqual(
             repr(self.mundo._simulacion),
             "Simulacion(acciones=1, objetivos=1, tiempo_simulacion=0.0)",
-        )
-
-    def test_str_de_la_simulacion(self) -> None:
-        """Comprueba ``str()`` de la simulación: el tiempo y las acciones terminadas."""
-        simulacion = self.mundo._simulacion
-        self.assertEqual(
-            str(simulacion),
-            "Simulacion(tiempo_simulacion=0.00, acciones_terminadas=0/1)",
-        )
-        self.mundo.avanzar_hasta(math.inf)
-        self.assertEqual(
-            str(simulacion),
-            "Simulacion(tiempo_simulacion=1.00, acciones_terminadas=1/1)",
         )
 
     def test_instantanea(self) -> None:

@@ -203,13 +203,6 @@ class Simulacion:
             f"tiempo_simulacion={self._tiempo_simulacion!r})"
         )
 
-    def __str__(self) -> str:
-        terminadas = sum(accion.terminada for accion in self._acciones)
-        return (
-            f"Simulacion(tiempo_simulacion={self._tiempo_simulacion:.2f}, "
-            f"acciones_terminadas={terminadas}/{len(self._acciones)})"
-        )
-
     # ------------------------------------------------------------------
     # Validación al construir
     # ------------------------------------------------------------------
