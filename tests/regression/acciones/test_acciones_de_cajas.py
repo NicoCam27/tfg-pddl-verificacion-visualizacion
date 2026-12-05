@@ -27,7 +27,6 @@ from simulador_pddl.acciones import (
     Soltar,
 )
 from simulador_pddl.mundo import Mundo
-from simulador_pddl.objetivos import PersonaTieneContenido
 from simulador_pddl.objetos import (
     Brazo,
     Caja,
@@ -45,14 +44,12 @@ class TestEntregarCajaAPersona(unittest.TestCase):
     """``CogerCaja`` y ``EntregarCaja``: una caja se entrega a una persona."""
 
     def test_coger_y_entregar_entrega_la_caja(self) -> None:
-        """Comprueba que coger y entregar la caja da ``"VÁLIDO"`` y libera el brazo."""
+        """Comprueba que coger y entregar una caja la deja en manos de la persona."""
         deposito = Localizacion("deposito")
         brazo = Brazo("brazo")
         dron = Dron("dron1", deposito, [brazo])
         caja = Caja("caja1", deposito, COMIDA)
         persona = Persona("persona1", deposito, necesidades=COMIDA)
-
-        objetivos = [PersonaTieneContenido(persona, COMIDA)]
 
         acciones = [
             CogerCaja(dron=dron, brazo=brazo, caja=caja, inicio_sim=0, duracion_sim=1),
@@ -72,13 +69,14 @@ class TestEntregarCajaAPersona(unittest.TestCase):
             cajas=[caja],
             personas=[persona],
             contenidos=[COMIDA],
-            objetivos=objetivos,
         )
         informe = mundo.verificar()
 
         self.assertTrue(informe.ejecutable, informe.error)
-        self.assertEqual(informe.veredicto, informe.VALIDO)
         self.assertIsNone(brazo.caja)
+        self.assertEqual(persona.cajas_poseidas, [caja])
+        self.assertEqual(persona.necesidades, [])
+        self.assertIs(caja.propietario_actual, persona)
 
     def test_segunda_entrega_solapada_de_un_contenido_se_rechaza(self) -> None:
         """Comprueba que una persona no recibe dos veces el mismo contenido a la vez.
@@ -215,7 +213,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
         )
         informe = mundo.verificar()
 
-        self.assertEqual(informe.veredicto, informe.NO_EJECUTABLE)
+        self.assertFalse(informe.ejecutable)
         self.assertEqual(
             informe.error,
             "la caja caja1 no se puede entregar a la persona persona1: tiene "
@@ -225,6 +223,41 @@ class TestEntregarCajaAPersona(unittest.TestCase):
         self.assertEqual(persona.necesidades, [])
         self.assertIs(caja.propietario_actual, persona)
         self.assertIsNone(brazo.caja)
+
+    def test_la_caja_sigue_en_el_brazo_hasta_que_termina_entregar(self) -> None:
+        """Comprueba que ``EntregarCaja`` entrega la caja al terminar, no al empezar.
+
+        En t=2.5, a mitad de ``EntregarCaja``, el dron todavía sujeta la caja y la
+        persona todavía necesita su contenido.
+        """
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        persona = Persona("persona1", DEPOSITO, COMIDA)
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron, brazo, caja, inicio_sim=0, duracion_sim=1),
+                EntregarCaja(dron, brazo, caja, persona, inicio_sim=2, duracion_sim=3),
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[dron],
+            cajas=[caja],
+            personas=[persona],
+            contenidos=[COMIDA],
+        )
+
+        mundo.avanzar_hasta(2.5)
+
+        self.assertIs(brazo.caja, caja)
+        self.assertEqual(persona.cajas_poseidas, [])
+        self.assertEqual(persona.necesidades, [COMIDA])
+
+        informe = mundo.avanzar_hasta(math.inf)
+
+        self.assertTrue(informe.ejecutable, informe.error)
+        self.assertIsNone(brazo.caja)
+        self.assertEqual(persona.cajas_poseidas, [caja])
+        self.assertEqual(persona.necesidades, [])
 
 
 class TestSoltar(unittest.TestCase):
@@ -571,102 +604,4 @@ class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
         self.assertIs(informe.accion_fallida, acciones[2])
         self.assertEqual(
             informe.error, "la caja caja6 no se puede coger, pertenece al dron dron1"
-        )
-
-    def test_coger_soltar_coger_sin_solapar_sigue_funcionando(self) -> None:
-        """Comprueba que una acción puede empezar en el instante en que acaba otra.
-
-        El mismo plan, pero ``dron2`` empieza a coger ``caja6`` en t=2.7, el
-        ``tiempo_fin`` exacto de ``Soltar``, que a su vez empieza justo cuando termina
-        el primer ``CogerCaja`` (t=2.5). Es el caso más común en los planes de un
-        planificador real, y depende de que los finales de un instante se apliquen
-        antes que sus inicios (ver ``Simulacion._aplicar_suceso()``).
-        """
-        acciones = [
-            CogerCaja(
-                dron=self.dron1,
-                brazo=self.brazo1,
-                caja=self.caja6,
-                inicio_sim=2,
-                duracion_sim=0.5,
-            ),
-            Soltar(
-                dron=self.dron1,
-                brazo=self.brazo1,
-                caja=self.caja6,
-                inicio_sim=2.5,
-                duracion_sim=0.2,
-            ),
-            CogerCaja(
-                dron=self.dron2,
-                brazo=self.brazo2,
-                caja=self.caja6,
-                inicio_sim=2.7,
-                duracion_sim=0.9,
-            ),
-        ]
-        mundo = Mundo(acciones=acciones, **self._objetos())
-        informe = mundo.verificar()
-
-        self.assertTrue(informe.ejecutable, informe.error)
-        self.assertIsNone(self.brazo1.caja)
-        self.assertIs(self.brazo2.caja, self.caja6)
-        self.assertIs(self.caja6.propietario_actual, self.dron2)
-
-
-class TestInstanteObjetivoDeEntrega(unittest.TestCase):
-    """Un objetivo de entrega se logra al terminar ``EntregarCaja``, no al empezar."""
-
-    def setUp(self) -> None:
-        """Crea un plan cuyo ``EntregarCaja`` dura de 2 a 5."""
-        deposito = Localizacion("deposito")
-        self.brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [self.brazo])
-        self.caja = Caja("caja1", deposito, COMIDA)
-        self.persona = Persona("persona1", deposito, COMIDA)
-        self.mundo = Mundo(
-            acciones=[
-                CogerCaja(dron, self.brazo, self.caja, 0, 1),
-                EntregarCaja(dron, self.brazo, self.caja, self.persona, 2, 3),
-            ],
-            localizaciones=[deposito],
-            drones=[dron],
-            cajas=[self.caja],
-            personas=[self.persona],
-            contenidos=[COMIDA, MEDICINA, AGUA],
-            objetivos=[PersonaTieneContenido(self.persona, COMIDA)],
-        )
-
-    def test_objetivo_de_entrega_se_logra_al_terminar_la_entrega(self) -> None:
-        """Comprueba que el objetivo se anota en t=5, el final de ``EntregarCaja``.
-
-        Entregar la caja a la persona es el efecto ``at end`` de ``EntregarCaja``.
-        """
-        informe = self.mundo.verificar()
-
-        self.assertEqual(informe.veredicto, informe.VALIDO)
-        self.assertEqual(informe.estados_objetivos[0].logrado_en, 5)
-
-    def test_la_caja_sigue_en_el_brazo_mientras_dura_la_entrega(self) -> None:
-        """Comprueba que la caja sigue en el brazo hasta que termina ``EntregarCaja``.
-
-        En t=2.5 el dron todavía sujeta la caja, la persona todavía necesita su
-        contenido y el objetivo no se cumple. Pedir un informe en ese momento no
-        debe cambiar el instante que se anota después.
-        """
-        self.mundo.avanzar_hasta(2.5)
-
-        self.assertIs(self.brazo.caja, self.caja)
-        self.assertNotIn(self.caja, self.persona.cajas_poseidas)
-        self.assertEqual(self.persona.necesidades, [COMIDA])
-        estado = self.mundo._simulacion._crear_informe().estados_objetivos[0]
-        self.assertFalse(estado.cumplido)
-        self.assertIsNone(estado.logrado_en)
-
-        self.mundo.avanzar_hasta(math.inf)
-
-        self.assertIsNone(self.brazo.caja)
-        self.assertIn(self.caja, self.persona.cajas_poseidas)
-        self.assertEqual(
-            self.mundo._simulacion._crear_informe().estados_objetivos[0].logrado_en, 5
         )

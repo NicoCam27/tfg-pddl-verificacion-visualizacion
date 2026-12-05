@@ -452,3 +452,40 @@ class TestPeriodosDeObjetivos(unittest.TestCase):
         self.assertEqual(
             estado._texto_tiempos(), "se cumplió en t=2.00s y se rompió en t=3.00s"
         )
+
+
+class TestInstanteObjetivoDeEntrega(unittest.TestCase):
+    """Un objetivo de entrega se logra al terminar ``EntregarCaja``, no al empezar."""
+
+    def test_objetivo_de_entrega_se_logra_al_terminar_la_entrega(self) -> None:
+        """Comprueba que el objetivo se anota en t=5, el final de ``EntregarCaja``.
+
+        Entregar la caja a la persona es el efecto ``at end`` de ``EntregarCaja``,
+        que dura de t=2 a t=5.
+        """
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        persona = Persona("persona1", DEPOSITO, COMIDA)
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron, brazo, caja, 0, 1),
+                EntregarCaja(dron, brazo, caja, persona, 2, 3),
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[dron],
+            cajas=[caja],
+            personas=[persona],
+            contenidos=[COMIDA],
+            objetivos=[PersonaTieneContenido(persona, COMIDA)],
+        )
+
+        a_mitad = mundo.avanzar_hasta(2.5)
+
+        self.assertFalse(a_mitad.estados_objetivos[0].cumplido)
+        self.assertIsNone(a_mitad.estados_objetivos[0].logrado_en)
+
+        informe = mundo.verificar()
+
+        self.assertEqual(informe.veredicto, informe.VALIDO)
+        self.assertEqual(informe.estados_objetivos[0].logrado_en, 5)

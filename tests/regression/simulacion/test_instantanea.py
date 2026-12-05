@@ -12,7 +12,10 @@ import math
 import unittest
 from typing import TYPE_CHECKING, Any
 
-from regression.apoyo.contenidos_y_localizaciones import COMIDA
+from regression.apoyo.contenidos_y_localizaciones import (
+    COMIDA,
+    DEPOSITO,
+)
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -149,6 +152,118 @@ class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(transportador.localizacion, localizacion1)
+
+    def test_reiniciar_durante_una_carga_libera_el_hueco_reservado(self) -> None:
+        """Comprueba que ``reiniciar()`` a mitad de una carga no deja huecos reservados.
+
+        Después del reinicio el transportador se puede coger, y el plan se vuelve a
+        ejecutar.
+        """
+        brazo1 = Brazo("brazo1")
+        brazo2 = Brazo("brazo2")
+        dron1 = Dron("dron1", DEPOSITO, [brazo1])
+        dron2 = Dron("dron2", DEPOSITO, [brazo2])
+        caja1 = Caja("caja1", DEPOSITO, COMIDA)
+        transportador = Transportador("transportador1", DEPOSITO, 1)
+        objetos: dict[str, list[Any]] = {
+            "localizaciones": [DEPOSITO],
+            "drones": [dron1, dron2],
+            "cajas": [caja1],
+            "personas": [],
+            "contenidos": [COMIDA],
+            "transportadores": [transportador],
+        }
+        acciones = [
+            CogerCaja(dron1, brazo1, caja1, inicio_sim=0, duracion_sim=1),
+            PonerCajaEnTransportador(
+                dron1,
+                brazo1,
+                caja1,
+                transportador,
+                inicio_sim=1,
+                duracion_sim=4,
+            ),
+            CogerTransportador(
+                dron2,
+                brazo2,
+                transportador,
+                inicio_sim=5,
+                duracion_sim=1,
+            ),
+        ]
+        mundo = Mundo(acciones=acciones, **objetos)
+
+        mundo.avanzar_hasta(3.0)
+        mundo.reiniciar()
+
+        self.assertIsNone(brazo1.caja)
+        self.assertEqual(caja1.estado, Caja.DISPONIBLE)
+
+        informe = mundo.verificar()
+
+        self.assertTrue(informe.ejecutable, informe.error)
+        self.assertEqual(transportador.cajas_dentro, [caja1])
+        self.assertIs(transportador.propietario_actual, dron2)
+
+    def test_reiniciar_durante_una_descarga_deja_coger_el_transportador(self) -> None:
+        """Comprueba que ``reiniciar()`` a mitad de una descarga libera todo.
+
+        Un transportador no se puede coger mientras se saca una caja de él. Después
+        del reinicio no hay ninguna descarga en curso, así que un plan nuevo sobre
+        los mismos objetos puede cogerlo.
+        """
+        brazo1 = Brazo("brazo1")
+        brazo2 = Brazo("brazo2")
+        dron1 = Dron("dron1", DEPOSITO, [brazo1])
+        dron2 = Dron("dron2", DEPOSITO, [brazo2])
+        caja1 = Caja("caja1", DEPOSITO, COMIDA)
+        transportador = Transportador("transportador1", DEPOSITO, 1)
+        objetos: dict[str, list[Any]] = {
+            "localizaciones": [DEPOSITO],
+            "drones": [dron1, dron2],
+            "cajas": [caja1],
+            "personas": [],
+            "contenidos": [COMIDA],
+            "transportadores": [transportador],
+        }
+        acciones = [
+            CogerCaja(dron1, brazo1, caja1, inicio_sim=0, duracion_sim=1),
+            PonerCajaEnTransportador(
+                dron1,
+                brazo1,
+                caja1,
+                transportador,
+                inicio_sim=1,
+                duracion_sim=1,
+            ),
+            SacarCajaDeTransportador(
+                dron1,
+                brazo1,
+                caja1,
+                transportador,
+                inicio_sim=2,
+                duracion_sim=4,
+            ),
+        ]
+        mundo = Mundo(acciones=acciones, **objetos)
+
+        # A mitad de SacarCajaDeTransportador.
+        mundo.avanzar_hasta(4.0)
+        mundo.reiniciar()
+
+        coger = [
+            CogerTransportador(
+                dron2,
+                brazo2,
+                transportador,
+                inicio_sim=0,
+                duracion_sim=1,
+            ),
+        ]
+        informe = Mundo(acciones=coger, **objetos).verificar()
+
+        self.assertTrue(informe.ejecutable, informe.error)
+        self.assertIs(transportador.propietario_actual, dron2)
 
     def test_reiniciar_restaura_todo_el_estado_en_cualquier_instante(self) -> None:
         """Comprueba que ``reiniciar()`` devuelve cada objeto a su estado inicial.

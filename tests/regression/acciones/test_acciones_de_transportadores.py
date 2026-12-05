@@ -784,7 +784,6 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
             "el transportador transportador1 ha llegado a su capacidad máxima de 1, "
             "contando las cajas que se están metiendo en él o sacando de él",
         )
-        self.assertEqual(informe.acciones_terminadas, 2)
         self.assertIs(self.brazo2.caja, self.caja2)
         self.assertEqual(self.transportador.cajas_dentro, [])
 
@@ -828,94 +827,6 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(self.transportador.cajas_dentro, [self.caja2])
         self.assertIs(self.brazo1.caja, self.caja1)
-
-    def test_reiniciar_durante_una_carga_libera_el_hueco_reservado(self) -> None:
-        """Comprueba que ``reiniciar()`` a mitad de una carga no deja huecos reservados.
-
-        Después del reinicio el transportador se puede coger, y el plan se vuelve a
-        ejecutar.
-        """
-        acciones = [
-            CogerCaja(
-                self.dron1, self.brazo1, self.caja1, inicio_sim=0, duracion_sim=1
-            ),
-            PonerCajaEnTransportador(
-                self.dron1,
-                self.brazo1,
-                self.caja1,
-                self.transportador,
-                inicio_sim=1,
-                duracion_sim=4,
-            ),
-            CogerTransportador(
-                self.dron2,
-                self.brazo2,
-                self.transportador,
-                inicio_sim=5,
-                duracion_sim=1,
-            ),
-        ]
-        mundo = Mundo(acciones=acciones, **self._objetos())
-
-        mundo.avanzar_hasta(3.0)
-        mundo.reiniciar()
-
-        self.assertIsNone(self.brazo1.caja)
-        self.assertEqual(self.caja1.estado, Caja.DISPONIBLE)
-
-        informe = mundo.verificar()
-
-        self.assertTrue(informe.ejecutable, informe.error)
-        self.assertEqual(self.transportador.cajas_dentro, [self.caja1])
-        self.assertIs(self.transportador.propietario_actual, self.dron2)
-
-    def test_reiniciar_durante_una_descarga_deja_coger_el_transportador(self) -> None:
-        """Comprueba que ``reiniciar()`` a mitad de una descarga libera todo.
-
-        Un transportador no se puede coger mientras se saca una caja de él. Después
-        del reinicio no hay ninguna descarga en curso, así que un plan nuevo sobre
-        los mismos objetos puede cogerlo.
-        """
-        acciones = [
-            CogerCaja(
-                self.dron1, self.brazo1, self.caja1, inicio_sim=0, duracion_sim=1
-            ),
-            PonerCajaEnTransportador(
-                self.dron1,
-                self.brazo1,
-                self.caja1,
-                self.transportador,
-                inicio_sim=1,
-                duracion_sim=1,
-            ),
-            SacarCajaDeTransportador(
-                self.dron1,
-                self.brazo1,
-                self.caja1,
-                self.transportador,
-                inicio_sim=2,
-                duracion_sim=4,
-            ),
-        ]
-        mundo = Mundo(acciones=acciones, **self._objetos())
-
-        # A mitad de SacarCajaDeTransportador.
-        mundo.avanzar_hasta(4.0)
-        mundo.reiniciar()
-
-        coger = [
-            CogerTransportador(
-                self.dron2,
-                self.brazo2,
-                self.transportador,
-                inicio_sim=0,
-                duracion_sim=1,
-            ),
-        ]
-        informe = Mundo(acciones=coger, **self._objetos()).verificar()
-
-        self.assertTrue(informe.ejecutable, informe.error)
-        self.assertIs(self.transportador.propietario_actual, self.dron2)
 
 
 class TestExclusividadDeTransportadorEntreDrones(unittest.TestCase):

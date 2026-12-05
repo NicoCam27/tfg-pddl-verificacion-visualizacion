@@ -18,13 +18,17 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
-from regression.apoyo.contenidos_y_localizaciones import COMIDA
+from regression.apoyo.contenidos_y_localizaciones import (
+    COMIDA,
+    DEPOSITO,
+)
 from simulador_pddl.acciones import (
     CogerCaja,
     EntregarCaja,
     Mover,
     PonerCajaEnTransportador,
     SacarCajaDeTransportador,
+    Soltar,
 )
 from simulador_pddl.mundo import Mundo
 from simulador_pddl.objetivos import PersonaTieneContenido
@@ -400,3 +404,40 @@ class TestInicioSimultaneoDeDescargaYCarga(unittest.TestCase):
             "máxima de 3, contando las cajas que se están metiendo en él o "
             "sacando de él",
         )
+
+
+class TestRelevoEnElMismoInstante(unittest.TestCase):
+    """Una acción puede empezar en el instante en que termina otra."""
+
+    def test_una_accion_puede_empezar_en_el_instante_en_que_acaba_otra(self) -> None:
+        """Comprueba que los finales de un instante se aplican antes que sus inicios.
+
+        ``dron1`` coge la caja de t=2 a t=2.5 y la suelta de t=2.5 a t=2.7, y
+        ``dron2`` empieza a cogerla en t=2.7: cada acción empieza en el instante
+        exacto en que termina la anterior. Es el caso más común en los planes de un
+        planificador real (ver ``Simulacion._aplicar_suceso()``).
+        """
+        brazo1 = Brazo("brazo1")
+        brazo2 = Brazo("brazo2")
+        dron1 = Dron("dron1", DEPOSITO, [brazo1])
+        dron2 = Dron("dron2", DEPOSITO, [brazo2])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron1, brazo1, caja, inicio_sim=2, duracion_sim=0.5),
+                Soltar(dron1, brazo1, caja, inicio_sim=2.5, duracion_sim=0.2),
+                CogerCaja(dron2, brazo2, caja, inicio_sim=2.7, duracion_sim=0.9),
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[dron1, dron2],
+            cajas=[caja],
+            personas=[],
+            contenidos=[COMIDA],
+        )
+
+        informe = mundo.verificar()
+
+        self.assertTrue(informe.ejecutable, informe.error)
+        self.assertIsNone(brazo1.caja)
+        self.assertIs(brazo2.caja, caja)
+        self.assertIs(caja.propietario_actual, dron2)
