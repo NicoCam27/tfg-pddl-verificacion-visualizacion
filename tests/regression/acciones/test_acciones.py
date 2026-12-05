@@ -325,153 +325,64 @@ class TestAccionesDeSoloLectura(unittest.TestCase):
 class TestDescripcionAutomatica(unittest.TestCase):
     """La descripción que recibe una acción cuando no se da ninguna."""
 
-    def setUp(self) -> None:
-        """Crea un objeto de cada tipo para las acciones."""
-        self.brazo = Brazo("brazo")
-        self.dron = Dron("dron1", DEPOSITO, [self.brazo])
-        self.caja = Caja("caja1", DEPOSITO, COMIDA)
-        self.persona = Persona("persona1", DEPOSITO, necesidades=COMIDA)
-        self.transportador = Transportador("transportador1", DEPOSITO, 4)
-
     def test_cada_accion_tiene_la_descripcion_automatica_esperada(self) -> None:
-        """Comprueba la descripción generada de cada una de las nueve acciones."""
-        casos = [
-            (
-                Mover(
-                    dron=self.dron,
-                    origen=DEPOSITO,
-                    destino=LOCALIZACION1,
-                    inicio_sim=0.5,
-                    duracion_sim=2,
-                ),
-                (
-                    "Mover(dron=dron1, origen=deposito, destino=localizacion1, "
-                    "inicio_sim=0.5, duracion_sim=2)"
-                ),
-            ),
-            (
-                CogerCaja(
-                    dron=self.dron,
-                    brazo=self.brazo,
-                    caja=self.caja,
-                    inicio_sim=0.5,
-                    duracion_sim=2,
-                ),
-                (
-                    "CogerCaja(dron=dron1, brazo=brazo, caja=caja1, "
-                    "inicio_sim=0.5, duracion_sim=2)"
-                ),
-            ),
-            (
-                EntregarCaja(
-                    dron=self.dron,
-                    brazo=self.brazo,
-                    caja=self.caja,
-                    persona=self.persona,
-                    inicio_sim=0.5,
-                    duracion_sim=2,
-                ),
-                (
-                    "EntregarCaja(dron=dron1, brazo=brazo, caja=caja1, "
-                    "persona=persona1, inicio_sim=0.5, duracion_sim=2)"
-                ),
-            ),
-            (
-                Soltar(
-                    dron=self.dron,
-                    brazo=self.brazo,
-                    caja=self.caja,
-                    inicio_sim=0.5,
-                    duracion_sim=2,
-                ),
-                (
-                    "Soltar(dron=dron1, brazo=brazo, caja=caja1, "
-                    "inicio_sim=0.5, duracion_sim=2)"
-                ),
-            ),
-            (
-                CogerTransportador(
-                    dron=self.dron,
-                    brazo=self.brazo,
-                    transportador=self.transportador,
-                    inicio_sim=0.5,
-                    duracion_sim=2,
-                ),
-                (
-                    "CogerTransportador(dron=dron1, brazo=brazo, "
-                    "transportador=transportador1, inicio_sim=0.5, duracion_sim=2)"
-                ),
-            ),
-            (
-                SoltarTransportador(
-                    dron=self.dron,
-                    brazo=self.brazo,
-                    transportador=self.transportador,
-                    inicio_sim=0.5,
-                    duracion_sim=2,
-                ),
-                (
-                    "SoltarTransportador(dron=dron1, brazo=brazo, "
-                    "transportador=transportador1, inicio_sim=0.5, duracion_sim=2)"
-                ),
-            ),
-            (
-                MoverTransportador(
-                    dron=self.dron,
-                    brazo=self.brazo,
-                    transportador=self.transportador,
-                    origen=DEPOSITO,
-                    destino=LOCALIZACION1,
-                    inicio_sim=0.5,
-                    duracion_sim=2,
-                ),
-                (
-                    "MoverTransportador(dron=dron1, brazo=brazo, "
-                    "transportador=transportador1, origen=deposito, "
-                    "destino=localizacion1, inicio_sim=0.5, duracion_sim=2)"
-                ),
-            ),
-            (
-                PonerCajaEnTransportador(
-                    dron=self.dron,
-                    brazo=self.brazo,
-                    caja=self.caja,
-                    transportador=self.transportador,
-                    inicio_sim=0.5,
-                    duracion_sim=2,
-                ),
-                (
-                    "PonerCajaEnTransportador(dron=dron1, brazo=brazo, caja=caja1, "
-                    "transportador=transportador1, inicio_sim=0.5, duracion_sim=2)"
-                ),
-            ),
-            (
-                SacarCajaDeTransportador(
-                    dron=self.dron,
-                    brazo=self.brazo,
-                    caja=self.caja,
-                    transportador=self.transportador,
-                    inicio_sim=0.5,
-                    duracion_sim=2,
-                ),
-                (
-                    "SacarCajaDeTransportador(dron=dron1, brazo=brazo, caja=caja1, "
-                    "transportador=transportador1, inicio_sim=0.5, duracion_sim=2)"
-                ),
-            ),
-        ]
-        for accion, esperado in casos:
-            with self.subTest(accion=type(accion).__name__):
-                self.assertEqual(accion.desc, esperado)
+        """Comprueba la descripción generada de cada una de las nueve acciones.
 
-    def test_desc_none_genera_la_descripcion(self) -> None:
-        """Comprueba que ``desc=None`` equivale a no dar ninguna descripción."""
-        accion = CogerCaja(self.dron, self.brazo, self.caja, 0, desc=None)
-        self.assertEqual(
-            accion.desc,
-            "CogerCaja(dron=dron1, brazo=brazo, caja=caja1, inicio_sim=0, "
-            "duracion_sim=1.0)",
-        )
+        Los textos esperados se escriben a mano a propósito: si se reordenan o se
+        renombran las claves de ``objetos``, la descripción cambia y la prueba
+        falla. Dar ``desc=None`` equivale a no dar ninguna descripción.
+        """
+        esperadas: dict[type[Accion], str] = {
+            Mover: (
+                "Mover(dron=dron1, origen=deposito, destino=localizacion1, "
+                "inicio_sim=0.5, duracion_sim=2)"
+            ),
+            CogerCaja: (
+                "CogerCaja(dron=dron1, brazo=brazo, caja=caja1, inicio_sim=0.5, "
+                "duracion_sim=2)"
+            ),
+            EntregarCaja: (
+                "EntregarCaja(dron=dron1, brazo=brazo, caja=caja1, persona=persona1, "
+                "inicio_sim=0.5, duracion_sim=2)"
+            ),
+            Soltar: (
+                "Soltar(dron=dron1, brazo=brazo, caja=caja1, inicio_sim=0.5, "
+                "duracion_sim=2)"
+            ),
+            CogerTransportador: (
+                "CogerTransportador(dron=dron1, brazo=brazo, "
+                "transportador=transportador1, inicio_sim=0.5, duracion_sim=2)"
+            ),
+            SoltarTransportador: (
+                "SoltarTransportador(dron=dron1, brazo=brazo, "
+                "transportador=transportador1, inicio_sim=0.5, duracion_sim=2)"
+            ),
+            MoverTransportador: (
+                "MoverTransportador(dron=dron1, brazo=brazo, "
+                "transportador=transportador1, origen=deposito, destino=localizacion1, "
+                "inicio_sim=0.5, duracion_sim=2)"
+            ),
+            PonerCajaEnTransportador: (
+                "PonerCajaEnTransportador(dron=dron1, brazo=brazo, caja=caja1, "
+                "transportador=transportador1, inicio_sim=0.5, duracion_sim=2)"
+            ),
+            SacarCajaDeTransportador: (
+                "SacarCajaDeTransportador(dron=dron1, brazo=brazo, caja=caja1, "
+                "transportador=transportador1, inicio_sim=0.5, duracion_sim=2)"
+            ),
+        }
+        argumentos = argumentos_de_cada_accion()
+        self.assertEqual(set(esperadas), set(argumentos))
+
+        for cls, descripcion in esperadas.items():
+            with self.subTest(cls=cls.__name__):
+                accion = cls(**argumentos[cls], inicio_sim=0.5, duracion_sim=2)
+                con_none = cls(
+                    **argumentos[cls], inicio_sim=0.5, duracion_sim=2, desc=None
+                )
+
+                self.assertEqual(accion.desc, descripcion)
+                self.assertEqual(con_none.desc, descripcion)
 
 
 class TestReprAcciones(unittest.TestCase):
