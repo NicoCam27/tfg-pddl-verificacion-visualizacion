@@ -14,8 +14,6 @@ informe.
 
 from __future__ import annotations
 
-import contextlib
-import io
 import logging
 import unittest
 from typing import TYPE_CHECKING
@@ -76,8 +74,7 @@ class TestStrObjetos(unittest.TestCase):
             transportadores=[self.transportador],
             objetivos=[],
         )
-        with contextlib.redirect_stdout(io.StringIO()):
-            informe = mundo.simulacion_texto()
+        informe = mundo.verificar()
         self.assertTrue(informe.ejecutable, informe.error)
 
     def test_caja_entregada_y_su_persona(self) -> None:
@@ -291,8 +288,7 @@ class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):
             "cumplido=False)]",
         )
 
-        with contextlib.redirect_stdout(io.StringIO()):
-            despues = self.mundo.simulacion_texto()
+        despues = self.mundo.verificar()
         self.assertEqual(repr(despues), "InformeVerificacion(veredicto='VÁLIDO')")
         self.assertEqual(
             repr(despues.estados_objetivos[0]),

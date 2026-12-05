@@ -11,8 +11,6 @@ objetivo, ni los valores y los objetos de una acción.
 
 from __future__ import annotations
 
-import contextlib
-import io
 import logging
 import unittest
 from typing import TYPE_CHECKING, Any
@@ -1088,8 +1086,7 @@ class TestExcepcionesSimulacion(unittest.TestCase):
         )
         logging.disable(logging.CRITICAL)
         self.addCleanup(logging.disable, logging.NOTSET)
-        with contextlib.redirect_stdout(io.StringIO()):
-            mundo.simulacion_texto()
+        mundo.verificar()
         self.assertNotIn(COMIDA, self.persona.necesidades)
 
         mundo_siguiente = Mundo(

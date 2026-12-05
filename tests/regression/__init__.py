@@ -3,7 +3,7 @@
 Se ejecuta desde la raíz del repositorio después de cada cambio en la
 biblioteca, para comprobar que todo sigue funcionando como se espera:
 
-    python -m unittest discover -s tests/regression -p "test_*.py"
+    python -m unittest discover -s tests/regression -t tests -p "test_*.py"
 
 Las pruebas cubren:
 

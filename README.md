@@ -357,7 +357,7 @@ pip install -e . --group dev
 El directorio `tests/regression/` contiene la batería de pruebas de regresión, que conviene ejecutar después de cada cambio en la biblioteca:
 
 ```bash
-python -m unittest discover -s tests/regression -p "test_*.py"
+python -m unittest discover -s tests/regression -t tests -p "test_*.py"
 ```
 
 ## Tecnologías utilizadas

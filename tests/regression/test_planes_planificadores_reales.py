@@ -20,8 +20,6 @@ detectar el error.
 
 from __future__ import annotations
 
-import contextlib
-import io
 import logging
 import runpy
 import unittest
@@ -88,8 +86,7 @@ class TestPlanesPlanificadoresReales(unittest.TestCase):
                     "veredicto_esperado", InformeVerificacion.VALIDO
                 )
 
-                with contextlib.redirect_stdout(io.StringIO()):
-                    informe = mundo.simulacion_texto()
+                informe = mundo.verificar()
 
                 self.assertEqual(informe.veredicto, esperado, informe.resumen())
 

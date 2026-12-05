@@ -13,8 +13,6 @@ veredicto no depende de la duración elegida para los pasos.
 
 from __future__ import annotations
 
-import contextlib
-import io
 import unittest
 from typing import TYPE_CHECKING
 
@@ -38,12 +36,6 @@ CONTENIDOS = (COMIDA, MEDICINA)
 
 # Duraciones de paso con las que se repite cada plan: la convención (1) y otras.
 DURACIONES_PASO = (1, 5, 0.5)
-
-
-def ejecutar_plan(mundo: Mundo) -> InformeVerificacion:
-    """Ejecuta el plan en modo texto, sin imprimir, y devuelve su informe."""
-    with contextlib.redirect_stdout(io.StringIO()):
-        return mundo.simulacion_texto()
 
 
 def construir_mundo(duracion_paso: float, *, omitir_regreso: bool = False) -> Mundo:
@@ -105,7 +97,7 @@ class TestPlanesClasicos(unittest.TestCase):
 
     def test_plan_clasico_que_resuelve_el_problema_es_valido(self) -> None:
         """Comprueba que un plan clásico que resuelve el problema es ``"VÁLIDO"``."""
-        informe = ejecutar_plan(construir_mundo(1))
+        informe = construir_mundo(1).verificar()
 
         self.assertEqual(informe.veredicto, InformeVerificacion.VALIDO)
         self.assertEqual(informe.acciones_terminadas, 7)
@@ -136,7 +128,7 @@ class TestPlanesClasicos(unittest.TestCase):
             objetivos=[PersonaTieneContenido(persona, COMIDA)],
         )
 
-        informe = ejecutar_plan(mundo)
+        informe = mundo.verificar()
 
         self.assertEqual(informe.veredicto, InformeVerificacion.VALIDO)
         self.assertEqual(informe.estados_objetivos[0].logrado_en, 3)
@@ -147,7 +139,7 @@ class TestPlanesClasicos(unittest.TestCase):
         Sin el regreso al depósito, el paso 3 intenta coger ``caja2`` desde
         ``loc1``: terminan los pasos 0, 1 y 2, y la ejecución se detiene ahí.
         """
-        informe = ejecutar_plan(construir_mundo(1, omitir_regreso=True))
+        informe = construir_mundo(1, omitir_regreso=True).verificar()
 
         self.assertEqual(informe.veredicto, InformeVerificacion.NO_EJECUTABLE)
         self.assertEqual(informe.acciones_terminadas, 3)
@@ -168,7 +160,7 @@ class TestDuracionDelPaso(unittest.TestCase):
         """
         for duracion in DURACIONES_PASO:
             with self.subTest(duracion_paso=duracion):
-                informe = ejecutar_plan(construir_mundo(duracion))
+                informe = construir_mundo(duracion).verificar()
 
                 self.assertEqual(informe.veredicto, InformeVerificacion.VALIDO)
                 logrados = [e.logrado_en for e in informe.estados_objetivos]
@@ -181,7 +173,7 @@ class TestDuracionDelPaso(unittest.TestCase):
         errores = []
         for duracion in DURACIONES_PASO:
             with self.subTest(duracion_paso=duracion):
-                informe = ejecutar_plan(construir_mundo(duracion, omitir_regreso=True))
+                informe = construir_mundo(duracion, omitir_regreso=True).verificar()
 
                 self.assertEqual(informe.veredicto, InformeVerificacion.NO_EJECUTABLE)
                 self.assertEqual(informe.acciones_terminadas, 3)

@@ -189,14 +189,9 @@ class TestInformeNoSigueALaSimulacion(unittest.TestCase):
             objetivos=[PersonaTieneContenido(persona, COMIDA)],
         )
 
-    def ejecutar_plan(self) -> InformeVerificacion:
-        """Ejecuta el plan en modo texto, sin imprimir, y devuelve su informe."""
-        with contextlib.redirect_stdout(io.StringIO()):
-            return self.mundo.simulacion_texto()
-
     def test_informe_no_cambia_tras_reiniciar(self) -> None:
         """Comprueba que ``reiniciar()`` no cambia un informe ya devuelto."""
-        informe = self.ejecutar_plan()
+        informe = self.mundo.verificar()
         self.assertEqual(informe.veredicto, informe.VALIDO)
         logrado_en = informe.estados_objetivos[0].logrado_en
         instante = informe.instante
@@ -213,16 +208,16 @@ class TestInformeNoSigueALaSimulacion(unittest.TestCase):
         informe_antes = self.mundo._simulacion._crear_informe()
         self.assertEqual(informe_antes.veredicto, informe_antes.INCOMPLETO)
 
-        self.ejecutar_plan()
+        self.mundo.verificar()
 
         self.assertEqual(informe_antes.veredicto, informe_antes.INCOMPLETO)
         self.assertIsNone(informe_antes.estados_objetivos[0].logrado_en)
 
     def test_nueva_ejecucion_tras_reiniciar_da_un_nuevo_informe_valido(self) -> None:
         """Comprueba que una segunda ejecución da otro informe, también ``"VÁLIDO"``."""
-        primero = self.ejecutar_plan()
+        primero = self.mundo.verificar()
         self.mundo.reiniciar()
-        segundo = self.ejecutar_plan()
+        segundo = self.mundo.verificar()
 
         self.assertEqual(primero.veredicto, primero.VALIDO)
         self.assertEqual(segundo.veredicto, segundo.VALIDO)
@@ -252,8 +247,7 @@ class TestExplicacionFalloNoSigueALaSimulacion(unittest.TestCase):
 
     def test_explicacion_no_cambia_tras_reiniciar(self) -> None:
         """Comprueba que ``reiniciar()`` no cambia la explicación de un fallo."""
-        with contextlib.redirect_stdout(io.StringIO()):
-            informe = self.mundo.simulacion_texto()
+        informe = self.mundo.verificar()
         esperado = (
             "el dron dron1 está en la localización otro_sitio, "
             "no en la localización meta"
@@ -409,8 +403,7 @@ class TestPlanSinObjetivos(unittest.TestCase):
             contenidos=[],
             objetivos=objetivos_para(dron, localizacion1),
         )
-        with contextlib.redirect_stdout(io.StringIO()):
-            return mundo.simulacion_texto()
+        return mundo.verificar()
 
     def test_plan_terminado_sin_objetivos_es_ejecutable_no_es_valido(self) -> None:
         """Comprueba que un plan sin objetivos es ``"EJECUTABLE"``.
@@ -461,8 +454,7 @@ class TestPlanSinObjetivos(unittest.TestCase):
             personas=[],
             contenidos=[],
         )
-        with contextlib.redirect_stdout(io.StringIO()):
-            informe = mundo.simulacion_texto()
+        informe = mundo.verificar()
 
         self.assertEqual(informe.veredicto, informe.EJECUTABLE)
 
@@ -489,8 +481,7 @@ class TestPeriodosDeObjetivos(unittest.TestCase):
             contenidos=[],
             objetivos=[DronEnLocalizacion(self.dron, self.deposito)],
         )
-        with contextlib.redirect_stdout(io.StringIO()):
-            return mundo.simulacion_texto()
+        return mundo.verificar()
 
     def test_objetivo_que_se_cumple_se_rompe_y_se_vuelve_a_cumplir(self) -> None:
         """Comprueba que ``logrado_en`` es el inicio del último periodo.
@@ -561,8 +552,7 @@ class TestInstanteObjetivoDeEntrega(unittest.TestCase):
 
         Entregar la caja a la persona es el efecto ``at end`` de ``EntregarCaja``.
         """
-        with contextlib.redirect_stdout(io.StringIO()):
-            informe = self.mundo.simulacion_texto()
+        informe = self.mundo.verificar()
 
         self.assertEqual(informe.veredicto, informe.VALIDO)
         self.assertEqual(informe.estados_objetivos[0].logrado_en, 5)

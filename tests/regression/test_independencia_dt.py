@@ -42,7 +42,7 @@ CONTENIDOS = (COMIDA,)
 VALORES_DT = (0.001, 0.01, 0.1, 1, 10)
 
 
-def ejecutar_plan(mundo: Mundo, dt: float) -> InformeVerificacion:
+def ejecutar_por_tics(mundo: Mundo, dt: float) -> InformeVerificacion:
     """Ejecuta el plan avanzando ``dt`` segundos en cada tic y devuelve su informe.
 
     Avanza ``dt`` segundos cada vez hasta que el plan termina o falla una acción,
@@ -198,7 +198,7 @@ class TestVeredictoNoDependeDeDt(unittest.TestCase):
         """
         for dt in VALORES_DT:
             with self.subTest(dt=dt):
-                informe = ejecutar_plan(crear_cadena_corta(), dt)
+                informe = ejecutar_por_tics(crear_cadena_corta(), dt)
 
                 self.assertEqual(
                     informe.veredicto, InformeVerificacion.VALIDO, informe.error
@@ -214,7 +214,7 @@ class TestVeredictoNoDependeDeDt(unittest.TestCase):
         """
         for dt in VALORES_DT:
             with self.subTest(dt=dt):
-                informe = ejecutar_plan(crear_carrera_por_transportador(), dt)
+                informe = ejecutar_por_tics(crear_carrera_por_transportador(), dt)
 
                 self.assertEqual(informe.veredicto, InformeVerificacion.NO_EJECUTABLE)
                 self.assertEqual(
@@ -231,7 +231,7 @@ class TestVeredictoNoDependeDeDt(unittest.TestCase):
         """
         tiempos_logrados = set()
         for dt in VALORES_DT:
-            informe = ejecutar_plan(crear_cadena_corta(), dt)
+            informe = ejecutar_por_tics(crear_cadena_corta(), dt)
             tiempos_logrados.add(informe.estados_objetivos[0].logrado_en)
 
         self.assertEqual(len(tiempos_logrados), 1, tiempos_logrados)
@@ -245,7 +245,7 @@ class TestVeredictoNoDependeDeDt(unittest.TestCase):
         for dt in VALORES_DT:
             with self.subTest(dt=dt):
                 mundo = crear_mover_largo()
-                ejecutar_plan(mundo, dt)
+                ejecutar_por_tics(mundo, dt)
 
                 self.assertEqual(mundo._simulacion._tiempo_simulacion, 7)
 
