@@ -170,25 +170,6 @@ class TestAccionesInstanciables(unittest.TestCase):
 class TestExcepcionesAcciones(unittest.TestCase):
     """Cada acción rechaza argumentos incorrectos al construirse."""
 
-    def setUp(self) -> None:
-        """Crea un objeto de cada tipo y un brazo que no es de ningún dron."""
-        self.brazo = Brazo("brazo")
-        self.otro_brazo = Brazo("otro-brazo")
-        self.dron = Dron("dron1", DEPOSITO, [self.brazo])
-        self.caja = Caja("caja1", DEPOSITO, COMIDA)
-        self.persona = Persona("persona1", DEPOSITO, COMIDA)
-        self.transportador = Transportador("transportador1", DEPOSITO, 4)
-
-    def test_argumentos_validos_construyen_todas_las_acciones(self) -> None:
-        """Comprueba que los argumentos de los que parten las otras pruebas son válidos.
-
-        Sin esto, una prueba de abajo podría pasar por un error en
-        ``argumentos_de_cada_accion()`` y no por el valor incorrecto que prueba.
-        """
-        for cls, argumentos in argumentos_de_cada_accion().items():
-            with self.subTest(cls=cls.__name__):
-                cls(**argumentos, inicio_sim=0, duracion_sim=1)
-
     def test_tipo_de_objeto_incorrecto_en_cualquier_argumento(self) -> None:
         """Comprueba que cada acción rechaza un argumento objeto de otro tipo."""
         for cls, argumentos in argumentos_de_cada_accion().items():
@@ -202,71 +183,66 @@ class TestExcepcionesAcciones(unittest.TestCase):
 
     def test_brazo_de_otro_dron(self) -> None:
         """Comprueba que una acción rechaza un brazo que no es de su dron."""
+        otro_brazo = Brazo("otro-brazo")
         for cls, argumentos in argumentos_de_cada_accion().items():
             if "brazo" not in argumentos:
                 continue
-            incorrecto = {**argumentos, "brazo": self.otro_brazo}
+            incorrecto = {**argumentos, "brazo": otro_brazo}
             with self.subTest(cls=cls.__name__), self.assertRaises(ValueError):
                 cls(**incorrecto, inicio_sim=0, duracion_sim=1)
 
     def test_tipo_de_inicio_sim_incorrecto(self) -> None:
         """Comprueba que un ``inicio_sim`` no numérico lanza ``TypeError``."""
-        for inicio_sim in NO_NUMEROS:
-            with self.subTest(inicio_sim=inicio_sim), self.assertRaises(TypeError):
-                CogerCaja(self.dron, self.brazo, self.caja, inicio_sim)  # type: ignore[arg-type]
+        for cls, argumentos in argumentos_de_cada_accion().items():
+            for inicio_sim in NO_NUMEROS:
+                with (
+                    self.subTest(cls=cls.__name__, inicio_sim=inicio_sim),
+                    self.assertRaises(TypeError),
+                ):
+                    cls(**argumentos, inicio_sim=inicio_sim)  # type: ignore[arg-type]
 
     def test_inicio_sim_tiene_que_ser_cero_o_mayor_y_finito(self) -> None:
         """Comprueba que se rechaza un ``inicio_sim`` negativo, infinito o NaN."""
-        for inicio_sim in (-1, -0.5, float("inf"), float("nan")):
-            with self.subTest(inicio_sim=inicio_sim), self.assertRaises(ValueError):
-                CogerCaja(self.dron, self.brazo, self.caja, inicio_sim)
+        for cls, argumentos in argumentos_de_cada_accion().items():
+            for inicio_sim in (-1, -0.5, float("inf"), float("nan")):
+                with (
+                    self.subTest(cls=cls.__name__, inicio_sim=inicio_sim),
+                    self.assertRaises(ValueError),
+                ):
+                    cls(**argumentos, inicio_sim=inicio_sim)
 
     def test_tipo_de_duracion_sim_incorrecto(self) -> None:
         """Comprueba que una ``duracion_sim`` no numérica lanza ``TypeError``."""
-        for duracion_sim in NO_NUMEROS:
-            with (
-                self.subTest(duracion_sim=duracion_sim),
-                self.assertRaises(TypeError),
-            ):
-                CogerCaja(self.dron, self.brazo, self.caja, 0, duracion_sim)  # type: ignore[arg-type]
+        for cls, argumentos in argumentos_de_cada_accion().items():
+            for duracion_sim in NO_NUMEROS:
+                with (
+                    self.subTest(cls=cls.__name__, duracion_sim=duracion_sim),
+                    self.assertRaises(TypeError),
+                ):
+                    cls(**argumentos, inicio_sim=0, duracion_sim=duracion_sim)  # type: ignore[arg-type]
 
     def test_duracion_sim_tiene_que_ser_mayor_que_cero_y_finita(self) -> None:
         """Comprueba que se rechaza una ``duracion_sim`` fuera de rango.
 
         Una de 0 o menos, infinita o NaN lanza ``ValueError``.
         """
-        for duracion_sim in (0, -1, float("inf"), float("nan")):
-            with (
-                self.subTest(duracion_sim=duracion_sim),
-                self.assertRaises(ValueError),
-            ):
-                CogerCaja(self.dron, self.brazo, self.caja, 0, duracion_sim)
+        for cls, argumentos in argumentos_de_cada_accion().items():
+            for duracion_sim in (0, -1, float("inf"), float("nan")):
+                with (
+                    self.subTest(cls=cls.__name__, duracion_sim=duracion_sim),
+                    self.assertRaises(ValueError),
+                ):
+                    cls(**argumentos, inicio_sim=0, duracion_sim=duracion_sim)
 
     def test_tipo_de_desc_incorrecto(self) -> None:
         """Comprueba que una ``desc`` que no es una cadena lanza ``TypeError``."""
-        for desc in (5, ["una descripción"]):
-            with self.subTest(desc=desc), self.assertRaises(TypeError):
-                CogerCaja(self.dron, self.brazo, self.caja, 0, 1, desc)  # type: ignore[arg-type]
-
-    def test_cada_accion_comprueba_sus_tiempos(self) -> None:
-        """Comprueba que todas las acciones validan sus tiempos, no solo una.
-
-        Cada una rechaza un tiempo de tipo incorrecto (``TypeError``) y uno fuera de
-        rango (``ValueError``).
-        """
-        casos: list[tuple[str, Any, Any, type[Exception]]] = [
-            ("tipo de inicio", "1", 1, TypeError),
-            ("tipo de duracion", 0, "1", TypeError),
-            ("inicio", -1, 1, ValueError),
-            ("duracion", 0, 0, ValueError),
-        ]
         for cls, argumentos in argumentos_de_cada_accion().items():
-            for incorrecto, inicio_sim, duracion_sim, error in casos:
+            for desc in (5, ["una descripción"]):
                 with (
-                    self.subTest(cls=cls.__name__, incorrecto=incorrecto),
-                    self.assertRaises(error),
+                    self.subTest(cls=cls.__name__, desc=desc),
+                    self.assertRaises(TypeError),
                 ):
-                    cls(**argumentos, inicio_sim=inicio_sim, duracion_sim=duracion_sim)
+                    cls(**argumentos, inicio_sim=0, desc=desc)  # type: ignore[arg-type]
 
     def test_acciones_de_movimiento_rechazan_el_mismo_origen_y_destino(self) -> None:
         """Comprueba que los movimientos piden dos localizaciones distintas.
