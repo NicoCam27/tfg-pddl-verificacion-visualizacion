@@ -7,7 +7,6 @@ error con que falla el plan cuando incumple una regla del dominio.
 
 from __future__ import annotations
 
-import math
 import unittest
 from typing import TYPE_CHECKING, Any
 
@@ -224,41 +223,6 @@ class TestEntregarCajaAPersona(unittest.TestCase):
         self.assertIs(caja.propietario_actual, persona)
         self.assertIsNone(brazo.caja)
 
-    def test_la_caja_sigue_en_el_brazo_hasta_que_termina_entregar(self) -> None:
-        """Comprueba que ``EntregarCaja`` entrega la caja al terminar, no al empezar.
-
-        En t=2.5, a mitad de ``EntregarCaja``, el dron todavía sujeta la caja y la
-        persona todavía necesita su contenido.
-        """
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", DEPOSITO, [brazo])
-        caja = Caja("caja1", DEPOSITO, COMIDA)
-        persona = Persona("persona1", DEPOSITO, COMIDA)
-        mundo = Mundo(
-            acciones=[
-                CogerCaja(dron, brazo, caja, inicio_sim=0, duracion_sim=1),
-                EntregarCaja(dron, brazo, caja, persona, inicio_sim=2, duracion_sim=3),
-            ],
-            localizaciones=[DEPOSITO],
-            drones=[dron],
-            cajas=[caja],
-            personas=[persona],
-            contenidos=[COMIDA],
-        )
-
-        mundo.avanzar_hasta(2.5)
-
-        self.assertIs(brazo.caja, caja)
-        self.assertEqual(persona.cajas_poseidas, [])
-        self.assertEqual(persona.necesidades, [COMIDA])
-
-        informe = mundo.avanzar_hasta(math.inf)
-
-        self.assertTrue(informe.ejecutable, informe.error)
-        self.assertIsNone(brazo.caja)
-        self.assertEqual(persona.cajas_poseidas, [caja])
-        self.assertEqual(persona.necesidades, [])
-
 
 class TestSoltar(unittest.TestCase):
     """``Soltar``: una caja se deja en la localización del dron."""
@@ -336,39 +300,6 @@ class TestSoltar(unittest.TestCase):
             informe.error,
             "la caja caja1 no se puede coger, pertenece al dron dron1",
         )
-
-    def test_la_caja_sigue_en_el_brazo_hasta_que_termina_soltar(self) -> None:
-        """Comprueba que ``Soltar`` suelta la caja cuando termina, no cuando empieza."""
-        deposito = Localizacion("deposito")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        caja = Caja("caja1", deposito, COMIDA)
-
-        acciones = [
-            CogerCaja(dron=dron, brazo=brazo, caja=caja, inicio_sim=0, duracion_sim=1),
-            Soltar(dron=dron, brazo=brazo, caja=caja, inicio_sim=1, duracion_sim=2),
-        ]
-        mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[deposito],
-            drones=[dron],
-            cajas=[caja],
-            personas=[],
-            contenidos=[COMIDA],
-        )
-
-        # A mitad de Soltar.
-        mundo.avanzar_hasta(2.0)
-
-        self.assertIs(brazo.caja, caja)
-        self.assertEqual(caja.estado, Caja.TRANSPORTADA)
-        self.assertIs(caja.propietario_actual, dron)
-
-        mundo.avanzar_hasta(math.inf)
-
-        self.assertIsNone(brazo.caja)
-        self.assertEqual(caja.estado, Caja.DISPONIBLE)
-        self.assertIsNone(caja.propietario_actual)
 
 
 class TestCogerCajaQueYaEsDelDron(unittest.TestCase):

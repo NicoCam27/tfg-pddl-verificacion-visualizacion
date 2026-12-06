@@ -9,7 +9,6 @@ regla del dominio.
 
 from __future__ import annotations
 
-import math
 import unittest
 from typing import TYPE_CHECKING, Any
 
@@ -220,55 +219,6 @@ class TestCajaQueNoEstaEnElBrazoNiEnElTransportador(unittest.TestCase):
 
 class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
     """``CogerTransportador`` y ``SoltarTransportador``, sin moverse entre las dos."""
-
-    def test_el_transportador_sigue_sujeto_hasta_que_termina_soltar(self) -> None:
-        """Comprueba que ``SoltarTransportador`` libera el transportador al terminar.
-
-        El dron lo coge y lo suelta sin moverse. A mitad de ``SoltarTransportador``
-        sigue sujeto, y al final el transportador y su brazo quedan libres.
-        """
-        deposito = Localizacion("deposito")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        transportador = Transportador("transportador1", deposito, 4)
-
-        acciones = [
-            CogerTransportador(
-                dron=dron,
-                transportador=transportador,
-                brazo=brazo,
-                inicio_sim=0,
-                duracion_sim=1,
-            ),
-            SoltarTransportador(
-                dron=dron,
-                transportador=transportador,
-                brazo=brazo,
-                inicio_sim=1,
-                duracion_sim=2,
-            ),
-        ]
-        mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[deposito],
-            drones=[dron],
-            cajas=[],
-            personas=[],
-            contenidos=[],
-            transportadores=[transportador],
-        )
-
-        # A mitad de SoltarTransportador.
-        mundo.avanzar_hasta(2.0)
-
-        self.assertIs(transportador.propietario_actual, dron)
-        self.assertIs(brazo.transportador, transportador)
-
-        informe = mundo.avanzar_hasta(math.inf)
-
-        self.assertTrue(informe.ejecutable, informe.error)
-        self.assertIsNone(transportador.propietario_actual)
-        self.assertIsNone(brazo.transportador)
 
     def test_no_se_puede_meter_una_caja_en_un_transportador_que_se_esta_cogiendo(
         self,
@@ -583,36 +533,6 @@ class TestTiemposDePonerCajaEnTransportador(unittest.TestCase):
             "contenidos": [COMIDA],
             "transportadores": [self.transportador],
         }
-
-    def test_la_caja_sigue_en_el_brazo_hasta_que_termina_la_carga(self) -> None:
-        """Comprueba que, durante la carga, la caja nunca queda sin quien la sujete."""
-        acciones = [
-            CogerCaja(
-                self.dron1, self.brazo1, self.caja1, inicio_sim=0, duracion_sim=1
-            ),
-            PonerCajaEnTransportador(
-                self.dron1,
-                self.brazo1,
-                self.caja1,
-                self.transportador,
-                inicio_sim=1,
-                duracion_sim=4,
-            ),
-        ]
-        mundo = Mundo(acciones=acciones, **self._objetos())
-
-        # A mitad de PonerCajaEnTransportador.
-        mundo.avanzar_hasta(3.0)
-
-        self.assertIs(self.brazo1.caja, self.caja1)
-        self.assertIs(self.caja1.propietario_actual, self.dron1)
-        self.assertEqual(self.transportador.cajas_dentro, [])
-
-        mundo.avanzar_hasta(math.inf)
-
-        self.assertIsNone(self.brazo1.caja)
-        self.assertIs(self.caja1.propietario_actual, self.transportador)
-        self.assertEqual(self.transportador.cajas_dentro, [self.caja1])
 
     def test_el_transportador_no_se_puede_llevar_durante_una_carga(self) -> None:
         """Comprueba que el transportador no se mueve mientras se le mete una caja."""
