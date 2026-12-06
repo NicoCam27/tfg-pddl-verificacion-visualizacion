@@ -72,11 +72,11 @@ class Dron:
         validar_objeto_localizacion(localizacion)
         validar_lista_brazos(brazos)
 
+        self._nombre = nombre
+        self._localizacion = localizacion
         # El dron guarda su propia lista, para que los cambios posteriores en la
         # lista de quien llama no lo afecten.
         self._brazos = list(brazos)
-        self._nombre = nombre
-        self._localizacion = localizacion
 
     def __repr__(self) -> str:
         return f"Dron({self._nombre!r})"

@@ -45,8 +45,6 @@ class Persona:
         self._nombre = nombre
         self._localizacion = localizacion
 
-        self._cajas_poseidas: list[Caja] = []
-
         # Las necesidades se guardan en una lista propia de la persona, para que
         # los cambios posteriores en la lista de quien llama no la afecten.
         if necesidades is None:
@@ -55,6 +53,8 @@ class Persona:
             self._necesidades = [necesidades]
         else:
             self._necesidades = list(necesidades)
+
+        self._cajas_poseidas: list[Caja] = []
 
     def __repr__(self) -> str:
         return f"Persona({self._nombre!r})"
