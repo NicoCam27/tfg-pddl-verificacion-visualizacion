@@ -1,4 +1,4 @@
-"""El problema y la comprobación comunes a las pruebas de errores de las acciones."""
+"""El problema y la comprobación comunes a las pruebas de planes que fallan."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 
 class EscenarioDeErrores(unittest.TestCase):
-    """Base de las pruebas de errores de las acciones: un problema con dos drones.
+    """Base de las pruebas de planes que fallan: un problema con dos drones.
 
     No tiene pruebas propias. ``dron1`` tiene dos brazos y ``dron2``, uno. Casi
     todo está en el depósito; los objetos "lejos" están en otra localización, para

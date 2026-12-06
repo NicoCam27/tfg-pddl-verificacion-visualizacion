@@ -15,8 +15,8 @@ aplica la simulación (``simulacion/test_solapamiento.py``).
 
 from __future__ import annotations
 
-from regression.acciones.escenario_de_errores import EscenarioDeErrores
 from regression.apoyo.contenidos_y_localizaciones import DEPOSITO, LOCALIZACION1
+from regression.apoyo.escenario_de_errores import EscenarioDeErrores
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
