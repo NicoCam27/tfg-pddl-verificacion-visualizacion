@@ -128,25 +128,28 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertEqual(self.persona.cajas_poseidas, [self.caja])
 
     def test_soltar_deja_la_caja_al_terminar(self) -> None:
-        """Comprueba las fases de ``Soltar``, que dura de t=2 a t=4.
+        """Comprueba las fases de ``Soltar``, que dura de t=3 a t=5.
 
-        Al empezar solo se comprueba que el brazo sujeta la caja. La caja queda
-        disponible al final, y hasta entonces sigue siendo del dron.
+        El dron ha llevado antes la caja a otra localización. Al empezar solo se
+        comprueba que el brazo sujeta la caja. La caja queda disponible al final,
+        donde está el dron, y hasta entonces sigue siendo del dron.
         """
         mundo = self.crear_mundo(
             [
                 CogerCaja(self.dron, self.brazo, self.caja, 0, 1),
-                Soltar(self.dron, self.brazo, self.caja, 2, 2),
+                Mover(self.dron, DEPOSITO, LOCALIZACION1, 1, 1),
+                Soltar(self.dron, self.brazo, self.caja, 3, 2),
             ]
         )
 
         # Antes de la acción y a mitad: nada cambia al empezar.
-        for instante in (1.5, 3):
+        for instante in (2.5, 4):
             mundo.avanzar_hasta(instante)
             with self.subTest(instante=instante):
                 self.assertIs(self.brazo.caja, self.caja)
                 self.assertEqual(self.caja.estado, Caja.TRANSPORTADA)
                 self.assertIs(self.caja.propietario_actual, self.dron)
+                self.assertEqual(self.caja.localizacion, LOCALIZACION1)
 
         informe = mundo.avanzar_hasta(math.inf)
 
@@ -154,6 +157,7 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertIsNone(self.brazo.caja)
         self.assertEqual(self.caja.estado, Caja.DISPONIBLE)
         self.assertIsNone(self.caja.propietario_actual)
+        self.assertEqual(self.caja.localizacion, LOCALIZACION1)
 
     def test_mover_lleva_al_dron_y_lo_que_sujeta_al_terminar(self) -> None:
         """Comprueba las fases de ``Mover``, que dura de t=2 a t=4.

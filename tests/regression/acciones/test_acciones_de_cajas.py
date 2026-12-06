@@ -20,7 +20,6 @@ from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
     EntregarCaja,
-    Mover,
     PonerCajaEnTransportador,
     SacarCajaDeTransportador,
     Soltar,
@@ -41,41 +40,6 @@ if TYPE_CHECKING:
 
 class TestEntregarCajaAPersona(unittest.TestCase):
     """``CogerCaja`` y ``EntregarCaja``: una caja se entrega a una persona."""
-
-    def test_coger_y_entregar_entrega_la_caja(self) -> None:
-        """Comprueba que coger y entregar una caja la deja en manos de la persona."""
-        deposito = Localizacion("deposito")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        caja = Caja("caja1", deposito, COMIDA)
-        persona = Persona("persona1", deposito, necesidades=COMIDA)
-
-        acciones = [
-            CogerCaja(dron=dron, brazo=brazo, caja=caja, inicio_sim=0, duracion_sim=1),
-            EntregarCaja(
-                dron=dron,
-                brazo=brazo,
-                caja=caja,
-                persona=persona,
-                inicio_sim=1,
-                duracion_sim=1,
-            ),
-        ]
-        mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[deposito],
-            drones=[dron],
-            cajas=[caja],
-            personas=[persona],
-            contenidos=[COMIDA],
-        )
-        informe = mundo.verificar()
-
-        self.assertTrue(informe.ejecutable, informe.error)
-        self.assertIsNone(brazo.caja)
-        self.assertEqual(persona.cajas_poseidas, [caja])
-        self.assertEqual(persona.necesidades, [])
-        self.assertIs(caja.propietario_actual, persona)
 
     def test_segunda_entrega_solapada_de_un_contenido_se_rechaza(self) -> None:
         """Comprueba que una persona no recibe dos veces el mismo contenido a la vez.
@@ -225,42 +189,7 @@ class TestEntregarCajaAPersona(unittest.TestCase):
 
 
 class TestSoltar(unittest.TestCase):
-    """``Soltar``: una caja se deja en la localización del dron."""
-
-    def test_coger_mover_soltar_deja_la_caja_en_la_nueva_localizacion(self) -> None:
-        """Comprueba que una caja soltada queda disponible en la nueva localización."""
-        deposito = Localizacion("deposito")
-        localizacion1 = Localizacion("localizacion1")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        caja = Caja("caja1", deposito, COMIDA)
-
-        acciones = [
-            CogerCaja(dron=dron, brazo=brazo, caja=caja, inicio_sim=0, duracion_sim=1),
-            Mover(
-                dron=dron,
-                origen=deposito,
-                destino=localizacion1,
-                inicio_sim=1,
-                duracion_sim=1,
-            ),
-            Soltar(dron=dron, brazo=brazo, caja=caja, inicio_sim=2, duracion_sim=1),
-        ]
-        mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[deposito, localizacion1],
-            drones=[dron],
-            cajas=[caja],
-            personas=[],
-            contenidos=[COMIDA],
-        )
-        informe = mundo.verificar()
-
-        self.assertTrue(informe.ejecutable, informe.error)
-        self.assertEqual(caja.localizacion, localizacion1)
-        self.assertEqual(caja.estado, Caja.DISPONIBLE)
-        self.assertIsNone(caja.propietario_actual)
-        self.assertIsNone(brazo.caja)
+    """``Soltar``: la caja sigue siendo del dron hasta que termina de soltarla."""
 
     def test_coger_por_otro_dron_durante_soltar_se_rechaza(self) -> None:
         """Comprueba que una caja no se puede coger mientras se está soltando.

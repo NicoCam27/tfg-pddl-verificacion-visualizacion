@@ -40,50 +40,8 @@ if TYPE_CHECKING:
     from simulador_pddl.simulacion import InformeVerificacion
 
 
-class TestIdaYVueltaTransportador(unittest.TestCase):
-    """Meter una caja en un transportador y sacarla: la caja entra y sale."""
-
-    def test_la_caja_va_del_dron_al_transportador_y_vuelve(self) -> None:
-        """Comprueba que una caja que entra y sale acaba en el brazo."""
-        deposito = Localizacion("deposito")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        caja = Caja("caja1", deposito, COMIDA)
-        transportador = Transportador("transportador1", deposito, 4)
-
-        acciones = [
-            CogerCaja(dron=dron, brazo=brazo, caja=caja, inicio_sim=0, duracion_sim=1),
-            PonerCajaEnTransportador(
-                dron=dron,
-                brazo=brazo,
-                caja=caja,
-                transportador=transportador,
-                inicio_sim=1,
-                duracion_sim=1,
-            ),
-            SacarCajaDeTransportador(
-                dron=dron,
-                brazo=brazo,
-                caja=caja,
-                transportador=transportador,
-                inicio_sim=2,
-                duracion_sim=1,
-            ),
-        ]
-        mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[deposito],
-            drones=[dron],
-            cajas=[caja],
-            personas=[],
-            contenidos=[COMIDA],
-            transportadores=[transportador],
-        )
-        informe = mundo.verificar()
-
-        self.assertTrue(informe.ejecutable, informe.error)
-        self.assertIs(brazo.caja, caja)
-        self.assertNotIn(caja, transportador.cajas_dentro)
+class TestCapacidadDelTransportador(unittest.TestCase):
+    """Un transportador no admite más cajas que su capacidad."""
 
     def test_capacidad_del_transportador_respetada_entre_acciones_distintas(
         self,
@@ -423,43 +381,8 @@ class TestCogerYSoltarTransportadorSueltos(unittest.TestCase):
         self.assertIs(transportador.propietario_actual, dron)
 
 
-class TestMoverTransportadorDePrincipioAFin(unittest.TestCase):
-    """``MoverTransportador``: coger, mover y soltar en una sola acción."""
-
-    def test_coger_mover_soltar_ocurre_entero(self) -> None:
-        """Comprueba que el dron y el transportador llegan y que este se suelta."""
-        deposito = Localizacion("deposito")
-        localizacion1 = Localizacion("localizacion1")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        transportador = Transportador("transportador1", deposito, 4)
-
-        acciones = [
-            MoverTransportador(
-                dron=dron,
-                transportador=transportador,
-                brazo=brazo,
-                origen=deposito,
-                destino=localizacion1,
-                inicio_sim=0,
-                duracion_sim=1,
-            ),
-        ]
-        mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[deposito, localizacion1],
-            drones=[dron],
-            cajas=[],
-            personas=[],
-            contenidos=[],
-            transportadores=[transportador],
-        )
-        informe = mundo.verificar()
-
-        self.assertTrue(informe.ejecutable, informe.error)
-        self.assertEqual(dron.localizacion, localizacion1)
-        self.assertEqual(transportador.localizacion, localizacion1)
-        self.assertIsNone(transportador.propietario_actual)
+class TestOrigenDeMoverTransportador(unittest.TestCase):
+    """``MoverTransportador``: el origen es una condición ``at start``."""
 
     def test_origen_incorrecto_falla_al_empezar_sin_coger(self) -> None:
         """Comprueba que falla en ``inicio_sim`` si el dron no está en ``origen``.
