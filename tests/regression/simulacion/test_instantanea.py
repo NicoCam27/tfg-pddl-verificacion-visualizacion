@@ -16,6 +16,7 @@ from regression.apoyo.contenidos_y_localizaciones import (
     COMIDA,
     DEPOSITO,
 )
+from regression.apoyo.estado import estado_de
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -38,24 +39,7 @@ from simulador_pddl.objetos import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     from simulador_pddl.acciones import Accion
-
-
-def estado_de(objetos: Sequence[object]) -> list[dict[str, Any]]:
-    """Devuelve todos los atributos de cada objeto, con las listas copiadas.
-
-    La ejecución cambia las listas dentro del propio objeto. Sin copiarlas, el estado
-    devuelto cambiaría con ellas, y compararlo después no detectaría nada.
-    """
-    return [
-        {
-            atributo: list(valor) if isinstance(valor, list) else valor
-            for atributo, valor in vars(objeto).items()
-        }
-        for objeto in objetos
-    ]
 
 
 class TestReiniciarRestauraEstadoAMitadDeAccion(unittest.TestCase):

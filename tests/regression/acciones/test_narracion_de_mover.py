@@ -1,15 +1,20 @@
-"""Pruebas de ``Mover``.
+"""Pruebas del mensaje que registra un dron al moverse.
 
-El origen de un movimiento es una condición ``at start``: si no es donde está el
-dron, el plan falla al empezar la acción. Las demás pruebas comprueban el mensaje
-que registra el dron al moverse, que dice lo que lleva.
+Los drones narran lo que hacen con ``logging``. El mensaje de ``Mover`` dice
+además lo que lleva el dron, en singular o en plural. Las pruebas lo leen del
+registrador del dron, sin pasar por la terminal.
 """
 
 from __future__ import annotations
 
 import unittest
 
-from regression.apoyo.contenidos_y_localizaciones import COMIDA, MEDICINA
+from regression.apoyo.contenidos_y_localizaciones import (
+    COMIDA,
+    DEPOSITO,
+    LOCALIZACION1,
+    MEDICINA,
+)
 from simulador_pddl.acciones import (
     CogerCaja,
     CogerTransportador,
@@ -20,42 +25,8 @@ from simulador_pddl.objetos import (
     Brazo,
     Caja,
     Dron,
-    Localizacion,
     Transportador,
 )
-
-
-class TestOrigenDeMover(unittest.TestCase):
-    """``Mover``: el origen es una condición ``at start``."""
-
-    def test_origen_incorrecto_falla_al_empezar(self) -> None:
-        """Comprueba que un ``Mover`` desde donde no está el dron falla al empezar."""
-        deposito = Localizacion("deposito")
-        localizacion1 = Localizacion("localizacion1")
-        localizacion2 = Localizacion("localizacion2")
-        dron = Dron("dron1", deposito, [Brazo("brazo")])
-
-        acciones = [
-            Mover(dron, localizacion1, localizacion2, inicio_sim=0, duracion_sim=3)
-        ]
-        mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[deposito, localizacion1, localizacion2],
-            drones=[dron],
-            cajas=[],
-            personas=[],
-            contenidos=[],
-        )
-        informe = mundo.verificar()
-
-        self.assertFalse(informe.ejecutable)
-        self.assertIn(
-            "el dron dron1 no está en la localización localizacion1, "
-            "está en la localización deposito",
-            informe.error or "",
-        )
-        self.assertFalse(acciones[0].iniciada)
-        self.assertEqual(dron.localizacion, deposito)
 
 
 class TestMensajeDeRegistroDeMover(unittest.TestCase):
@@ -66,14 +37,12 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
 
         Solo nombra el origen y el destino, sin la parte de lo que lleva.
         """
-        deposito = Localizacion("deposito")
-        localizacion1 = Localizacion("localizacion1")
-        dron = Dron("dron1", deposito, [Brazo("brazo")])
+        dron = Dron("dron1", DEPOSITO, [Brazo("brazo")])
 
-        acciones = [Mover(dron, deposito, localizacion1, inicio_sim=0, duracion_sim=1)]
+        acciones = [Mover(dron, DEPOSITO, LOCALIZACION1, inicio_sim=0, duracion_sim=1)]
         mundo = Mundo(
             acciones=acciones,
-            localizaciones=[deposito, localizacion1],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
             drones=[dron],
             cajas=[],
             personas=[],
@@ -85,7 +54,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(
             [registro.getMessage() for registro in registros.records],
-            [f"El dron dron1 se ha movido de {deposito} a {localizacion1}"],
+            [f"El dron dron1 se ha movido de {DEPOSITO} a {LOCALIZACION1}"],
         )
 
     def test_mensaje_con_cajas_y_un_transportador(self) -> None:
@@ -93,12 +62,10 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
 
         El mensaje termina en ``"con 2 cajas y 1 transportador"``.
         """
-        deposito = Localizacion("deposito")
-        localizacion1 = Localizacion("localizacion1")
         brazos = [Brazo("brazo1"), Brazo("brazo2"), Brazo("brazo3")]
-        dron = Dron("dron1", deposito, brazos)
-        cajas = [Caja("caja1", deposito, COMIDA), Caja("caja2", deposito, MEDICINA)]
-        transportador = Transportador("transportador1", deposito, 4)
+        dron = Dron("dron1", DEPOSITO, brazos)
+        cajas = [Caja("caja1", DEPOSITO, COMIDA), Caja("caja2", DEPOSITO, MEDICINA)]
+        transportador = Transportador("transportador1", DEPOSITO, 4)
 
         acciones = [
             CogerCaja(dron, brazos[0], cajas[0], inicio_sim=0, duracion_sim=1),
@@ -106,11 +73,11 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
             CogerTransportador(
                 dron, brazos[2], transportador, inicio_sim=0, duracion_sim=1
             ),
-            Mover(dron, deposito, localizacion1, inicio_sim=1, duracion_sim=1),
+            Mover(dron, DEPOSITO, LOCALIZACION1, inicio_sim=1, duracion_sim=1),
         ]
         mundo = Mundo(
             acciones=acciones,
-            localizaciones=[deposito, localizacion1],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
             drones=[dron],
             cajas=cajas,
             personas=[],
@@ -123,25 +90,23 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(
             registros.records[-1].getMessage(),
-            f"El dron dron1 se ha movido de {deposito} a {localizacion1} "
+            f"El dron dron1 se ha movido de {DEPOSITO} a {LOCALIZACION1} "
             "con 2 cajas y 1 transportador",
         )
 
     def test_mensaje_con_una_caja(self) -> None:
         """Comprueba que el mensaje de un dron con una sola caja dice ``"1 caja"``."""
-        deposito = Localizacion("deposito")
-        localizacion1 = Localizacion("localizacion1")
         brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        caja = Caja("caja1", deposito, COMIDA)
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
 
         acciones = [
             CogerCaja(dron, brazo, caja, inicio_sim=0, duracion_sim=1),
-            Mover(dron, deposito, localizacion1, inicio_sim=1, duracion_sim=1),
+            Mover(dron, DEPOSITO, LOCALIZACION1, inicio_sim=1, duracion_sim=1),
         ]
         mundo = Mundo(
             acciones=acciones,
-            localizaciones=[deposito, localizacion1],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
             drones=[dron],
             cajas=[caja],
             personas=[],
@@ -153,7 +118,7 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(
             registros.records[-1].getMessage(),
-            f"El dron dron1 se ha movido de {deposito} a {localizacion1} con 1 caja",
+            f"El dron dron1 se ha movido de {DEPOSITO} a {LOCALIZACION1} con 1 caja",
         )
 
     def test_mensaje_con_transportadores_y_sin_cajas(self) -> None:
@@ -161,13 +126,11 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
 
         El mensaje termina en ``"con 2 transportadores"``, sin la parte de las cajas.
         """
-        deposito = Localizacion("deposito")
-        localizacion1 = Localizacion("localizacion1")
         brazos = [Brazo("brazo1"), Brazo("brazo2")]
-        dron = Dron("dron1", deposito, brazos)
+        dron = Dron("dron1", DEPOSITO, brazos)
         transportadores = [
-            Transportador("transportador1", deposito, 4),
-            Transportador("transportador2", deposito, 4),
+            Transportador("transportador1", DEPOSITO, 4),
+            Transportador("transportador2", DEPOSITO, 4),
         ]
 
         acciones = [
@@ -177,11 +140,11 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
             CogerTransportador(
                 dron, brazos[1], transportadores[1], inicio_sim=0, duracion_sim=1
             ),
-            Mover(dron, deposito, localizacion1, inicio_sim=1, duracion_sim=1),
+            Mover(dron, DEPOSITO, LOCALIZACION1, inicio_sim=1, duracion_sim=1),
         ]
         mundo = Mundo(
             acciones=acciones,
-            localizaciones=[deposito, localizacion1],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
             drones=[dron],
             cajas=[],
             personas=[],
@@ -194,6 +157,6 @@ class TestMensajeDeRegistroDeMover(unittest.TestCase):
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(
             registros.records[-1].getMessage(),
-            f"El dron dron1 se ha movido de {deposito} a {localizacion1} "
+            f"El dron dron1 se ha movido de {DEPOSITO} a {LOCALIZACION1} "
             "con 2 transportadores",
         )

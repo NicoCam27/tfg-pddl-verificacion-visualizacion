@@ -210,8 +210,8 @@ class Dron:
             transportador: El transportador que tiene que sujetar el dron.
             intento: El verbo, en infinitivo, de lo que el dron no puede hacer con
                 un transportador que no sujeta, p. ej. ``"soltar"``. El mensaje
-                dice «el dron dron1 no puede soltar el transportador
-                transportador1, …».
+                dice "el dron dron1 no puede soltar el transportador
+                transportador1, …".
         """
         propietario = transportador.propietario_actual
         if propietario is not self:
