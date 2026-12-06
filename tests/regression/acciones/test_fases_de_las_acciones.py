@@ -78,12 +78,14 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertEqual(self.caja.estado, Caja.DISPONIBLE)
         self.assertIsNone(self.caja.propietario_actual)
         self.assertIsNone(self.brazo.caja)
+        self.assertIsNone(self.brazo.transportador)
 
         mundo.avanzar_hasta(2)
 
         self.assertEqual(self.caja.estado, Caja.TRANSPORTADA)
         self.assertIs(self.caja.propietario_actual, self.dron)
         self.assertIsNone(self.brazo.caja)
+        self.assertIsNone(self.brazo.transportador)
 
         informe = mundo.avanzar_hasta(math.inf)
 
@@ -91,6 +93,7 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertEqual(self.caja.estado, Caja.TRANSPORTADA)
         self.assertIs(self.caja.propietario_actual, self.dron)
         self.assertIs(self.brazo.caja, self.caja)
+        self.assertIsNone(self.brazo.transportador)
 
     def test_entregar_caja_entrega_la_caja_al_terminar(self) -> None:
         """Comprueba las fases de ``EntregarCaja``, que dura de t=2 a t=4.
@@ -171,6 +174,7 @@ class TestFasesDeLasAcciones(unittest.TestCase):
             with self.subTest(instante=instante):
                 self.assertEqual(self.dron.localizacion, DEPOSITO)
                 self.assertEqual(self.caja.localizacion, DEPOSITO)
+                self.assertIs(self.brazo.caja, self.caja)
 
         informe = mundo.avanzar_hasta(math.inf)
 
@@ -234,12 +238,14 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertEqual(self.transportador.cajas_dentro, [self.caja])
         self.assertIs(self.caja.propietario_actual, self.transportador)
         self.assertIsNone(self.brazo.caja)
+        self.assertIsNone(self.brazo.transportador)
 
         mundo.avanzar_hasta(4)
 
         self.assertEqual(self.transportador.cajas_dentro, [])
         self.assertIs(self.caja.propietario_actual, self.dron)
         self.assertIsNone(self.brazo.caja)
+        self.assertIsNone(self.brazo.transportador)
 
         informe = mundo.avanzar_hasta(math.inf)
 
@@ -247,6 +253,7 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertEqual(self.transportador.cajas_dentro, [])
         self.assertIs(self.caja.propietario_actual, self.dron)
         self.assertIs(self.brazo.caja, self.caja)
+        self.assertIsNone(self.brazo.transportador)
 
     def test_coger_transportador_lo_reserva_al_empezar_y_lo_sujeta_al_terminar(
         self,
@@ -265,12 +272,14 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertIsNone(self.transportador.propietario_actual)
         self.assertIsNone(self.transportador.brazo_actual)
         self.assertIsNone(self.brazo.transportador)
+        self.assertIsNone(self.brazo.caja)
 
         mundo.avanzar_hasta(2)
 
         self.assertIs(self.transportador.propietario_actual, self.dron)
         self.assertIs(self.transportador.brazo_actual, self.brazo)
         self.assertIsNone(self.brazo.transportador)
+        self.assertIsNone(self.brazo.caja)
 
         informe = mundo.avanzar_hasta(math.inf)
 
@@ -278,6 +287,7 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertIs(self.transportador.propietario_actual, self.dron)
         self.assertIs(self.transportador.brazo_actual, self.brazo)
         self.assertIs(self.brazo.transportador, self.transportador)
+        self.assertIsNone(self.brazo.caja)
 
     def test_soltar_transportador_lo_libera_al_terminar(self) -> None:
         """Comprueba las fases de ``SoltarTransportador``, que dura de t=2 a t=4.
@@ -339,12 +349,14 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertIsNone(self.transportador.propietario_actual)
         self.assertIsNone(self.transportador.brazo_actual)
         self.assertIsNone(self.brazo.transportador)
+        self.assertIsNone(self.brazo.caja)
 
         mundo.avanzar_hasta(4)
 
         self.assertIs(self.transportador.propietario_actual, self.dron)
         self.assertIs(self.transportador.brazo_actual, self.brazo)
         self.assertIs(self.brazo.transportador, self.transportador)
+        self.assertIsNone(self.brazo.caja)
         self.assertEqual(self.dron.localizacion, DEPOSITO)
         self.assertEqual(self.transportador.localizacion, DEPOSITO)
         self.assertEqual(self.caja.localizacion, DEPOSITO)
