@@ -568,11 +568,12 @@ class TestExclusividadDeCajaEntreDrones(unittest.TestCase):
             "contenidos": [COMIDA, MEDICINA, AGUA],
         }
 
-    def test_coger_solapado_la_misma_caja_se_rechaza(self) -> None:
-        """Comprueba que una caja no se puede coger mientras otro dron aún la tiene.
+    def test_coger_una_caja_que_otro_dron_esta_cogiendo_se_rechaza(self) -> None:
+        """Comprueba que una caja no se puede coger mientras otro dron la coge.
 
-        ``dron2`` empieza a coger ``caja6`` en t=2.1, mientras ``dron1`` todavía la
-        tiene (la coge de t=2 a t=2.5, y no la suelta hasta t=2.7).
+        ``dron1`` coge ``caja6`` de t=2 a t=2.5, y ``dron2`` empieza a cogerla en
+        t=2.1. La caja es de ``dron1`` desde que empieza a cogerla, así que
+        ``dron2`` no puede.
         """
         acciones = [
             CogerCaja(
