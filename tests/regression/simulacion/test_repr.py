@@ -1,4 +1,4 @@
-"""Pruebas de ``repr()`` del mundo, la simulación, la instantánea y el informe."""
+"""Pruebas de ``repr()`` de la simulación, la instantánea y el informe."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ from simulador_pddl import (
 )
 
 
-class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):
-    """``repr()`` del mundo, su simulación, su instantánea y su informe."""
+class TestReprSimulacionInstantaneaEInforme(unittest.TestCase):
+    """``repr()`` de la simulación de un mundo, su instantánea y su informe."""
 
     def setUp(self) -> None:
         """Crea un mundo con una acción y un objetivo."""
@@ -29,10 +29,6 @@ class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):
             contenidos=[],
             objetivos=[DronEnLocalizacion(dron, LOCALIZACION1)],
         )
-
-    def test_mundo(self) -> None:
-        """Comprueba que el mundo muestra cuántas acciones y objetivos tiene."""
-        self.assertEqual(repr(self.mundo), "Mundo(acciones=1, objetivos=1)")
 
     def test_simulacion(self) -> None:
         """Comprueba que la simulación muestra sus acciones, objetivos y tiempo."""

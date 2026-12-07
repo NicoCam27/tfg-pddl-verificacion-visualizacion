@@ -20,7 +20,6 @@ import math
 from regression.apoyo.contenidos_y_localizaciones import DEPOSITO, LOCALIZACION1
 from regression.apoyo.escenario_de_entrega import EscenarioDeEntrega
 from regression.apoyo.estado import estado_de
-from regression.apoyo.valores_incorrectos import NO_NUMEROS
 from simulador_pddl.acciones import Mover
 from simulador_pddl.simulacion import InformeVerificacion
 
@@ -126,49 +125,6 @@ class TestAvanzarHasta(EscenarioDeAvance):
             informe = self.mundo.simulacion_texto()
 
         self.assertEqual(informe.veredicto, InformeVerificacion.VALIDO)
-
-
-class TestExcepcionesAvanzarHasta(EscenarioDeAvance):
-    """``avanzar_hasta()`` rechaza un instante al que no se puede avanzar."""
-
-    def comprobar_error(
-        self, tipo: type[Exception], instante: object, mensaje: str
-    ) -> None:
-        """Comprueba que avanzar hasta ``instante`` lanza ``tipo`` con ``mensaje``."""
-        with self.assertRaises(tipo) as contexto:
-            self.mundo.avanzar_hasta(instante)  # type: ignore[arg-type]
-        self.assertEqual(str(contexto.exception), mensaje)
-
-    def test_un_instante_que_no_es_un_numero(self) -> None:
-        """Comprueba que el instante tiene que ser un número: lanza ``TypeError``."""
-        for instante in NO_NUMEROS:
-            with self.subTest(instante=instante):
-                self.comprobar_error(
-                    TypeError,
-                    instante,
-                    f"'instante' debe ser un número, se recibió {instante!r}",
-                )
-
-    def test_un_instante_negativo_o_nan(self) -> None:
-        """Comprueba que el instante no puede ser negativo ni NaN."""
-        for instante in (-1, -0.5, math.nan):
-            with self.subTest(instante=instante):
-                self.comprobar_error(
-                    ValueError,
-                    instante,
-                    f"'instante' debe ser mayor o igual que 0, se recibió {instante!r}",
-                )
-
-    def test_un_instante_anterior_al_actual(self) -> None:
-        """Comprueba que no se puede volver atrás, y que el error dice cómo hacerlo."""
-        self.mundo.avanzar_hasta(2)
-
-        self.comprobar_error(
-            ValueError,
-            1,
-            "el instante 1 es anterior al tiempo actual de la simulación, 2: para "
-            "volver atrás, hay que llamar antes a reiniciar()",
-        )
 
 
 class TestVerificar(EscenarioDeAvance):

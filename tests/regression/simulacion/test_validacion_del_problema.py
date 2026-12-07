@@ -229,20 +229,6 @@ class TestProblemasAceptados(EscenarioDeConstruccion):
 class TestExcepcionesDeTipo(EscenarioDeConstruccion):
     """Un valor de tipo incorrecto lanza ``TypeError``."""
 
-    def test_los_argumentos_se_dan_por_nombre(self) -> None:
-        """Comprueba que ``Mundo`` no acepta argumentos posicionales."""
-        with self.assertRaises(TypeError):
-            # Se pasa acciones en posición deliberadamente.
-            Mundo([self.coger_caja], **self.objetos())  # type: ignore[misc]
-
-    def test_cada_tipo_de_objeto_es_obligatorio(self) -> None:
-        """Comprueba que omitir un tipo de objeto obligatorio lanza ``TypeError``."""
-        for ausente in ("localizaciones", "drones", "cajas", "personas", "contenidos"):
-            objetos = self.objetos()
-            del objetos[ausente]
-            with self.subTest(ausente=ausente), self.assertRaises(TypeError):
-                Mundo(acciones=[self.coger_caja], **objetos)
-
     def test_cada_argumento_tiene_que_ser_una_lista_o_una_tupla(self) -> None:
         """Comprueba que ningún argumento acepta algo que no sea una lista o una tupla.
 

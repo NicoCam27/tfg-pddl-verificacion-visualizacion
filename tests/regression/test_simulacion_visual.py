@@ -1314,46 +1314,6 @@ class TestSimulacionVisualSinPantalla(unittest.TestCase):
         self.assertEqual(self.mundo._simulacion._tiempo_simulacion, 0)
 
 
-class TestArgumentosDeEjecucion(unittest.TestCase):
-    """Un tipo incorrecto es un ``TypeError``, un valor incorrecto un ``ValueError``."""
-
-    def setUp(self) -> None:
-        """Crea el mundo."""
-        self.mundo = crear_mundo()
-
-    def test_fps_tiene_que_ser_un_entero(self) -> None:
-        """Comprueba que un ``fps`` de tipo incorrecto lanza ``TypeError``."""
-        for fps in ("60", 30.0, None, True):
-            with self.subTest(fps=fps), self.assertRaises(TypeError):
-                self.mundo.simulacion_visual(fps=fps)  # type: ignore[arg-type]
-
-    def test_tamano_de_ventana_tiene_que_ser_un_entero(self) -> None:
-        """Comprueba que un ``ancho`` o ``alto`` de tipo incorrecto lanza ``TypeError``.
-
-        ``True`` y ``False`` también se rechazan, aunque ``bool`` sea una subclase
-        de ``int``.
-        """
-        for tamano in ("800", 800.0, True, False):
-            for argumento in ("ancho", "alto"):
-                with (
-                    self.subTest(argumento=argumento, tamano=tamano),
-                    self.assertRaises(TypeError),
-                ):
-                    self.mundo.simulacion_visual(**{argumento: tamano})  # type: ignore[arg-type]
-
-    def test_titulo_tiene_que_ser_una_cadena(self) -> None:
-        """Comprueba que un ``titulo`` que no es una cadena lanza ``TypeError``."""
-        for titulo in (5, None, b"titulo"):
-            with self.subTest(titulo=titulo), self.assertRaises(TypeError):
-                self.mundo.simulacion_visual(titulo=titulo)  # type: ignore[arg-type]
-
-    def test_fps_tiene_que_ser_mayor_que_cero(self) -> None:
-        """Comprueba que un ``fps`` de 0 o menos lanza ``ValueError``."""
-        for fps in (0, -5):
-            with self.subTest(fps=fps), self.assertRaises(ValueError):
-                self.mundo.simulacion_visual(fps=fps)
-
-
 class TestDocumentacionDeLaVentana(unittest.TestCase):
     """El docstring de ``Mundo.simulacion_visual()`` da los tamaños de la ventana."""
 

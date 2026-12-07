@@ -26,7 +26,7 @@ class TestSinPygame(unittest.TestCase):
         ``simulacion_texto()``, y ``verificar()`` sobre su mundo.
         ``patch.dict`` deja ``sys.modules`` como estaba al terminar.
         """
-        ejemplo = Path(__file__).resolve().parents[1] / "ejemplo_basico.py"
+        ejemplo = Path(__file__).resolve().parents[2] / "ejemplo_basico.py"
         with mock.patch.dict(sys.modules):
             for nombre in list(sys.modules):
                 if nombre.split(".")[0] in ("pygame", "simulador_pddl"):
