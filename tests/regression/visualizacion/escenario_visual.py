@@ -6,8 +6,10 @@ comprueban la imagen dibujada, solo posiciones y tamaños.
 
 from __future__ import annotations
 
+import dataclasses
 import unittest
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+from unittest import mock
 
 import pygame
 
@@ -44,6 +46,7 @@ from simulador_pddl.visualizacion.utilidades_visualizacion import (
 
 if TYPE_CHECKING:
     from simulador_pddl import Objetivo
+    from simulador_pddl.visualizacion.colores import _Color
 
 # El tamaño de la ventana de casi todas las pruebas.
 TAMANO_VENTANA = (1000, 700)
@@ -174,6 +177,39 @@ def evento_raton(tipo_evento: int, posicion: tuple[int, int]) -> pygame.event.Ev
     return pygame.event.Event(tipo_evento, pos=posicion, button=pygame.BUTTON_LEFT)
 
 
+@dataclasses.dataclass(frozen=True)
+class Dibujo:
+    """Lo que el renderizador ha dibujado en un fotograma, figura a figura.
+
+    Attributes:
+        circulos: De cada círculo, su color, su centro, su radio y el grosor de su
+            línea, que es 0 si el círculo está relleno.
+        rectangulos: De cada rectángulo, su color, el rectángulo y el grosor de su
+            línea, que es 0 si está relleno.
+        textos: Los textos, en el orden en que se dibujaron.
+    """
+
+    circulos: list[tuple[_Color, tuple[float, float], int, int]]
+    rectangulos: list[tuple[_Color, pygame.Rect, int]]
+    textos: list[str]
+
+    def circulos_de(self, color: _Color) -> list[tuple[tuple[float, float], int]]:
+        """Devuelve el centro y el radio de cada círculo relleno de ese color."""
+        return [
+            (centro, radio)
+            for color_circulo, centro, radio, grosor in self.circulos
+            if color_circulo == color and grosor == 0
+        ]
+
+    def rectangulos_de(self, color: _Color) -> list[pygame.Rect]:
+        """Devuelve cada rectángulo relleno de ese color."""
+        return [
+            rectangulo
+            for color_rectangulo, rectangulo, grosor in self.rectangulos
+            if color_rectangulo == color and grosor == 0
+        ]
+
+
 class EscenarioDeDibujo(unittest.TestCase):
     """Base de las pruebas de dibujo: el mundo completo, el renderizador y el panel.
 
@@ -195,6 +231,56 @@ class EscenarioDeDibujo(unittest.TestCase):
         self.renderizador._dibujar(self.simulacion)
         self.control._dibujar(self.renderizador._pantalla, self.simulacion)
         self.renderizador._dibujar_ayuda()
+
+    def dibujar_mundo(self, mundo: Mundo | None = None) -> Dibujo:
+        """Dibuja un fotograma del mundo y devuelve lo que se ha dibujado.
+
+        Se apunta cada círculo, cada rectángulo y cada texto que el renderizador
+        pide a pygame, que los dibuja igualmente. Así una prueba puede preguntar
+        qué hay dibujado sin mirar la imagen.
+
+        Args:
+            mundo: El mundo que se dibuja. Por defecto, el del escenario. Si es
+                otro, el renderizador recibe antes sus localizaciones.
+        """
+        if mundo is None:
+            mundo = self.mundo
+        else:
+            self.renderizador._poner_localizaciones(mundo.localizaciones)
+        circulos: list[tuple[_Color, tuple[float, float], int, int]] = []
+        rectangulos: list[tuple[_Color, pygame.Rect, int]] = []
+        dibujar_circulo, dibujar_rectangulo = pygame.draw.circle, pygame.draw.rect
+
+        def apuntar_circulo(*args: Any, **kwargs: Any) -> pygame.Rect:
+            _, color, centro, radio, *resto = args
+            circulos.append((color, tuple(centro), radio, resto[0] if resto else 0))
+            return dibujar_circulo(*args, **kwargs)
+
+        def apuntar_rectangulo(*args: Any, **kwargs: Any) -> pygame.Rect:
+            _, color, rectangulo, *resto = args
+            rectangulos.append(
+                (color, pygame.Rect(rectangulo), resto[0] if resto else 0)
+            )
+            return dibujar_rectangulo(*args, **kwargs)
+
+        # Las fuentes se envuelven para apuntar cada texto que dibujan.
+        fuentes = {
+            nombre: mock.Mock(wraps=getattr(self.renderizador, nombre))
+            for nombre in ("_fuente", "_fuente_pequena", "_fuente_error")
+        }
+        with (
+            mock.patch("pygame.draw.circle", apuntar_circulo),
+            mock.patch("pygame.draw.rect", apuntar_rectangulo),
+            mock.patch.multiple(self.renderizador, **fuentes),
+        ):
+            self.renderizador._dibujar(mundo._simulacion)
+
+        textos = [
+            llamada.args[0]
+            for fuente in fuentes.values()
+            for llamada in fuente.render.call_args_list
+        ]
+        return Dibujo(circulos, rectangulos, textos)
 
 
 class EscenarioDePanelLateral(unittest.TestCase):

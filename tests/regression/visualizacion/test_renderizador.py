@@ -8,12 +8,17 @@ from __future__ import annotations
 
 import itertools
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest import mock
 
 import pygame
 
-from regression.apoyo.contenidos_y_localizaciones import COMIDA, DEPOSITO, MEDICINA
+from regression.apoyo.contenidos_y_localizaciones import (
+    COMIDA,
+    DEPOSITO,
+    LOCALIZACION1,
+    MEDICINA,
+)
 from regression.visualizacion.escenario_visual import (
     TAMANO_VENTANA,
     EscenarioDeDibujo,
@@ -26,6 +31,7 @@ from simulador_pddl import (
     Dron,
     Localizacion,
     Mover,
+    MoverTransportador,
     Mundo,
     Persona,
     PonerCajaEnTransportador,
@@ -33,13 +39,14 @@ from simulador_pddl import (
 )
 from simulador_pddl.simulacion import InformeVerificacion
 from simulador_pddl.visualizacion import renderizador
+from simulador_pddl.visualizacion.colores import _COLOR_DRON, _COLOR_TRANSPORTADOR
 from simulador_pddl.visualizacion.panel_control import (
     PanelControl,
 )
 from simulador_pddl.visualizacion.panel_lateral import (
     PanelLateral,
 )
-from simulador_pddl.visualizacion.renderizador import Renderizador
+from simulador_pddl.visualizacion.renderizador import _COLOR_LOCALIZACION, Renderizador
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _ALTO_MINIMO,
     _ANCHO_MINIMO,
@@ -50,6 +57,196 @@ if TYPE_CHECKING:
 
     from simulador_pddl import Accion
     from simulador_pddl.visualizacion.renderizador import _LineaAyuda
+
+
+# Un nombre que no cabe en el círculo de una localización.
+NOMBRE_LARGO = "deposito_central_de_la_ciudad_norte_y_alrededores"
+
+
+class EscenarioDeObjeto(EscenarioDeDibujo):
+    """Base de las pruebas de un tipo de objeto: mundos pequeños, hechos a medida.
+
+    No tiene pruebas propias.
+    """
+
+    def mundo_con(self, **listas: Any) -> Mundo:
+        """Crea un mundo con las listas dadas y las demás vacías.
+
+        Los contenidos son siempre la comida y la medicina.
+        """
+        argumentos: dict[str, Any] = {
+            "acciones": [],
+            "localizaciones": [],
+            "drones": [],
+            "cajas": [],
+            "personas": [],
+            "contenidos": [COMIDA, MEDICINA],
+            **listas,
+        }
+        return Mundo(**argumentos)
+
+
+class TestDibujoDeLocalizaciones(EscenarioDeObjeto):
+    """Cada localización se dibuja como un círculo con su nombre."""
+
+    def test_sin_localizaciones_no_se_dibuja_ninguna(self) -> None:
+        """Comprueba que un problema sin localizaciones no dibuja nada."""
+        dibujo = self.dibujar_mundo(self.mundo_con())
+
+        self.assertEqual(dibujo.circulos, [])
+        self.assertEqual(dibujo.rectangulos, [])
+        self.assertEqual(dibujo.textos, [])
+
+    def test_se_dibuja_un_circulo_por_cada_localizacion(self) -> None:
+        """Comprueba que todas las localizaciones del problema se dibujan.
+
+        Cinco localizaciones dan cinco círculos del mismo radio, cada uno con su
+        nombre, dentro de la zona del mundo y sin solaparse.
+        """
+        localizaciones = [Localizacion(f"localizacion{i}") for i in range(5)]
+
+        dibujo = self.dibujar_mundo(self.mundo_con(localizaciones=localizaciones))
+
+        circulos = dibujo.circulos_de(_COLOR_LOCALIZACION)
+        radio = self.renderizador._radio_localizacion
+        self.assertEqual(len(circulos), 5)
+        self.assertEqual([radio_circulo for _, radio_circulo in circulos], [radio] * 5)
+        self.assertEqual(dibujo.textos, [f"localizacion{i}" for i in range(5)])
+        centros = [centro for centro, _ in circulos]
+        for x, y in centros:
+            self.assertTrue(radio <= x <= self.renderizador._ancho_mundo - radio)
+            self.assertTrue(radio <= y <= self.renderizador._alto_mundo - radio)
+        # Cada localización con cada una de las que van después de ella.
+        for i in range(len(centros)):
+            for j in range(i + 1, len(centros)):
+                self.assertGreaterEqual(math.dist(centros[i], centros[j]), 2 * radio)
+
+    def test_un_nombre_corto_se_dibuja_entero(self) -> None:
+        """Comprueba que el nombre de una localización que cabe no se cambia."""
+        dibujo = self.dibujar_mundo(self.mundo_con(localizaciones=[DEPOSITO]))
+
+        self.assertEqual(dibujo.textos, ["deposito"])
+
+    def test_un_nombre_largo_se_acorta_al_circulo(self) -> None:
+        """Comprueba que un nombre más ancho que el círculo se acorta y cabe en él.
+
+        El nombre acortado termina en ``"..."`` y empieza como el nombre entero. Deja
+        un margen a cada lado, para no tocar el borde del círculo.
+        """
+        localizacion = Localizacion(NOMBRE_LARGO)
+
+        dibujo = self.dibujar_mundo(self.mundo_con(localizaciones=[localizacion]))
+
+        (nombre,) = dibujo.textos
+        self.assertTrue(nombre.endswith("..."))
+        self.assertTrue(NOMBRE_LARGO.startswith(nombre.removesuffix("...")))
+        # El diámetro menos una décima del radio a cada lado.
+        self.assertLessEqual(
+            self.renderizador._fuente.size(nombre)[0],
+            int(1.8 * self.renderizador._radio_localizacion),
+        )
+
+
+class TestDibujoDeDrones(EscenarioDeObjeto):
+    """Cada dron se dibuja como un círculo con su nombre, donde está en ese instante.
+
+    El dron va del depósito a ``localizacion1`` de t=2 a t=6.
+    """
+
+    def setUp(self) -> None:
+        """Crea un dron con un movimiento y su mundo."""
+        super().setUp()
+        self.dron = Dron("dron1", DEPOSITO, [Brazo("brazo")])
+        self.mundo_del_dron = self.mundo_con(
+            acciones=[Mover(self.dron, DEPOSITO, LOCALIZACION1, 2, 4)],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
+            drones=[self.dron],
+        )
+
+    def dron_dibujado_en(self, instante: float) -> tuple[float, float]:
+        """Avanza hasta ``instante``, dibuja el mundo y devuelve el centro del dron.
+
+        Comprueba de paso que se dibuja un solo dron, con su radio.
+        """
+        self.mundo_del_dron.avanzar_hasta(instante)
+        dibujo = self.dibujar_mundo(self.mundo_del_dron)
+        ((centro, radio),) = dibujo.circulos_de(_COLOR_DRON)
+        self.assertEqual(radio, self.renderizador._radio_dron)
+        return centro
+
+    def punto_del_recorrido(self, parte: float) -> tuple[int, int]:
+        """Devuelve el punto que está a esa parte del camino del dron.
+
+        ``parte`` va de 0, el centro del depósito, a 1, el de ``localizacion1``.
+        """
+        x0, y0 = self.renderizador._posiciones_localizaciones[DEPOSITO]
+        x1, y1 = self.renderizador._posiciones_localizaciones[LOCALIZACION1]
+        return (int(x0 + (x1 - x0) * parte), int(y0 + (y1 - y0) * parte))
+
+    def test_un_dron_parado_se_dibuja_en_su_localizacion(self) -> None:
+        """Comprueba que el dron está en el centro de su localización, con su nombre."""
+        dibujo = self.dibujar_mundo(self.mundo_del_dron)
+
+        ((centro, _),) = dibujo.circulos_de(_COLOR_DRON)
+        self.assertEqual(centro, self.punto_del_recorrido(0))
+        self.assertIn("dron1", dibujo.textos)
+
+    def test_al_empezar_a_moverse_sigue_en_el_origen(self) -> None:
+        """Comprueba que el dron sigue en el origen cuando empieza ``Mover``."""
+        centro = self.dron_dibujado_en(2)
+
+        self.assertEqual(centro, self.punto_del_recorrido(0))
+
+    def test_a_mitad_de_un_movimiento_se_dibuja_entre_el_origen_y_el_destino(
+        self,
+    ) -> None:
+        """Comprueba que el dron avanza por el camino al ritmo de la acción.
+
+        A un cuarto, a la mitad y a tres cuartos de la duración de ``Mover`` está a
+        esa misma parte del camino. Su localización sigue siendo el depósito, porque
+        ``Mover`` lo cambia de sitio al terminar.
+        """
+        for instante, parte in ((3, 0.25), (4, 0.5), (5, 0.75)):
+            with self.subTest(instante=instante):
+                centro = self.dron_dibujado_en(instante)
+
+                self.assertEqual(centro, self.punto_del_recorrido(parte))
+                self.assertEqual(self.dron.localizacion, DEPOSITO)
+
+    def test_al_terminar_el_movimiento_se_dibuja_en_el_destino(self) -> None:
+        """Comprueba que el dron queda en el centro de su destino."""
+        centro = self.dron_dibujado_en(6)
+
+        self.assertEqual(centro, self.punto_del_recorrido(1))
+        self.assertEqual(self.dron.localizacion, LOCALIZACION1)
+
+    def test_con_mover_transportador_se_dibuja_igual(self) -> None:
+        """Comprueba que ``MoverTransportador`` también mueve el dron por el camino.
+
+        El transportador se dibuja con él, colgando debajo, y no en el depósito.
+        """
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        transportador = Transportador("transportador1", DEPOSITO, 2)
+        mundo = self.mundo_con(
+            acciones=[
+                MoverTransportador(
+                    dron, brazo, transportador, DEPOSITO, LOCALIZACION1, 2, 4
+                )
+            ],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
+            drones=[dron],
+            transportadores=[transportador],
+        )
+        mundo.avanzar_hasta(4)
+
+        dibujo = self.dibujar_mundo(mundo)
+
+        ((centro, radio),) = dibujo.circulos_de(_COLOR_DRON)
+        (rectangulo,) = dibujo.rectangulos_de(_COLOR_TRANSPORTADOR)
+        self.assertEqual(centro, self.punto_del_recorrido(0.5))
+        self.assertEqual(rectangulo.centerx, centro[0])
+        self.assertGreater(rectangulo.centery, centro[1] + radio)
 
 
 class TestDibujoDelMundo(EscenarioDeDibujo):
@@ -97,50 +294,6 @@ class TestDibujoDelMundo(EscenarioDeDibujo):
         self.mundo.avanzar_hasta(6.5)
         self.assertEqual(self.renderizador._cajas_dibujadas_en(transportador), [])
         self.assertTrue(self.renderizador._caja_en_un_brazo(caja1, drones))
-
-    def test_un_nombre_largo_se_acorta_al_circulo_y_la_ayuda_lo_da_entero(
-        self,
-    ) -> None:
-        """Comprueba que el nombre de una localización cabe en su círculo.
-
-        Un nombre más ancho que el círculo se acorta y termina en ``"..."``, y uno
-        corto se dibuja entero. Con el ratón sobre la localización, su ayuda da el
-        nombre entero.
-        """
-        largo = Localizacion("deposito_central_de_la_ciudad_norte_y_alrededores")
-        corto = Localizacion("loc1")
-        mundo = Mundo(
-            acciones=[],
-            localizaciones=[largo, corto],
-            drones=[],
-            cajas=[],
-            personas=[],
-            contenidos=[COMIDA, MEDICINA],
-        )
-        self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
-        fuente = self.renderizador._fuente
-        posicion = self.renderizador._posiciones_localizaciones[largo]
-
-        with (
-            mock.patch.object(
-                self.renderizador, "_fuente", mock.Mock(wraps=fuente)
-            ) as fuente_espiada,
-            mock.patch("pygame.mouse.get_pos", return_value=posicion),
-        ):
-            self.renderizador._dibujar(mundo._simulacion)
-
-        # Los nombres que se han dibujado, en el orden de las localizaciones.
-        nombre_largo, nombre_corto = (
-            llamada.args[0] for llamada in fuente_espiada.render.call_args_list
-        )
-        self.assertTrue(nombre_largo.endswith("..."))
-        self.assertLessEqual(
-            fuente.size(nombre_largo)[0], 2 * self.renderizador._radio_localizacion
-        )
-        self.assertEqual(nombre_corto, "loc1")
-
-        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
-        self.assertEqual(self.renderizador._ayuda, ([largo.nombre], mock.ANY))
 
     def test_lo_que_sujeta_un_dron_va_en_fila_sin_solaparse(self) -> None:
         """Comprueba que lo que sujeta un dron va en una fila, sin solaparse.
@@ -362,6 +515,29 @@ class TestAyudas(EscenarioDeDibujo):
                 ayudas += self.renderizador._ayuda is not None
 
         self.assertGreater(ayudas, 0)
+
+    def test_la_ayuda_de_una_localizacion_da_su_nombre_entero(self) -> None:
+        """Comprueba que la ayuda de una localización da el nombre sin acortar.
+
+        Sirve cuando el nombre no cabe en el círculo y cuando un dron lo tapa.
+        """
+        localizacion = Localizacion(NOMBRE_LARGO)
+        mundo = Mundo(
+            acciones=[],
+            localizaciones=[localizacion],
+            drones=[],
+            cajas=[],
+            personas=[],
+            contenidos=[],
+        )
+        self.renderizador._poner_localizaciones(mundo.localizaciones)
+        posicion = self.renderizador._posiciones_localizaciones[localizacion]
+
+        with mock.patch("pygame.mouse.get_pos", return_value=posicion):
+            self.renderizador._dibujar(mundo._simulacion)
+
+        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
+        self.assertEqual(self.renderizador._ayuda, ([NOMBRE_LARGO], mock.ANY))
 
     def test_la_ayuda_de_un_transportador_lleva_su_nombre(self) -> None:
         """Comprueba que la ayuda de un transportador empieza por su nombre.
