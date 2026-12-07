@@ -1242,499 +1242,713 @@ class TestDibujoDelMundoEnConjunto(EscenarioDeDibujo):
         self.assertIn("0/2", dibujo.textos)
 
 
-class TestAyudas(EscenarioDeDibujo):
-    """La ayuda emergente de lo que hay bajo el ratón."""
+class TestContenidoDeLasAyudas(EscenarioDeObjeto):
+    """La ayuda emergente dice qué hay en la figura que está bajo el ratón.
 
-    def test_las_ayudas_se_dibujan_bajo_el_raton(self) -> None:
-        """Comprueba que las ayudas se dibujan cuando el ratón está sobre un elemento.
+    El cuadrado de las cajas, el círculo de las personas y la pila de
+    transportadores solo llevan un número: los nombres están en su ayuda.
+    """
 
-        La ayuda de un elemento solo se dibuja mientras el ratón está sobre él, así
-        que el ratón se mueve por una cuadrícula de puntos que cubre la ventana. Al
-        menos un punto tiene que caer sobre un elemento: si no, la prueba no llegaría
-        al código de las ayudas.
+    def setUp(self) -> None:
+        """Crea, en el depósito, un dron, dos cajas, una persona y tres transportadores.
+
+        El dron tiene dos brazos y la persona necesita el contenido de las dos cajas.
         """
-        ayudas = 0
-        for x in range(0, TAMANO_VENTANA[0], 25):
-            for y in range(0, TAMANO_VENTANA[1], 25):
-                with mock.patch("pygame.mouse.get_pos", return_value=(x, y)):
-                    self.dibujar_fotograma()
-                ayudas += self.renderizador._ayuda is not None
+        super().setUp()
+        self.brazos = [Brazo("brazo1"), Brazo("brazo2")]
+        self.dron = Dron("dron1", DEPOSITO, self.brazos)
+        self.caja1 = Caja("caja1", DEPOSITO, COMIDA)
+        self.caja2 = Caja("caja2", DEPOSITO, MEDICINA)
+        self.persona = Persona("persona1", DEPOSITO, [COMIDA, MEDICINA])
+        self.transportadores = [
+            Transportador(f"transportador{numero}", DEPOSITO, 2) for numero in (1, 2, 3)
+        ]
 
-        self.assertGreater(ayudas, 0)
+    def ayuda_en(
+        self, mundo: Mundo, raton: tuple[float, float]
+    ) -> list[_LineaAyuda] | None:
+        """Devuelve las líneas de la ayuda que hay con el ratón en el punto ``raton``.
 
-    def test_la_ayuda_de_una_localizacion_da_su_nombre_entero(self) -> None:
-        """Comprueba que la ayuda de una localización da el nombre sin acortar.
-
-        Sirve cuando el nombre no cabe en el círculo y cuando un dron lo tapa.
+        Dibuja un fotograma del mundo con el ratón en ese punto. Si no está sobre
+        ninguna figura que tenga ayuda, devuelve ``None``.
         """
-        localizacion = Localizacion(NOMBRE_LARGO)
-        mundo = Mundo(
-            acciones=[],
-            localizaciones=[localizacion],
-            drones=[],
-            cajas=[],
-            personas=[],
-            contenidos=[],
+        with mock.patch("pygame.mouse.get_pos", return_value=raton):
+            self.dibujar_mundo(mundo)
+        ayuda = self.renderizador._ayuda
+        return None if ayuda is None else ayuda[0]
+
+    def mundo_con_entregas(self, entregadas: list[Caja]) -> Mundo:
+        """Crea un mundo en el que el dron ya ha entregado esas cajas a la persona.
+
+        En el depósito están el dron, las dos cajas y la persona. El dron coge cada
+        caja de ``entregadas`` y se la entrega a la persona, una después de otra, y
+        el plan se ejecuta entero.
+        """
+        acciones: list[Accion] = []
+        for numero, caja in enumerate(entregadas):
+            acciones += [
+                CogerCaja(self.dron, self.brazos[0], caja, 2 * numero, 1),
+                EntregarCaja(
+                    self.dron, self.brazos[0], caja, self.persona, 2 * numero + 1, 1
+                ),
+            ]
+        mundo = self.mundo_con(
+            acciones=acciones,
+            localizaciones=[DEPOSITO],
+            drones=[self.dron],
+            cajas=[self.caja1, self.caja2],
+            personas=[self.persona],
         )
-        self.renderizador._poner_localizaciones(mundo.localizaciones)
-        posicion = self.renderizador._posiciones_localizaciones[localizacion]
+        mundo.verificar()
+        return mundo
 
-        with mock.patch("pygame.mouse.get_pos", return_value=posicion):
-            self.renderizador._dibujar(mundo._simulacion)
+    def mundo_con_cargas(
+        self, cargadas: list[Caja], transportadores: list[Transportador]
+    ) -> Mundo:
+        """Crea un mundo en el que el dron ya ha metido esas cajas en un transportador.
 
-        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
-        self.assertEqual(self.renderizador._ayuda, ([NOMBRE_LARGO], mock.ANY))
-
-    def test_la_ayuda_de_un_transportador_lleva_su_nombre(self) -> None:
-        """Comprueba que la ayuda de un transportador empieza por su nombre.
-
-        Si el transportador está vacío, la ayuda es solo su nombre. Con cajas, el
-        nombre va en la primera línea y cada caja en la columna de al lado, como en
-        la ayuda de las personas. El ``PonerCajaEnTransportador`` de caja1 va de
-        t=1 a t=2.
+        En el depósito están el dron, las cajas de ``cargadas`` y los
+        ``transportadores``, todos sueltos. El dron coge cada caja y la mete en el
+        primer transportador, una después de otra, y el plan se ejecuta entero.
         """
+        acciones: list[Accion] = []
+        for numero, caja in enumerate(cargadas):
+            acciones += [
+                CogerCaja(self.dron, self.brazos[0], caja, 2 * numero, 1),
+                PonerCajaEnTransportador(
+                    self.dron,
+                    self.brazos[0],
+                    caja,
+                    transportadores[0],
+                    2 * numero + 1,
+                    1,
+                ),
+            ]
+        mundo = self.mundo_con(
+            acciones=acciones,
+            localizaciones=[DEPOSITO],
+            drones=[self.dron],
+            cajas=cargadas,
+            transportadores=transportadores,
+        )
+        mundo.verificar()
+        return mundo
 
-        def lineas_del_transportador() -> list[_LineaAyuda]:
-            with mock.patch.object(
-                Renderizador, "_dejar_ayuda_pendiente", autospec=True
-            ) as dejar_ayuda_pendiente:
-                self.dibujar_fotograma()
-            return next(
-                llamada.args[1]
-                for llamada in dejar_ayuda_pendiente.call_args_list
-                if llamada.args[1] and llamada.args[1][0][0] == "transportador1"
-            )
+    def mundo_con_transportadores_sujetos(
+        self, transportadores: list[Transportador]
+    ) -> Mundo:
+        """Crea un mundo en el que el dron sujeta los dos primeros transportadores.
 
-        self.assertEqual(lineas_del_transportador(), [("transportador1", None)])
+        El dron coge el primero con su primer brazo y el segundo con el otro, los
+        dos de t=0 a t=1. El plan se ejecuta entero, y los demás siguen sueltos.
+        """
+        mundo = self.mundo_con(
+            acciones=[
+                CogerTransportador(self.dron, self.brazos[0], transportadores[0], 0, 1),
+                CogerTransportador(self.dron, self.brazos[1], transportadores[1], 0, 1),
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[self.dron],
+            transportadores=transportadores,
+        )
+        mundo.verificar()
+        return mundo
 
-        self.mundo.avanzar_hasta(2.5)
+    def test_donde_no_hay_ninguna_figura_no_hay_ayuda(self) -> None:
+        """Comprueba que no hay ayuda si el ratón no está sobre ninguna figura.
+
+        El ratón está en la esquina superior izquierda de la ventana, lejos del
+        depósito y de lo que hay en él.
+        """
+        mundo = self.mundo_con_entregas([])
+
+        self.assertIsNone(self.ayuda_en(mundo, (0, 0)))
+
+    def test_al_salir_el_raton_de_una_figura_su_ayuda_desaparece(self) -> None:
+        """Comprueba que la ayuda de un fotograma no se queda para el siguiente.
+
+        El ratón está primero sobre la localización, que da su ayuda, y después en
+        la esquina superior izquierda de la ventana, donde no hay nada.
+        """
+        mundo = self.mundo_con(localizaciones=[DEPOSITO])
+        ((centro, _),) = self.dibujar_mundo(mundo).circulos_de(_COLOR_LOCALIZACION)
+        self.ayuda_en(mundo, centro)
+
+        self.assertIsNone(self.ayuda_en(mundo, (0, 0)))
+
+    def test_la_ayuda_de_una_localizacion_es_su_nombre_entero(self) -> None:
+        """Comprueba que la ayuda de una localización da su nombre sin acortar.
+
+        El nombre no cabe en el círculo, que lo dibuja acortado.
+        """
+        mundo = self.mundo_con(localizaciones=[Localizacion(NOMBRE_LARGO)])
+        ((centro, _),) = self.dibujar_mundo(mundo).circulos_de(_COLOR_LOCALIZACION)
+
+        self.assertEqual(self.ayuda_en(mundo, centro), [NOMBRE_LARGO])
+
+    def test_un_dron_no_tiene_ayuda(self) -> None:
+        """Comprueba que sobre un dron que está entre dos localizaciones no hay ayuda.
+
+        El dron va del depósito a la otra localización de t=0 a t=2. En t=1 está a
+        mitad de camino, fuera de los dos círculos: bajo el ratón solo está él, y
+        su nombre ya va escrito encima.
+        """
+        mundo = self.mundo_con(
+            acciones=[Mover(self.dron, DEPOSITO, LOCALIZACION1, 0, 2)],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
+            drones=[self.dron],
+        )
+        mundo.avanzar_hasta(1)
+        ((centro, _),) = self.dibujar_mundo(mundo).circulos_de(_COLOR_DRON)
+
+        self.assertIsNone(self.ayuda_en(mundo, centro))
+
+    def test_un_dron_no_tapa_la_ayuda_de_su_localizacion(self) -> None:
+        """Comprueba que bajo un dron parado sigue saliendo la ayuda de la localización.
+
+        El dron se dibuja en el centro de la localización y tapa su nombre. Como no
+        tiene ayuda, con el ratón sobre él la ayuda es la de la localización, que
+        está debajo.
+        """
+        mundo = self.mundo_con(localizaciones=[DEPOSITO], drones=[self.dron])
+        ((centro, _),) = self.dibujar_mundo(mundo).circulos_de(_COLOR_DRON)
+
+        self.assertEqual(self.ayuda_en(mundo, centro), ["deposito"])
+
+    def test_la_ayuda_de_las_cajas_de_una_localizacion_las_lista_todas(self) -> None:
+        """Comprueba que la ayuda del cuadrado de las cajas tiene una línea por caja.
+
+        Cada línea es el nombre de una caja con su contenido entre paréntesis.
+        """
+        mundo = self.mundo_con_entregas([])
+        (cuadrado,) = self.dibujar_mundo(mundo).rectangulos_de(_COLOR_CAJA)
+
         self.assertEqual(
-            lineas_del_transportador(), [("transportador1", "| caja1 (comida)")]
+            self.ayuda_en(mundo, cuadrado.center),
+            ["caja1 (comida)", "caja2 (medicina)"],
+        )
+
+    def test_la_ayuda_de_las_cajas_de_una_localizacion_no_lista_las_entregadas(
+        self,
+    ) -> None:
+        """Comprueba que la ayuda del cuadrado de las cajas solo da las que faltan.
+
+        De las dos cajas del depósito, la primera ya está entregada: el cuadrado
+        cuenta una caja, y su ayuda es la de esa.
+        """
+        mundo = self.mundo_con_entregas([self.caja1])
+        (cuadrado,) = self.dibujar_mundo(mundo).rectangulos_de(_COLOR_CAJA)
+
+        self.assertEqual(self.ayuda_en(mundo, cuadrado.center), ["caja2 (medicina)"])
+
+    def test_el_cuadrado_de_las_cajas_entregadas_no_tiene_ayuda(self) -> None:
+        """Comprueba que el cuadrado no tiene ayuda si todas sus cajas están entregadas.
+
+        Las cajas entregadas están en la ayuda de la persona que las tiene.
+        """
+        mundo = self.mundo_con_entregas([self.caja1, self.caja2])
+        (cuadrado,) = self.dibujar_mundo(mundo).rectangulos_de(_COLOR_CAJA_ENTREGADA)
+
+        self.assertIsNone(self.ayuda_en(mundo, cuadrado.center))
+
+    def test_la_ayuda_de_las_personas_de_una_localizacion_las_lista_todas(
+        self,
+    ) -> None:
+        """Comprueba que la ayuda del círculo de las personas las lista una por línea.
+
+        Ninguna de las dos personas ha recibido una caja, así que cada línea es
+        solo un nombre.
+        """
+        mundo = self.mundo_con(
+            localizaciones=[DEPOSITO],
+            personas=[self.persona, Persona("persona2", DEPOSITO, COMIDA)],
+        )
+        ((centro, _),) = self.dibujar_mundo(mundo).circulos_de(_COLOR_PERSONA)
+
+        self.assertEqual(
+            self.ayuda_en(mundo, centro), [("persona1", None), ("persona2", None)]
+        )
+
+    def test_la_ayuda_de_una_persona_lleva_al_lado_las_cajas_que_ha_recibido(
+        self,
+    ) -> None:
+        """Comprueba que la ayuda de una persona da, al lado, cada caja que tiene.
+
+        La persona ha recibido las dos cajas. Hay una línea por caja, y el nombre
+        de la persona solo va en la primera.
+        """
+        mundo = self.mundo_con_entregas([self.caja1, self.caja2])
+        ((centro, _),) = self.dibujar_mundo(mundo).circulos_de(
+            _COLOR_PERSONA_NECESIDADES_CUBIERTAS
+        )
+
+        self.assertEqual(
+            self.ayuda_en(mundo, centro),
+            [("persona1", "| caja1 (comida)"), ("", "| caja2 (medicina)")],
+        )
+
+    def test_la_ayuda_de_un_transportador_vacio_es_su_nombre(self) -> None:
+        """Comprueba que la ayuda de un transportador suelto y vacío es su nombre.
+
+        El transportador dibujado solo lleva su ocupación, ``"0/2"``.
+        """
+        mundo = self.mundo_con_cargas([], self.transportadores[:1])
+        (rectangulo,) = self.dibujar_mundo(mundo).rectangulos_de(_COLOR_TRANSPORTADOR)
+
+        self.assertEqual(
+            self.ayuda_en(mundo, rectangulo.center), [("transportador1", None)]
+        )
+
+    def test_la_ayuda_de_un_transportador_lleva_al_lado_las_cajas_que_tiene_dentro(
+        self,
+    ) -> None:
+        """Comprueba que la ayuda de un transportador da, al lado, cada caja que tiene.
+
+        El dron ha metido las dos cajas en el transportador. Hay una línea por
+        caja, y el nombre del transportador solo va en la primera.
+        """
+        mundo = self.mundo_con_cargas(
+            [self.caja1, self.caja2], self.transportadores[:1]
+        )
+        (rectangulo,) = self.dibujar_mundo(mundo).rectangulos_de(_COLOR_TRANSPORTADOR)
+
+        self.assertEqual(
+            self.ayuda_en(mundo, rectangulo.center),
+            [("transportador1", "| caja1 (comida)"), ("", "| caja2 (medicina)")],
         )
 
     def test_la_ayuda_de_una_pila_lista_todos_sus_transportadores(self) -> None:
         """Comprueba que la ayuda de una pila de transportadores los lista todos.
 
-        En el depósito hay dos transportadores sueltos. El dron coge una caja de
-        t=0 a t=1 y la mete en el primero de t=1 a t=2. Al final, la ayuda de la
-        pila tiene una línea por transportador, con su nombre, su ocupación entre
-        paréntesis y, al lado, las cajas que tiene dentro. La ocupación va en la
-        ayuda porque la pila dibujada solo dice cuántos transportadores son.
+        En el depósito hay dos transportadores sueltos, y el dron ha metido una caja
+        en el primero. La ayuda tiene una línea por transportador, con su nombre,
+        su ocupación entre paréntesis y, al lado, las cajas que tiene dentro. La
+        ocupación va en la ayuda porque la pila dibujada solo dice cuántos
+        transportadores son. El ratón está sobre el rectángulo de detrás, en la
+        esquina que asoma: toda la pila da la misma ayuda.
         """
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", DEPOSITO, [brazo])
-        con_cajas = Transportador("transportador1", DEPOSITO, 2)
-        sin_cajas = Transportador("transportador2", DEPOSITO, 2)
-        caja = Caja("caja1", DEPOSITO, COMIDA)
-        mundo = Mundo(
-            acciones=[
-                CogerCaja(dron, brazo, caja, inicio_sim=0, duracion_sim=1),
-                PonerCajaEnTransportador(
-                    dron, brazo, caja, con_cajas, inicio_sim=1, duracion_sim=1
-                ),
-            ],
-            localizaciones=[DEPOSITO],
-            drones=[dron],
-            cajas=[caja],
-            personas=[],
-            contenidos=[COMIDA],
-            transportadores=[con_cajas, sin_cajas],
+        mundo = self.mundo_con_cargas([self.caja1], self.transportadores[:2])
+        _, detras = sorted(
+            self.dibujar_mundo(mundo).rectangulos_de(_COLOR_TRANSPORTADOR),
+            key=lambda rectangulo: rectangulo.right,
         )
-        mundo.avanzar_hasta(2)
-        self.renderizador._poner_localizaciones(mundo.localizaciones)
-        posicion = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)[
-            con_cajas
-        ]
+        # El borde derecho de un rectángulo de pygame es el primer píxel de fuera:
+        # el último de dentro es el anterior.
+        esquina_que_asoma = (detras.right - 1, detras.top)
 
-        with mock.patch("pygame.mouse.get_pos", return_value=posicion):
-            self.renderizador._dibujar(mundo._simulacion)
-
-        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
         self.assertEqual(
-            self.renderizador._ayuda,
-            (
-                [
-                    ("transportador1 (1/2)", "| caja1 (comida)"),
-                    ("transportador2 (0/2)", None),
-                ],
-                mock.ANY,
-            ),
-        )
-
-    def test_la_ayuda_de_un_transportador_sujeto_es_la_suya(self) -> None:
-        """Comprueba que cada transportador que sujeta un dron da su propia ayuda.
-
-        Un dron sujeta dos transportadores vacíos, uno al lado del otro. Con el
-        ratón sobre cada uno, la ayuda es su nombre.
-        """
-        brazos = [Brazo("brazo1"), Brazo("brazo2")]
-        dron = Dron("dron1", DEPOSITO, brazos)
-        primero = Transportador("transportador1", DEPOSITO, 2)
-        segundo = Transportador("transportador2", DEPOSITO, 2)
-        mundo = Mundo(
-            acciones=[
-                CogerTransportador(dron, brazos[0], primero, 0, 1),
-                CogerTransportador(dron, brazos[1], segundo, 0, 1),
+            self.ayuda_en(mundo, esquina_que_asoma),
+            [
+                ("transportador1 (1/2)", "| caja1 (comida)"),
+                ("transportador2 (0/2)", None),
             ],
-            localizaciones=[DEPOSITO],
-            drones=[dron],
-            cajas=[],
-            personas=[],
-            contenidos=[],
-            transportadores=[primero, segundo],
         )
-        mundo.avanzar_hasta(1)
-        self.renderizador._poner_localizaciones(mundo.localizaciones)
-        posiciones = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)
 
-        for transportador in (primero, segundo):
-            with (
-                self.subTest(transportador=transportador.nombre),
-                mock.patch(
-                    "pygame.mouse.get_pos", return_value=posiciones[transportador]
-                ),
-            ):
-                self.renderizador._dibujar(mundo._simulacion)
-                # La ayuda es un par (líneas, rectángulo): aquí solo importan las
-                # líneas.
-                self.assertEqual(
-                    self.renderizador._ayuda,
-                    ([(transportador.nombre, None)], mock.ANY),
-                )
+    def test_cada_transportador_sujeto_tiene_su_propia_ayuda(self) -> None:
+        """Comprueba que la ayuda de un transportador que sujeta un dron es la suya.
 
-    def test_una_caja_que_sujeta_un_dron_tiene_su_ayuda(self) -> None:
-        """Comprueba que la ayuda de una caja sujeta dice su nombre y su contenido."""
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", DEPOSITO, [brazo])
-        caja = Caja("caja1", DEPOSITO, COMIDA)
-        mundo = Mundo(
-            acciones=[CogerCaja(dron, brazo, caja, 0, 1)],
-            localizaciones=[DEPOSITO],
-            drones=[dron],
-            cajas=[caja],
-            personas=[],
-            contenidos=[COMIDA],
-        )
-        mundo.avanzar_hasta(1)
-        self.renderizador._poner_localizaciones(mundo.localizaciones)
-        posicion = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)[caja]
-
-        with mock.patch("pygame.mouse.get_pos", return_value=posicion):
-            self.renderizador._dibujar(mundo._simulacion)
-
-        self.assertEqual(self.renderizador._ayuda, (["caja1 (comida)"], mock.ANY))
-
-    def test_la_ayuda_es_la_del_elemento_de_encima(self) -> None:
-        """Comprueba que, si dos elementos se solapan, se ve la ayuda del de encima.
-
-        Un dron que lleva un transportador pasa por encima de otro suelto en su
-        destino. Donde los dos se solapan, la ayuda tiene que ser la del que lleva,
-        que se dibuja después y es el que se ve.
+        El dron sujeta dos transportadores vacíos, que se dibujan uno al lado del
+        otro, en el orden de sus brazos. No forman una pila, así que cada uno da
+        solo su nombre.
         """
-        destino = Localizacion("destino")
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", DEPOSITO, [brazo])
-        llevado = Transportador("llevado", DEPOSITO, 2)
-        suelto = Transportador("suelto", destino, 2)
-        mundo = Mundo(
-            acciones=[
-                CogerTransportador(dron, brazo, llevado, inicio_sim=0, duracion_sim=1),
-                Mover(dron, DEPOSITO, destino, inicio_sim=1, duracion_sim=10),
-            ],
-            localizaciones=[DEPOSITO, destino],
-            drones=[dron],
-            cajas=[],
-            personas=[],
-            contenidos=[COMIDA, MEDICINA],
-            transportadores=[llevado, suelto],
+        mundo = self.mundo_con_transportadores_sujetos(self.transportadores[:2])
+        izquierdo, derecho = sorted(
+            self.dibujar_mundo(mundo).rectangulos_de(_COLOR_TRANSPORTADOR),
+            key=lambda rectangulo: rectangulo.left,
         )
-        self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
 
-        # El dron avanza de décima en décima hasta que el transportador que lleva
-        # pisa al suelto.
-        solape = pygame.Rect(0, 0, 0, 0)
-        for decimas in range(10, 111):
-            mundo.avanzar_hasta(decimas / 10)
-            with mock.patch.object(
-                Renderizador, "_dejar_ayuda_pendiente", autospec=True
-            ) as dejar_ayuda_pendiente:
-                self.renderizador._dibujar(mundo._simulacion)
-            # El rectángulo de cada transportador, por su nombre. Cada llamada es
-            # _dejar_ayuda_pendiente(self, lineas, rectangulo): args[1] son las líneas
-            # de su ayuda, y args[1][0][0], la columna izquierda de la primera, que es
-            # el nombre del transportador; args[2] es el rectángulo donde se dibuja.
-            rectangulos = {
-                llamada.args[1][0][0]: llamada.args[2]
-                for llamada in dejar_ayuda_pendiente.call_args_list
-            }
-            solape = rectangulos["llevado"].clip(rectangulos["suelto"])
-            if solape.width and solape.height:
-                break
-        self.assertTrue(solape.width and solape.height)
+        self.assertEqual(
+            self.ayuda_en(mundo, izquierdo.center), [("transportador1", None)]
+        )
+        self.assertEqual(
+            self.ayuda_en(mundo, derecho.center), [("transportador2", None)]
+        )
 
-        with mock.patch("pygame.mouse.get_pos", return_value=solape.center):
-            self.renderizador._dibujar(mundo._simulacion)
+    def test_la_ayuda_de_una_caja_sujeta_es_su_nombre_y_su_contenido(self) -> None:
+        """Comprueba que la ayuda de una caja que sujeta un dron dice cuál es.
 
-        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
-        self.assertEqual(self.renderizador._ayuda, ([("llevado", None)], mock.ANY))
+        El dron coge la caja de t=0 a t=1, y el plan se ejecuta entero.
+        """
+        mundo = self.mundo_con(
+            acciones=[CogerCaja(self.dron, self.brazos[0], self.caja1, 0, 1)],
+            localizaciones=[DEPOSITO],
+            drones=[self.dron],
+            cajas=[self.caja1],
+        )
+        mundo.verificar()
+        (cuadrado,) = self.dibujar_mundo(mundo).rectangulos_de(_COLOR_CAJA)
 
-    def ayudas_de_personas(
-        self, numero_personas: int
-    ) -> tuple[Renderizador, list[pygame.Rect], list[list[tuple[str, str | None]]]]:
-        """Recorre con el ratón la ventana más pequeña, con personas abajo.
+        self.assertEqual(self.ayuda_en(mundo, cuadrado.center), ["caja1 (comida)"])
 
-        Las personas están en una localización de la fila de abajo. El ratón pasa
-        por una cuadrícula de puntos, y en cada uno se dibuja el fotograma.
+    def test_si_dos_figuras_se_solapan_la_ayuda_es_la_de_la_de_encima(self) -> None:
+        """Comprueba que, donde dos figuras se solapan, la ayuda es la de la que se ve.
+
+        El dron sujeta dos transportadores y en el depósito queda otro suelto. El
+        que sujeta con el primer brazo se dibuja después que el suelto y pisa una
+        parte de él. Con el ratón en esa parte, la ayuda es la del que sujeta.
+        """
+        mundo = self.mundo_con_transportadores_sujetos(self.transportadores)
+        suelto, sujeto, _ = sorted(
+            self.dibujar_mundo(mundo).rectangulos_de(_COLOR_TRANSPORTADOR),
+            key=lambda rectangulo: rectangulo.left,
+        )
+        parte_pisada = suelto.clip(sujeto)
+
+        self.assertEqual(
+            self.ayuda_en(mundo, parte_pisada.center), [("transportador1", None)]
+        )
+
+
+# Un nombre mucho más ancho que la ventana.
+NOMBRE_ENORME = "x" * 300
+
+
+class TestColocacionDeLasAyudas(EscenarioDeObjeto):
+    """La ayuda emergente se dibuja junto a su figura y dentro de la zona del mundo.
+
+    La ventana tiene el tamaño mínimo, con el alto del panel de control reservado:
+    es donde menos sitio hay para una ayuda.
+    """
+
+    def setUp(self) -> None:
+        """Crea la ventana más pequeña y reserva en ella el alto del panel de control.
+
+        Sustituye a la ventana del escenario, que es más grande.
+        """
+        super().setUp()
+        # La ventana más pequeña que admite la biblioteca.
+        self.ancho_ventana = _ANCHO_MINIMO
+        self.alto_ventana = _ALTO_MINIMO
+        self.renderizador = Renderizador(self.ancho_ventana, self.alto_ventana)
+        self.control = PanelControl(self.ancho_ventana, self.alto_ventana)
+        self.renderizador._reservar_panel_control(self.control._alto_panel)
+        # El ancho y el alto de la zona del mundo: la ventana sin el panel de
+        # control. Se calculan aquí, sin preguntar al renderizador.
+        self.ancho_mundo = self.ancho_ventana
+        self.alto_mundo = self.alto_ventana - self.control._alto_panel
+
+    def dibujar_ayuda(
+        self, mundo: Mundo, raton: tuple[float, float]
+    ) -> tuple[pygame.Rect, list[str]]:
+        """Dibuja la ayuda de la figura que hay en ``raton`` y devuelve lo dibujado.
+
+        Dibuja un fotograma del mundo con el ratón en ese punto, que tiene que
+        estar sobre una figura con ayuda, y después la ayuda, como hace la ventana.
 
         Returns:
-            El renderizador, el fondo de cada ayuda dibujada y las líneas que
-            quedan de cada una, después de recortarla.
+            El rectángulo del fondo de la ayuda y sus textos: primero la columna
+            izquierda de cada línea, y después la derecha de las líneas que la
+            tienen.
         """
-        localizaciones = [Localizacion(f"loc{i}") for i in range(4)]
-        personas = [
-            Persona(f"persona{i}", localizaciones[3], COMIDA)
-            for i in range(numero_personas)
-        ]
-        mundo = Mundo(
-            acciones=[],
-            localizaciones=localizaciones,
-            drones=[],
-            cajas=[],
-            personas=personas,
-            contenidos=[COMIDA, MEDICINA],
+        with mock.patch("pygame.mouse.get_pos", return_value=raton):
+            self.dibujar_mundo(mundo)
+        fuente = mock.Mock(wraps=self.renderizador._fuente_pequena)
+        with (
+            mock.patch("pygame.draw.rect", wraps=pygame.draw.rect) as rectangulos,
+            mock.patch.object(self.renderizador, "_fuente_pequena", fuente),
+        ):
+            self.renderizador._dibujar_ayuda()
+
+        # El primer rectángulo es el fondo; el segundo, su borde.
+        fondo = rectangulos.call_args_list[0].args[2]
+        textos = [llamada.args[0] for llamada in fuente.render.call_args_list]
+        return fondo, textos
+
+    def dibujar_ayuda_de_personas(
+        self, mundo: Mundo
+    ) -> tuple[pygame.Rect, pygame.Rect, list[str]]:
+        """Dibuja la ayuda del único círculo de personas del mundo.
+
+        Returns:
+            El cuadrado que rodea el círculo y, como ``dibujar_ayuda()``, el fondo de
+            la ayuda y sus textos.
+        """
+        dibujo = self.dibujar_mundo(mundo)
+        # El círculo es de un color o de otro según le falte algo a alguna persona.
+        ((centro, radio),) = dibujo.circulos_de(_COLOR_PERSONA) + dibujo.circulos_de(
+            _COLOR_PERSONA_NECESIDADES_CUBIERTAS
         )
-        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
-        pygame.init()
-        self.addCleanup(pygame.quit)
-        pantalla = Renderizador(ancho, alto)
-        pantalla._poner_localizaciones(mundo._simulacion._localizaciones)
-        pantalla._reservar_panel_control(PanelControl(ancho, alto)._alto_panel)
+        x, y = centro
+        circulo = pygame.Rect(x - radio, y - radio, 2 * radio, 2 * radio)
+        return (circulo, *self.dibujar_ayuda(mundo, centro))
 
-        # Las líneas de cada ayuda, tal como las devuelve _recortar_ayuda().
-        lineas: list[list[tuple[str, str | None]]] = []
-        recortar_ayuda = Renderizador._recortar_ayuda
+    def mundo_con_personas(self, nombres: list[str]) -> Mundo:
+        """Crea un mundo con una persona por nombre, todas en la misma localización.
 
-        def anotar_lineas(
-            renderizador_ayuda: Renderizador,
-            lineas_ayuda: list[tuple[str, str | None]],
-            alto_linea: int,
-            relleno: int,
-            espaciado: int,
-        ) -> list[tuple[str, str | None]]:
-            recortadas = recortar_ayuda(
-                renderizador_ayuda, lineas_ayuda, alto_linea, relleno, espaciado
-            )
-            lineas.append(recortadas)
-            return recortadas
-
-        fondos: list[pygame.Rect] = []
-        for x in range(0, ancho, 20):
-            for y in range(0, alto, 20):
-                with (
-                    mock.patch("pygame.mouse.get_pos", return_value=(x, y)),
-                    mock.patch("pygame.draw.rect", wraps=pygame.draw.rect) as rect,
-                    mock.patch.object(Renderizador, "_recortar_ayuda", anotar_lineas),
-                ):
-                    pantalla._dibujar(mundo._simulacion)
-                    pantalla._dibujar_ayuda()
-                fondos += [
-                    pygame.Rect(llamada.args[2])
-                    for llamada in rect.call_args_list
-                    if llamada.args[1] == renderizador._COLOR_FONDO_AYUDA
-                ]
-
-        return pantalla, fondos, lineas
-
-    def test_una_ayuda_alta_no_queda_debajo_del_panel(self) -> None:
-        """Comprueba que una ayuda que no cabe debajo de su elemento sube.
-
-        Veinte personas en una localización de la fila de abajo dan una ayuda de
-        veinte líneas, que no cabe entre ellas y el panel de control. La ayuda tiene
-        que subir hasta acabar encima del panel, a la distancia del margen.
+        Hay tres localizaciones, y las personas están en la última, que se dibuja
+        en la fila de abajo, cerca del panel de control.
         """
-        pantalla, fondos, _ = self.ayudas_de_personas(20)
+        return self.mundo_con(
+            localizaciones=[DEPOSITO, LOCALIZACION1, LOCALIZACION2],
+            personas=[Persona(nombre, LOCALIZACION2, COMIDA) for nombre in nombres],
+        )
 
-        limite = pantalla._alto_mundo - Renderizador._MARGEN_AYUDA
-        self.assertTrue(fondos)
-        self.assertLessEqual(max(fondo.bottom for fondo in fondos), limite)
-        # Al menos una ayuda ha tenido que subir: si no, la prueba no comprobaría
-        # nada.
-        self.assertIn(limite, [fondo.bottom for fondo in fondos])
+    def mundo_con_entrega(self, nombre_persona: str, nombres_cajas: list[str]) -> Mundo:
+        """Crea un mundo en el que una persona ya ha recibido cajas con esos nombres.
 
-    def test_una_ayuda_mas_alta_que_el_mundo_se_recorta(self) -> None:
-        """Comprueba que una ayuda que no cabe en el mundo se recorta.
-
-        Sesenta personas dan una ayuda de sesenta líneas, más alta que la zona del
-        mundo de la ventana más pequeña. Tiene que caber entera en el mundo, con
-        las primeras personas y una última línea que dice cuántas faltan.
+        Todo está en el depósito. El dron coge cada caja y se la entrega a la
+        persona, una después de otra, y el plan se ejecuta entero. La primera caja
+        es de comida y la segunda, si la hay, de medicina.
         """
-        pantalla, fondos, lineas = self.ayudas_de_personas(60)
-
-        self.assertTrue(fondos)
-        for fondo in fondos:
-            self.assertGreaterEqual(fondo.top, Renderizador._MARGEN_AYUDA)
-            self.assertLessEqual(
-                fondo.bottom, pantalla._alto_mundo - Renderizador._MARGEN_AYUDA
-            )
-
-        # La ayuda de las personas es la única que se recorta.
-        recortadas = [lineas_ayuda for lineas_ayuda in lineas if len(lineas_ayuda) > 1]
-        self.assertTrue(recortadas)
-        for lineas_ayuda in recortadas:
-            *lineas_personas, (ultima, _) = lineas_ayuda
-            self.assertEqual(ultima, f"… y {60 - len(lineas_personas)} líneas más")
-
-    def test_una_ayuda_recortada_ocupa_todo_el_alto_del_mundo(self) -> None:
-        """Comprueba que una ayuda recortada ocupa todo el alto del mundo.
-
-        La ayuda de un transportador con cuarenta cajas solo lleva su nombre en la
-        primera línea: en las demás, la columna izquierda está vacía, y un texto
-        vacío se dibuja más bajo que un nombre. Si cada línea midiera lo que su
-        texto, la ayuda se recortaría contando con líneas más altas que las que
-        dibuja, y encima de ella quedaría sitio libre para varias líneas más.
-        """
-        localizaciones = [DEPOSITO, *(Localizacion(f"loc{i}") for i in range(3))]
         brazo = Brazo("brazo")
         dron = Dron("dron1", DEPOSITO, [brazo])
-        transportador = Transportador("transportador1", DEPOSITO, 40)
-        cajas = [Caja(f"caja{i}", DEPOSITO, COMIDA) for i in range(40)]
+        persona = Persona(nombre_persona, DEPOSITO, [COMIDA, MEDICINA])
+        contenidos = [COMIDA, MEDICINA]
+        cajas = [
+            Caja(nombre, DEPOSITO, contenidos[numero])
+            for numero, nombre in enumerate(nombres_cajas)
+        ]
         acciones: list[Accion] = []
-        for indice, caja in enumerate(cajas):
+        for numero, caja in enumerate(cajas):
             acciones += [
-                CogerCaja(dron, brazo, caja, 2 * indice, 1),
-                PonerCajaEnTransportador(
-                    dron, brazo, caja, transportador, 2 * indice + 1, 1
-                ),
+                CogerCaja(dron, brazo, caja, 2 * numero, 1),
+                EntregarCaja(dron, brazo, caja, persona, 2 * numero + 1, 1),
             ]
-        mundo = Mundo(
+        mundo = self.mundo_con(
             acciones=acciones,
-            localizaciones=localizaciones,
+            localizaciones=[DEPOSITO],
             drones=[dron],
             cajas=cajas,
-            personas=[],
-            contenidos=[COMIDA, MEDICINA],
-            transportadores=[transportador],
+            personas=[persona],
         )
-        mundo.avanzar_hasta(math.inf)
+        mundo.verificar()
+        return mundo
 
-        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
-        pygame.init()
-        self.addCleanup(pygame.quit)
-        pantalla = Renderizador(ancho, alto)
-        pantalla._poner_localizaciones(mundo._simulacion._localizaciones)
-        pantalla._reservar_panel_control(PanelControl(ancho, alto)._alto_panel)
+    def ancho_de(self, texto: str) -> int:
+        """Devuelve el ancho en píxeles de ``texto`` con la fuente de las ayudas."""
+        return self.renderizador._fuente_pequena.size(texto)[0]
 
-        # El ratón se pone en el centro del transportador, que es donde se ancla su
-        # ayuda.
-        with mock.patch.object(
-            Renderizador,
-            "_dejar_ayuda_pendiente",
-            autospec=True,
-            side_effect=Renderizador._dejar_ayuda_pendiente,
-        ) as dejar_ayuda_pendiente:
-            pantalla._dibujar(mundo._simulacion)
-        rectangulo = next(
-            llamada.args[2]
-            for llamada in dejar_ayuda_pendiente.call_args_list
-            if llamada.args[1][0][0] == "transportador1"
-        )
-        with (
-            mock.patch("pygame.mouse.get_pos", return_value=rectangulo.center),
-            mock.patch("pygame.draw.rect", wraps=pygame.draw.rect) as rect,
-        ):
-            pantalla._dibujar(mundo._simulacion)
-            pantalla._dibujar_ayuda()
-        fondo = next(
-            pygame.Rect(llamada.args[2])
-            for llamada in rect.call_args_list
-            if llamada.args[1] == renderizador._COLOR_FONDO_AYUDA
+    def test_la_ayuda_se_dibuja_a_la_derecha_de_su_figura(self) -> None:
+        """Comprueba que la ayuda empieza a la derecha de su figura, algo más arriba.
+
+        La persona está en la localización de abajo a la izquierda, y su ayuda, de
+        una línea, cabe a su derecha.
+        """
+        mundo = self.mundo_con_personas(["persona1"])
+
+        circulo, fondo, _ = self.dibujar_ayuda_de_personas(mundo)
+
+        self.assertGreater(fondo.left, circulo.right)
+        self.assertLess(fondo.top, circulo.top)
+
+    def test_si_no_cabe_a_la_derecha_se_dibuja_a_la_izquierda(self) -> None:
+        """Comprueba que la ayuda se dibuja a la izquierda si no cabe a la derecha.
+
+        La persona está en la localización de la derecha, y su nombre es más ancho
+        que el sitio que queda hasta el borde de la ventana. La ayuda se dibuja
+        entera al otro lado.
+        """
+        nombre = "persona_con_un_nombre_que_no_cabe_a_la_derecha"
+        mundo = self.mundo_con(
+            localizaciones=[DEPOSITO, LOCALIZACION1],
+            personas=[Persona(nombre, LOCALIZACION1, COMIDA)],
         )
 
-        # Acaba en el límite de abajo, y arriba no le queda sitio para otra línea.
+        circulo, fondo, textos = self.dibujar_ayuda_de_personas(mundo)
+
+        self.assertLess(fondo.right, circulo.left)
+        self.assertEqual(textos, [nombre])
+
+    def test_una_ayuda_que_cabe_se_dibuja_con_todas_sus_lineas(self) -> None:
+        """Comprueba que la ayuda dibuja las dos columnas de cada una de sus líneas.
+
+        La persona ha recibido dos cajas: su ayuda tiene dos líneas, con el nombre
+        en la primera y una caja al lado en cada una.
+        """
+        mundo = self.mundo_con_entrega("persona1", ["caja1", "caja2"])
+
+        _, _, textos = self.dibujar_ayuda_de_personas(mundo)
+
+        # Primero la columna izquierda de las dos líneas, y después la derecha.
         self.assertEqual(
-            fondo.bottom, pantalla._alto_mundo - Renderizador._MARGEN_AYUDA
+            textos, ["persona1", "", "| caja1 (comida)", "| caja2 (medicina)"]
         )
+
+    def test_una_ayuda_que_no_cabe_debajo_sube_hasta_el_panel_de_control(self) -> None:
+        """Comprueba que una ayuda que no cabe debajo de su figura sube hasta caber.
+
+        Veinte personas en la fila de abajo dan una ayuda de veinte líneas, que no
+        cabe entre su círculo y el panel de control. La ayuda sube hasta acabar
+        encima del panel, a la distancia del margen, con todas sus líneas.
+        """
+        nombres = [f"persona{numero}" for numero in range(1, 21)]
+        mundo = self.mundo_con_personas(nombres)
+
+        _, fondo, textos = self.dibujar_ayuda_de_personas(mundo)
+
+        self.assertEqual(fondo.bottom, self.alto_mundo - Renderizador._MARGEN_AYUDA)
+        self.assertEqual(textos, nombres)
+
+    def test_una_ayuda_mas_alta_que_el_mundo_se_recorta_hasta_caber(self) -> None:
+        """Comprueba que una ayuda que no cabe en el alto del mundo se recorta.
+
+        Sesenta personas dan una ayuda de sesenta líneas, más alta que la zona del
+        mundo. La que se dibuja queda entre el borde de arriba de la ventana y el
+        panel de control, a la distancia del margen.
+        """
+        nombres = [f"persona{numero}" for numero in range(1, 61)]
+        mundo = self.mundo_con_personas(nombres)
+
+        _, fondo, _ = self.dibujar_ayuda_de_personas(mundo)
+
+        self.assertGreaterEqual(fondo.top, Renderizador._MARGEN_AYUDA)
+        self.assertLessEqual(fondo.bottom, self.alto_mundo - Renderizador._MARGEN_AYUDA)
+
+    def test_una_ayuda_recortada_dice_cuantas_lineas_faltan(self) -> None:
+        """Comprueba que una ayuda recortada acaba diciendo cuántas líneas no se ven.
+
+        De las sesenta personas se dibujan las primeras, en su orden. La última
+        línea dice cuántas faltan.
+        """
+        nombres = [f"persona{numero}" for numero in range(1, 61)]
+        mundo = self.mundo_con_personas(nombres)
+
+        _, _, textos = self.dibujar_ayuda_de_personas(mundo)
+
+        *visibles, ultima = textos
+        self.assertEqual(visibles, nombres[: len(visibles)])
+        self.assertEqual(ultima, f"… y {60 - len(visibles)} líneas más")
+
+    def test_una_ayuda_con_una_sola_linea_de_mas_ya_se_recorta(self) -> None:
+        """Comprueba el número exacto de líneas a partir del cual se recorta la ayuda.
+
+        Una ayuda recortada tiene tantas líneas como caben en el mundo. Con ese
+        número de personas, la ayuda se dibuja entera. Con una persona más ya no
+        cabe: la última línea que se ve pasa a decir que faltan dos.
+        """
+        nombres = [f"persona{numero}" for numero in range(1, 61)]
+        _, _, recortada = self.dibujar_ayuda_de_personas(
+            self.mundo_con_personas(nombres)
+        )
+        caben = len(recortada)
+
+        _, _, justa = self.dibujar_ayuda_de_personas(
+            self.mundo_con_personas(nombres[:caben])
+        )
+        _, _, con_una_mas = self.dibujar_ayuda_de_personas(
+            self.mundo_con_personas(nombres[: caben + 1])
+        )
+
+        self.assertEqual(justa, nombres[:caben])
+        self.assertEqual(con_una_mas, [*nombres[: caben - 1], "… y 2 líneas más"])
+
+    def test_una_ayuda_recortada_ocupa_todo_el_alto_del_mundo(self) -> None:
+        """Comprueba que una ayuda recortada no deja sitio libre para otra línea.
+
+        La ayuda de sesenta personas se recorta. La que se dibuja acaba justo
+        encima del panel de control, a la distancia del margen, y arriba no le
+        queda sitio para una línea más: se ven todas las líneas que caben.
+        """
+        nombres = [f"persona{numero}" for numero in range(1, 61)]
+        mundo = self.mundo_con_personas(nombres)
+
+        _, fondo, _ = self.dibujar_ayuda_de_personas(mundo)
+
+        self.assertEqual(fondo.bottom, self.alto_mundo - Renderizador._MARGEN_AYUDA)
         self.assertLess(
             fondo.top - Renderizador._MARGEN_AYUDA,
-            pantalla._fuente_pequena.get_linesize(),
+            self.renderizador._fuente_pequena.get_linesize(),
         )
 
-    def test_una_ayuda_mas_ancha_que_el_mundo_se_acorta(self) -> None:
-        """Comprueba que una ayuda más ancha que el mundo se acorta y cabe en él.
+    def test_una_linea_mas_ancha_que_el_mundo_se_acorta_lo_justo_para_caber(
+        self,
+    ) -> None:
+        """Comprueba que una ayuda de una columna se acorta al ancho del mundo.
 
-        Con la ventana más pequeña y el panel lateral abierto, la zona del mundo es
-        estrecha. Una ayuda con un texto enorme tiene que quedar dentro de ella, a
-        la distancia del margen, para no pasar por encima del panel. Se comprueba
-        también qué queda de cada ayuda: un nombre corto se ve entero y se acorta la
-        columna ancha; si las dos son enormes, cada una se queda con la mitad; una
-        línea de una sola columna puede ocupar todo el ancho.
+        La ayuda de una localización es una sola línea, con su nombre. Si es
+        enorme, queda entre los bordes de la ventana, a la distancia del margen, y
+        ocupa todo ese ancho: con una letra más ya no cabría.
         """
-        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
-        pygame.init()
-        self.addCleanup(pygame.quit)
-        pantalla = Renderizador(ancho, alto)
-        alto_panel = PanelControl(ancho, alto)._alto_panel
-        pantalla._reservar_panel_control(alto_panel)
-        ancho_panel_lateral = PanelLateral(ancho, alto, alto_panel)._rectangulo.width
-        enorme = "x" * 300
-        ayudas: list[list[tuple[str, str | None]]] = [
-            [("persona1", f"| {enorme}"), ("", "| caja1 (comida)")],
-            [(f"transportador_{enorme}", f"| {enorme}")],
-            [(enorme, None)],
-            [(f"persona_{enorme}", "| caja1 (comida)")],
-        ]
+        mundo = self.mundo_con(localizaciones=[Localizacion(NOMBRE_ENORME)])
+        ((centro, _),) = self.dibujar_mundo(mundo).circulos_de(_COLOR_LOCALIZACION)
 
-        for ancho_lateral in (0, ancho_panel_lateral):
-            pantalla._reservar_panel_lateral(ancho_lateral, 0)
-            for indice, lineas in enumerate(ayudas):
-                with self.subTest(panel_lateral=ancho_lateral, ayuda=indice):
-                    pantalla._ayuda = ([*lineas], pygame.Rect(100, 100, 10, 10))
-                    with mock.patch("pygame.draw.rect", wraps=pygame.draw.rect) as rect:
-                        pantalla._dibujar_ayuda()
-                    fondo = next(
-                        pygame.Rect(llamada.args[2])
-                        for llamada in rect.call_args_list
-                        if llamada.args[1] == renderizador._COLOR_FONDO_AYUDA
-                    )
-                    self.assertGreaterEqual(fondo.left, Renderizador._MARGEN_AYUDA)
-                    self.assertLessEqual(
-                        fondo.right, pantalla._ancho_mundo - Renderizador._MARGEN_AYUDA
-                    )
+        fondo, (texto,) = self.dibujar_ayuda(mundo, centro)
 
-        # Lo que queda de cada ayuda, con 300 píxeles libres y 8 de separación.
-        fuente = pantalla._fuente_pequena
-        mitad = (300 - 8) // 2
-        nombre_corto, nombres_largos, una_columna, caja_corta = (
-            pantalla._acortar_ayuda(lineas, 300, 8) for lineas in ayudas
+        ancho_libre = self.ancho_mundo - 2 * Renderizador._MARGEN_AYUDA
+        self.assertTrue(texto.endswith("..."))
+        self.assertGreaterEqual(fondo.left, Renderizador._MARGEN_AYUDA)
+        self.assertLessEqual(fondo.width, ancho_libre)
+        self.assertGreater(fondo.width + self.ancho_de("x"), ancho_libre)
+
+    def test_con_el_panel_lateral_abierto_una_ayuda_ancha_no_llega_a_el(self) -> None:
+        """Comprueba que una ayuda ancha no pasa por encima del panel lateral.
+
+        Con el panel lateral abierto, la zona del mundo acaba donde empieza el
+        panel. La ayuda de una localización de nombre enorme termina antes, a la
+        distancia del margen.
+        """
+        lateral = PanelLateral(
+            self.ancho_ventana, self.alto_ventana, self.control._alto_panel
+        )
+        # Se abre como en la ventana: con un clic en su botón.
+        lateral._gestionar_evento(
+            evento_raton(pygame.MOUSEBUTTONDOWN, lateral._boton._rectangulo.center)
+        )
+        self.renderizador._reservar_panel_lateral(
+            lateral._ancho_ocupado, lateral._ancho_esquina
+        )
+        mundo = self.mundo_con(localizaciones=[Localizacion(NOMBRE_ENORME)])
+        ((centro, _),) = self.dibujar_mundo(mundo).circulos_de(_COLOR_LOCALIZACION)
+
+        fondo, _ = self.dibujar_ayuda(mundo, centro)
+
+        self.assertLessEqual(
+            fondo.right, lateral._rectangulo.left - Renderizador._MARGEN_AYUDA
         )
 
-        # El nombre corto queda entero. Se acorta la caja larga, pero no la corta
-        # de la línea siguiente. str() solo es para mypy: la columna derecha es
-        # str | None. Si fuera None, la prueba fallaría igual, porque "None" no
-        # termina en "...".
-        self.assertEqual(nombre_corto[0][0], "persona1")
-        self.assertTrue(str(nombre_corto[0][1]).endswith("..."))
-        self.assertEqual(nombre_corto[1], ("", "| caja1 (comida)"))
+    def test_si_el_nombre_es_corto_solo_se_acorta_la_caja(self) -> None:
+        """Comprueba que un nombre corto se ve entero junto a una caja enorme.
 
-        # Si las dos columnas son enormes, cada una se queda con la mitad.
-        izquierda, derecha = nombres_largos[0]
-        for texto in (izquierda, str(derecha)):
+        La persona ha recibido una caja de nombre enorme y otra de nombre corto. Se
+        acorta la caja enorme, pero no el nombre de la persona ni la otra caja. La
+        caja enorme se queda con todo el sitio que deja el nombre: con una letra
+        más, la ayuda ya no cabría entre los márgenes.
+        """
+        mundo = self.mundo_con_entrega("persona1", [f"caja_{NOMBRE_ENORME}", "caja2"])
+
+        _, fondo, textos = self.dibujar_ayuda_de_personas(mundo)
+
+        nombre, _, caja_enorme, caja_corta = textos
+        self.assertEqual(nombre, "persona1")
+        self.assertTrue(caja_enorme.endswith("..."))
+        self.assertEqual(caja_corta, "| caja2 (medicina)")
+        self.assertGreater(
+            fondo.width + self.ancho_de("x"),
+            self.ancho_mundo - 2 * Renderizador._MARGEN_AYUDA,
+        )
+
+    def test_si_la_caja_es_corta_solo_se_acorta_el_nombre(self) -> None:
+        """Comprueba que una caja corta se ve entera junto a un nombre enorme.
+
+        El nombre de la persona se acorta y se queda con todo el sitio que deja la
+        caja, que es más de la mitad del ancho de la ventana.
+        """
+        mundo = self.mundo_con_entrega(f"persona_{NOMBRE_ENORME}", ["caja1"])
+
+        _, _, (nombre, caja) = self.dibujar_ayuda_de_personas(mundo)
+
+        self.assertTrue(nombre.endswith("..."))
+        self.assertEqual(caja, "| caja1 (comida)")
+        self.assertGreater(self.ancho_de(nombre), self.ancho_mundo // 2)
+
+    def test_si_el_nombre_y_la_caja_son_enormes_cada_uno_ocupa_la_mitad(self) -> None:
+        """Comprueba que dos columnas enormes se reparten el ancho a partes iguales.
+
+        El nombre de la persona y el de su caja se acortan, ninguno ocupa más de la
+        mitad de la ayuda, y la ayuda queda dentro de la ventana, a la distancia
+        del margen.
+        """
+        mundo = self.mundo_con_entrega(
+            f"persona_{NOMBRE_ENORME}", [f"caja_{NOMBRE_ENORME}"]
+        )
+
+        _, fondo, (nombre, caja) = self.dibujar_ayuda_de_personas(mundo)
+
+        for texto in (nombre, caja):
             self.assertTrue(texto.endswith("..."))
-            self.assertLessEqual(fuente.size(texto)[0], mitad)
-
-        # Una línea de una sola columna se acorta al ancho entero: cabe en él, y con
-        # una letra más ya no cabría.
-        ((texto, sin_derecha),) = una_columna
-        self.assertIsNone(sin_derecha)
-        self.assertTrue(texto.endswith("..."))
-        self.assertLessEqual(fuente.size(texto)[0], 300)
-        una_letra_mas = enorme[: len(texto) - len("...") + 1] + "..."
-        self.assertGreater(fuente.size(una_letra_mas)[0], 300)
-
-        # Si la caja es corta, se acorta el nombre largo y la caja queda entera.
-        ((izquierda, derecha),) = caja_corta
-        self.assertTrue(izquierda.endswith("..."))
-        self.assertEqual(derecha, "| caja1 (comida)")
+            self.assertLess(self.ancho_de(texto), fondo.width // 2)
+        self.assertGreaterEqual(fondo.left, Renderizador._MARGEN_AYUDA)
+        self.assertLessEqual(fondo.right, self.ancho_mundo - Renderizador._MARGEN_AYUDA)
 
 
 class TestTamanoDeLaVentana(EscenarioDeDibujo):

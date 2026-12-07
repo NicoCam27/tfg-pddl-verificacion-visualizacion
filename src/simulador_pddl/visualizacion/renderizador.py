@@ -446,10 +446,8 @@ class Renderizador:
 
         Si en el mismo fotograma ya hay una pendiente, la sustituye: el elemento que
         se dibuja después queda encima, así que la ayuda es la del que se ve.
+        ``lineas`` tiene al menos una línea.
         """
-        if not lineas:
-            return
-
         if rectangulo.collidepoint(pygame.mouse.get_pos()):
             self._ayuda = (list(lineas), rectangulo)
 
