@@ -9,18 +9,21 @@ pequeña que cualquier acción hasta una más larga que el plan entero, y compru
 que el veredicto, el error, el instante en que se logra un objetivo y el instante
 en que termina la ejecución son siempre los mismos.
 
-Las demás comprueban que el orden del plan no decide el veredicto cuando una
-descarga y una carga del mismo transportador empiezan en el mismo instante.
+Las demás son sobre los sucesos de un mismo instante: el orden en que se
+escribieron las acciones en el plan no decide el veredicto cuando una descarga y
+una carga del mismo transportador empiezan a la vez, y los finales se aplican
+antes que los inicios, así que una acción puede empezar en el instante en que
+termina otra.
 """
 
 from __future__ import annotations
 
 import unittest
-from typing import TYPE_CHECKING
 
 from regression.apoyo.contenidos_y_localizaciones import (
     COMIDA,
     DEPOSITO,
+    LOCALIZACION1,
 )
 from simulador_pddl.acciones import (
     CogerCaja,
@@ -36,177 +39,168 @@ from simulador_pddl.objetos import (
     Brazo,
     Caja,
     Dron,
-    Localizacion,
     Persona,
     Transportador,
 )
 from simulador_pddl.simulacion import InformeVerificacion
 
-if TYPE_CHECKING:
-    from simulador_pddl.acciones import Accion
-
-
 # Desde tics más cortos que cualquier acción hasta uno que cubre el plan entero.
 VALORES_DT = (0.001, 0.01, 0.1, 1, 10)
 
 
-def ejecutar_por_tics(mundo: Mundo, dt: float) -> InformeVerificacion:
-    """Ejecuta el plan avanzando ``dt`` segundos en cada tic y devuelve su informe.
-
-    Avanza ``dt`` segundos cada vez hasta que el plan termina o falla una acción,
-    como hace la simulación visual en cada fotograma.
-    """
-    simulacion = mundo._simulacion
-    while not simulacion._terminada and not simulacion._tiene_error:
-        simulacion._avanzar_hasta(simulacion._tiempo_simulacion + dt)
-    return mundo._simulacion._crear_informe()
-
-
-# Cada ejecución necesita objetos nuevos: la simulación trabaja sobre las mismas
-# instancias, así que reutilizarlos haría que cada ejecución empezara donde
-# terminó la anterior.
-def crear_cadena_corta() -> Mundo:
-    """Crea un plan de acciones cortas, cada una justo después de la anterior.
-
-    Algunos planificadores reales producen planes con esta forma: cada acción dura
-    0.005 y la siguiente empieza 0.01 después, así que un tic de 0.1 abarca
-    varias.
-    """
-    deposito = Localizacion("deposito")
-    localizacion1 = Localizacion("localizacion1")
-    brazo = Brazo("brazo")
-    dron = Dron("dron1", deposito, [brazo])
-    caja = Caja("caja1", deposito, COMIDA)
-    persona = Persona("persona1", localizacion1, COMIDA)
-
-    acciones = [
-        CogerCaja(
-            dron=dron, brazo=brazo, caja=caja, inicio_sim=0.01, duracion_sim=0.005
-        ),
-        Mover(
-            dron=dron,
-            origen=deposito,
-            destino=localizacion1,
-            inicio_sim=0.02,
-            duracion_sim=0.005,
-        ),
-        EntregarCaja(
-            dron=dron,
-            brazo=brazo,
-            caja=caja,
-            persona=persona,
-            inicio_sim=0.03,
-            duracion_sim=0.005,
-        ),
-        Mover(
-            dron=dron,
-            origen=localizacion1,
-            destino=deposito,
-            inicio_sim=0.04,
-            duracion_sim=0.005,
-        ),
-    ]
-    objetivos = [PersonaTieneContenido(persona, COMIDA)]
-
-    return Mundo(
-        acciones=acciones,
-        localizaciones=[deposito, localizacion1],
-        drones=[dron],
-        cajas=[caja],
-        personas=[persona],
-        contenidos=[COMIDA],
-        objetivos=objetivos,
-    )
-
-
-def crear_mover_largo() -> Mundo:
-    """Crea un plan de un solo ``Mover`` que empieza en t=0 y termina en t=7.
-
-    Con tics de 0.1, el último acaba en t=7.1: por el redondeo, setenta
-    sumas se quedan justo por debajo de 7 y hace falta una más.
-    """
-    deposito = Localizacion("deposito")
-    localizacion1 = Localizacion("localizacion1")
-    dron = Dron("dron1", deposito, [Brazo("brazo")])
-
-    acciones = [
-        Mover(
-            dron=dron,
-            origen=deposito,
-            destino=localizacion1,
-            inicio_sim=0,
-            duracion_sim=7,
-        ),
-    ]
-
-    return Mundo(
-        acciones=acciones,
-        localizaciones=[deposito, localizacion1],
-        drones=[dron],
-        cajas=[],
-        personas=[],
-        contenidos=[],
-    )
-
-
-def crear_carrera_por_transportador() -> Mundo:
-    """Crea un plan en el que una caja se saca de un transportador demasiado pronto.
-
-    ``dron1`` mete ``caja1`` en el transportador entre t=0.25 y t=0.35, y
-    ``dron2`` intenta sacarla en t=0.32, cuando todavía no está dentro. Con tics
-    de 0.1, los dos instantes caen en el mismo tic (0.3, 0.4].
-    """
-    deposito = Localizacion("deposito")
-    brazo1 = Brazo("brazo1")
-    brazo2 = Brazo("brazo2")
-    dron1 = Dron("dron1", deposito, [brazo1])
-    dron2 = Dron("dron2", deposito, [brazo2])
-    caja = Caja("caja1", deposito, COMIDA)
-    transportador = Transportador("transportador1", deposito, 4)
-
-    acciones = [
-        CogerCaja(dron=dron1, brazo=brazo1, caja=caja, inicio_sim=0, duracion_sim=0.05),
-        PonerCajaEnTransportador(
-            dron=dron1,
-            brazo=brazo1,
-            caja=caja,
-            transportador=transportador,
-            inicio_sim=0.25,
-            duracion_sim=0.1,
-        ),
-        SacarCajaDeTransportador(
-            dron=dron2,
-            brazo=brazo2,
-            caja=caja,
-            transportador=transportador,
-            inicio_sim=0.32,
-            duracion_sim=0.05,
-        ),
-    ]
-
-    return Mundo(
-        acciones=acciones,
-        localizaciones=[deposito],
-        drones=[dron1, dron2],
-        cajas=[caja],
-        personas=[],
-        contenidos=[COMIDA],
-        transportadores=[transportador],
-    )
-
-
 class TestVeredictoNoDependeDeDt(unittest.TestCase):
-    """El veredicto y los instantes son iguales con cualquier duración del tic."""
+    """El veredicto y los instantes son iguales con cualquier duración del tic.
+
+    Cada plan se ejecuta una vez por cada duración, y cada ejecución necesita
+    objetos nuevos, así que los mundos los crean métodos y no ``setUp``.
+    """
+
+    def ejecutar_por_tics(self, mundo: Mundo, dt: float) -> InformeVerificacion:
+        """Ejecuta el plan avanzando ``dt`` segundos en cada tic y devuelve su informe.
+
+        Avanza ``dt`` segundos cada vez hasta que el plan termina o falla una acción,
+        como hace la simulación visual en cada fotograma.
+        """
+        informe = mundo.avanzar_hasta(0)
+        while informe.ejecutable and not informe.completado:
+            informe = mundo.avanzar_hasta(informe.instante + dt)
+        return informe
+
+    def crear_cadena_corta(self) -> Mundo:
+        """Crea un plan de acciones cortas, cada una justo después de la anterior.
+
+        Algunos planificadores reales producen planes con esta forma: cada acción dura
+        0.005 y la siguiente empieza 0.01 después, así que un tic de 0.1 abarca
+        varias.
+        """
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        persona = Persona("persona1", LOCALIZACION1, COMIDA)
+
+        acciones = [
+            CogerCaja(
+                dron=dron, brazo=brazo, caja=caja, inicio_sim=0.01, duracion_sim=0.005
+            ),
+            Mover(
+                dron=dron,
+                origen=DEPOSITO,
+                destino=LOCALIZACION1,
+                inicio_sim=0.02,
+                duracion_sim=0.005,
+            ),
+            EntregarCaja(
+                dron=dron,
+                brazo=brazo,
+                caja=caja,
+                persona=persona,
+                inicio_sim=0.03,
+                duracion_sim=0.005,
+            ),
+            Mover(
+                dron=dron,
+                origen=LOCALIZACION1,
+                destino=DEPOSITO,
+                inicio_sim=0.04,
+                duracion_sim=0.005,
+            ),
+        ]
+        objetivos = [PersonaTieneContenido(persona, COMIDA)]
+
+        return Mundo(
+            acciones=acciones,
+            localizaciones=[DEPOSITO, LOCALIZACION1],
+            drones=[dron],
+            cajas=[caja],
+            personas=[persona],
+            contenidos=[COMIDA],
+            objetivos=objetivos,
+        )
+
+    def crear_mover_largo(self) -> Mundo:
+        """Crea un plan de un solo ``Mover`` que empieza en t=0 y termina en t=7.
+
+        Con tics de 0.1, el último acaba en t=7.1: por el redondeo, setenta
+        sumas se quedan justo por debajo de 7 y hace falta una más.
+        """
+        dron = Dron("dron1", DEPOSITO, [Brazo("brazo")])
+
+        acciones = [
+            Mover(
+                dron=dron,
+                origen=DEPOSITO,
+                destino=LOCALIZACION1,
+                inicio_sim=0,
+                duracion_sim=7,
+            ),
+        ]
+
+        return Mundo(
+            acciones=acciones,
+            localizaciones=[DEPOSITO, LOCALIZACION1],
+            drones=[dron],
+            cajas=[],
+            personas=[],
+            contenidos=[],
+        )
+
+    def crear_carrera_por_transportador(self) -> Mundo:
+        """Crea un plan en el que una caja se saca de un transportador demasiado pronto.
+
+        ``dron1`` mete ``caja1`` en el transportador entre t=0.25 y t=0.35, y
+        ``dron2`` intenta sacarla en t=0.32, cuando todavía no está dentro. Con tics
+        de 0.1, los dos instantes caen en el mismo tic (0.3, 0.4].
+        """
+        brazo1 = Brazo("brazo1")
+        brazo2 = Brazo("brazo2")
+        dron1 = Dron("dron1", DEPOSITO, [brazo1])
+        dron2 = Dron("dron2", DEPOSITO, [brazo2])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        transportador = Transportador("transportador1", DEPOSITO, 4)
+
+        acciones = [
+            CogerCaja(
+                dron=dron1, brazo=brazo1, caja=caja, inicio_sim=0, duracion_sim=0.05
+            ),
+            PonerCajaEnTransportador(
+                dron=dron1,
+                brazo=brazo1,
+                caja=caja,
+                transportador=transportador,
+                inicio_sim=0.25,
+                duracion_sim=0.1,
+            ),
+            SacarCajaDeTransportador(
+                dron=dron2,
+                brazo=brazo2,
+                caja=caja,
+                transportador=transportador,
+                inicio_sim=0.32,
+                duracion_sim=0.05,
+            ),
+        ]
+
+        return Mundo(
+            acciones=acciones,
+            localizaciones=[DEPOSITO],
+            drones=[dron1, dron2],
+            cajas=[caja],
+            personas=[],
+            contenidos=[COMIDA],
+            transportadores=[transportador],
+        )
 
     def test_acciones_cortas_encadenadas_son_validas_con_cualquier_dt(self) -> None:
         """Comprueba que una cadena de acciones cortas es válida con cada ``dt``.
 
-        Cada acción necesita que se haya aplicado el final de la anterior, aunque
-        las dos caigan en el mismo tic.
+        Con el tic más corto, cada inicio y cada final caen en un tic distinto. Con el
+        de 0.01, el final de cada acción cae en el mismo tic que el inicio de la
+        siguiente. Con los demás, el plan entero cabe en un solo tic. En los tres casos
+        cada acción encuentra aplicado el final de la anterior.
         """
         for dt in VALORES_DT:
             with self.subTest(dt=dt):
-                informe = ejecutar_por_tics(crear_cadena_corta(), dt)
+                informe = self.ejecutar_por_tics(self.crear_cadena_corta(), dt)
 
                 self.assertEqual(
                     informe.veredicto, InformeVerificacion.VALIDO, informe.error
@@ -215,17 +209,21 @@ class TestVeredictoNoDependeDeDt(unittest.TestCase):
     def test_un_final_no_se_adelanta_a_un_inicio_anterior_del_mismo_tic(self) -> None:
         """Comprueba que los sucesos de un tic se aplican en orden temporal.
 
-        ``SacarCajaDeTransportador`` empieza en t=0.32 y ``PonerCajaEnTransportador``
-        termina en t=0.35. Con tics de 0.1, los dos caen en el mismo tic. Los
-        finales se aplican antes que los inicios solo cuando coinciden en el mismo
-        instante. Si se hiciera lo mismo con todos los sucesos de un tic, la caja
-        ya estaría dentro al empezar a sacarla y el plan parecería ejecutable solo
-        con ese tic. El inicio es anterior, así que la caja todavía no está en el
-        transportador y el plan es ``"NO EJECUTABLE"`` con cualquier ``dt``.
+        ``PonerCajaEnTransportador`` va de t=0.25 a t=0.35 y
+        ``SacarCajaDeTransportador``, de t=0.32 a t=0.37: la descarga empieza antes
+        de que termine la carga. Con tics de 0.1, el inicio de la descarga (t=0.32) y
+        el final de la carga (t=0.35) caen en el mismo tic. Los finales se aplican
+        antes que los inicios solo cuando coinciden en el mismo instante. Si se
+        hiciera lo mismo con todos los sucesos de un tic, la caja ya estaría dentro
+        al empezar a sacarla y el plan parecería ejecutable solo con ese tic. El
+        inicio es anterior, así que la caja todavía no está en el transportador y el
+        plan es ``"NO EJECUTABLE"`` con cualquier ``dt``.
         """
         for dt in VALORES_DT:
             with self.subTest(dt=dt):
-                informe = ejecutar_por_tics(crear_carrera_por_transportador(), dt)
+                informe = self.ejecutar_por_tics(
+                    self.crear_carrera_por_transportador(), dt
+                )
 
                 self.assertEqual(informe.veredicto, InformeVerificacion.NO_EJECUTABLE)
                 self.assertEqual(
@@ -242,7 +240,7 @@ class TestVeredictoNoDependeDeDt(unittest.TestCase):
         """
         tiempos_logrados = set()
         for dt in VALORES_DT:
-            informe = ejecutar_por_tics(crear_cadena_corta(), dt)
+            informe = self.ejecutar_por_tics(self.crear_cadena_corta(), dt)
             tiempos_logrados.add(informe.estados_objetivos[0].logrado_en)
 
         # EntregarCaja empieza en t=0.03 y dura 0.005.
@@ -251,163 +249,104 @@ class TestVeredictoNoDependeDeDt(unittest.TestCase):
     def test_la_ejecucion_termina_en_el_ultimo_suceso_con_cualquier_dt(self) -> None:
         """Comprueba que la ejecución termina en el final del plan con cada ``dt``.
 
-        El reloj se queda en el instante del último suceso, no en el final del
-        último tic.
+        El informe es del instante del último suceso, no del final del último tic.
         """
         for dt in VALORES_DT:
             with self.subTest(dt=dt):
-                mundo = crear_mover_largo()
-                ejecutar_por_tics(mundo, dt)
+                informe = self.ejecutar_por_tics(self.crear_mover_largo(), dt)
 
-                self.assertEqual(mundo._simulacion._tiempo_simulacion, 7)
+                self.assertEqual(informe.instante, 7)
 
 
 class TestInicioSimultaneoDeDescargaYCarga(unittest.TestCase):
-    """El orden del plan no decide si una carga cabe en un transportador."""
+    """El orden en que se escribe el plan no decide si una carga cabe.
 
-    def _ejecutar(
-        self,
-        *,
-        capacidad: int,
-        descargas_primero: bool = True,
-        inicio_cargas: float = 3,
-        descargas: int = 3,
+    Una descarga y una carga del mismo transportador empiezan en el mismo instante.
+    El veredicto tiene que ser el mismo con cualquiera de las dos escrita antes.
+    """
+
+    def ejecutar(
+        self, *, capacidad: int, descarga_primero: bool
     ) -> InformeVerificacion:
-        """Ejecuta un plan con tres drones y un transportador, y devuelve su informe.
+        """Ejecuta un plan con una descarga y una carga, y devuelve su informe.
 
-        Cada dron tiene dos brazos, ``a`` y ``b``. El plan tiene tres partes:
+        De t=0 a t=2, ``dron1`` coge ``caja1`` y la mete en el transportador, y
+        ``dron2`` coge ``caja2``. En t=3 empiezan a la vez la descarga, con la que
+        ``dron1`` saca ``caja1``, y la carga, con la que ``dron2`` mete ``caja2``.
 
-        1. De t=0 a t=2, cada dron coge una caja con el brazo ``a`` y la mete en
-           el transportador, que queda con tres cajas.
-        2. De t=2 a t=3, cada dron coge otra caja con el brazo ``b``.
-        3. En t=3 empiezan ``descargas`` acciones que sacan del transportador las
-           cajas de la parte 1, y en ``inicio_cargas`` empiezan tres acciones
-           que meten en él las cajas de la parte 2.
-
-        ``capacidad`` es la del transportador, y ``descargas_primero`` decide si en
-        la lista del plan van antes las descargas o las cargas.
+        Args:
+            capacidad: La del transportador.
+            descarga_primero: Si en la lista del plan va antes la descarga o la carga.
         """
-        deposito = Localizacion("deposito")
-        brazos_a = [Brazo(f"a{i}") for i in range(3)]
-        brazos_b = [Brazo(f"b{i}") for i in range(3)]
-        drones = [
-            Dron(f"dron{i}", deposito, [brazos_a[i], brazos_b[i]]) for i in range(3)
-        ]
-        cajas = [Caja(f"caja{i + 1}", deposito, COMIDA) for i in range(6)]
-        transportador = Transportador("transportador1", deposito, capacidad)
+        brazo1 = Brazo("brazo1")
+        brazo2 = Brazo("brazo2")
+        dron1 = Dron("dron1", DEPOSITO, [brazo1])
+        dron2 = Dron("dron2", DEPOSITO, [brazo2])
+        caja1 = Caja("caja1", DEPOSITO, COMIDA)
+        caja2 = Caja("caja2", DEPOSITO, COMIDA)
+        transportador = Transportador("transportador1", DEPOSITO, capacidad)
 
-        acciones: list[Accion] = []
-        for i in range(3):
-            acciones.append(CogerCaja(drones[i], brazos_a[i], cajas[i], inicio_sim=0))
-            acciones.append(
-                PonerCajaEnTransportador(
-                    drones[i], brazos_a[i], cajas[i], transportador, inicio_sim=1
-                )
-            )
-            acciones.append(
-                CogerCaja(drones[i], brazos_b[i], cajas[i + 3], inicio_sim=2)
-            )
-        sacar: list[Accion] = [
-            SacarCajaDeTransportador(
-                drones[i], brazos_a[i], cajas[i], transportador, inicio_sim=3
-            )
-            for i in range(descargas)
-        ]
-        meter: list[Accion] = [
-            PonerCajaEnTransportador(
-                drones[i],
-                brazos_b[i],
-                cajas[i + 3],
-                transportador,
-                inicio_sim=inicio_cargas,
-            )
-            for i in range(3)
-        ]
-        acciones += sacar + meter if descargas_primero else meter + sacar
-
+        descarga = SacarCajaDeTransportador(dron1, brazo1, caja1, transportador, 3, 1)
+        carga = PonerCajaEnTransportador(dron2, brazo2, caja2, transportador, 3, 1)
         mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[deposito],
-            drones=drones,
-            cajas=cajas,
+            acciones=[
+                CogerCaja(dron1, brazo1, caja1, 0, 1),
+                PonerCajaEnTransportador(dron1, brazo1, caja1, transportador, 1, 1),
+                CogerCaja(dron2, brazo2, caja2, 0, 1),
+                *([descarga, carga] if descarga_primero else [carga, descarga]),
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[dron1, dron2],
+            cajas=[caja1, caja2],
             personas=[],
             contenidos=[COMIDA],
             transportadores=[transportador],
         )
         return mundo.verificar()
 
-    def test_descargar_y_cargar_a_la_vez_un_transportador_lleno_falla_siempre(
+    def test_con_el_transportador_lleno_la_carga_falla_en_los_dos_ordenes(
         self,
     ) -> None:
-        """Comprueba que el plan falla igual con las descargas antes o después.
+        """Comprueba que la carga no cabe, escrita antes o después de la descarga.
 
-        El transportador está lleno, y una caja que se está sacando ocupa su hueco
-        hasta que termina la descarga: las cargas no caben, escritas antes o después
-        de las descargas.
+        El transportador tiene un solo hueco. La caja que se saca lo ocupa hasta que
+        termina la descarga, así que la otra no cabe: da igual cuál de las dos
+        acciones se aplique primero.
         """
-        errores = []
-        for descargas_primero in (True, False):
-            with self.subTest(descargas_primero=descargas_primero):
-                informe = self._ejecutar(
-                    capacidad=3, descargas_primero=descargas_primero
-                )
+        for descarga_primero in (True, False):
+            with self.subTest(descarga_primero=descarga_primero):
+                informe = self.ejecutar(capacidad=1, descarga_primero=descarga_primero)
+
                 self.assertFalse(informe.ejecutable)
                 self.assertIsInstance(informe.accion_fallida, PonerCajaEnTransportador)
                 self.assertEqual(
                     informe.error,
                     "el transportador transportador1 ha llegado a su capacidad "
-                    "máxima de 3, contando las cajas que se están metiendo en él o "
+                    "máxima de 1, contando las cajas que se están metiendo en él o "
                     "sacando de él",
                 )
-                errores.append(informe.error)
-        self.assertEqual(errores[0], errores[1])
 
-    def test_descargar_y_cargar_a_la_vez_con_sitio_se_permite(self) -> None:
-        """Comprueba que, si las cargas caben sin las descargas, el plan funciona."""
-        for descargas_primero in (True, False):
-            with self.subTest(descargas_primero=descargas_primero):
-                informe = self._ejecutar(
-                    capacidad=6, descargas_primero=descargas_primero
-                )
-                self.assertTrue(informe.ejecutable, informe.error)
-
-    def test_cargas_simultaneas_se_permiten(self) -> None:
-        """Comprueba que varias cargas en el mismo instante no se rechazan."""
-        informe = self._ejecutar(capacidad=6, descargas=0)
-        self.assertTrue(informe.ejecutable, informe.error)
-
-    def test_relevo_de_descarga_a_carga_se_permite(self) -> None:
-        """Comprueba que una carga puede empezar cuando termina la descarga.
-
-        Las descargas terminan en t=4 y las cargas empiezan en t=4: los finales se
-        aplican antes que los inicios, así que los huecos ya están libres.
-        Las cargas van antes en el plan, para que el orden del plan no baste.
-        """
-        informe = self._ejecutar(capacidad=3, descargas_primero=False, inicio_cargas=4)
-        self.assertTrue(informe.ejecutable, informe.error)
-
-    def test_una_carga_no_usa_el_hueco_de_una_caja_que_se_esta_sacando(
+    def test_con_hueco_para_las_dos_cajas_se_permite_en_los_dos_ordenes(
         self,
     ) -> None:
-        """Comprueba que el hueco de una descarga no queda libre hasta que termina.
+        """Comprueba que sacar una caja y meter otra a la vez no se rechaza sin motivo.
 
-        Las descargas van de t=3 a t=4 y las cargas empiezan en t=3.5, con el
-        transportador lleno: las cajas que se están sacando siguen ocupando sus
-        huecos, así que las cargas no caben.
+        Con dos huecos caben la caja que se saca, que ocupa el suyo hasta el final,
+        y la que se mete. El plan funciona con cualquiera de las dos escrita antes.
         """
-        informe = self._ejecutar(capacidad=3, inicio_cargas=3.5)
-        self.assertFalse(informe.ejecutable)
-        self.assertIsInstance(informe.accion_fallida, PonerCajaEnTransportador)
-        self.assertEqual(
-            informe.error,
-            "el transportador transportador1 ha llegado a su capacidad "
-            "máxima de 3, contando las cajas que se están metiendo en él o "
-            "sacando de él",
-        )
+        for descarga_primero in (True, False):
+            with self.subTest(descarga_primero=descarga_primero):
+                informe = self.ejecutar(capacidad=2, descarga_primero=descarga_primero)
+
+                self.assertTrue(informe.ejecutable, informe.error)
 
 
-class TestRelevoEnElMismoInstante(unittest.TestCase):
-    """Una acción puede empezar en el instante en que termina otra."""
+class TestFinalesAntesQueInicios(unittest.TestCase):
+    """En un mismo instante, los finales se aplican antes que los inicios.
+
+    Por eso una acción puede empezar en el instante en que termina otra y usar lo
+    que esa deja libre: una caja o un hueco de un transportador.
+    """
 
     def test_una_accion_puede_empezar_en_el_instante_en_que_acaba_otra(self) -> None:
         """Comprueba que los finales de un instante se aplican antes que sus inicios.
@@ -441,3 +380,40 @@ class TestRelevoEnElMismoInstante(unittest.TestCase):
         self.assertIsNone(brazo1.caja)
         self.assertIs(brazo2.caja, caja)
         self.assertIs(caja.propietario_actual, dron2)
+
+    def test_la_carga_cabe_si_empieza_cuando_termina_la_descarga(self) -> None:
+        """Comprueba que el hueco queda libre en el instante en que acaba la descarga.
+
+        El transportador tiene un solo hueco. ``dron1`` saca ``caja1`` de t=3 a
+        t=4 y ``dron2`` empieza a meter ``caja2`` en t=4. En el plan, la carga está
+        escrita antes que la descarga: aun así se aplica después, porque en un mismo
+        instante los finales van primero.
+        """
+        brazo1 = Brazo("brazo1")
+        brazo2 = Brazo("brazo2")
+        dron1 = Dron("dron1", DEPOSITO, [brazo1])
+        dron2 = Dron("dron2", DEPOSITO, [brazo2])
+        caja1 = Caja("caja1", DEPOSITO, COMIDA)
+        caja2 = Caja("caja2", DEPOSITO, COMIDA)
+        transportador = Transportador("transportador1", DEPOSITO, 1)
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron1, brazo1, caja1, 0, 1),
+                PonerCajaEnTransportador(dron1, brazo1, caja1, transportador, 1, 1),
+                CogerCaja(dron2, brazo2, caja2, 0, 1),
+                PonerCajaEnTransportador(dron2, brazo2, caja2, transportador, 4, 1),
+                SacarCajaDeTransportador(dron1, brazo1, caja1, transportador, 3, 1),
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[dron1, dron2],
+            cajas=[caja1, caja2],
+            personas=[],
+            contenidos=[COMIDA],
+            transportadores=[transportador],
+        )
+
+        informe = mundo.verificar()
+
+        self.assertTrue(informe.ejecutable, informe.error)
+        self.assertEqual(transportador.cajas_dentro, [caja2])
+        self.assertIs(brazo1.caja, caja1)

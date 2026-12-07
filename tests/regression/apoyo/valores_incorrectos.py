@@ -21,6 +21,6 @@ NO_LOCALIZACIONES = ("deposito", 5, None, ["deposito"])
 # Valores que no son un contenido. Una cadena tampoco lo es.
 NO_CONTENIDOS = ("comida", 5, None, [Contenido("comida")])
 
-# Valores que no son un número, para inicio_sim y duracion_sim. Un bool es un int
-# para Python, pero no un tiempo.
+# Valores que no son un número, para los argumentos que son un tiempo. Un bool es
+# un int para Python, pero no un tiempo.
 NO_NUMEROS = ("1", None, True, [1])

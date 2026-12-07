@@ -3,9 +3,12 @@
 ``avanzar_hasta()`` ejecuta el plan hasta un instante, sin imprimir nada, y
 devuelve el informe de ese punto. Las pruebas comprueban dónde se detiene (a
 mitad de una acción, en el instante en que empieza una, al terminar el plan o al
-fallar una acción), que ejecutar por partes da lo mismo que ejecutar de una vez,
-que se puede seguir después con ``simulacion_texto()`` y qué argumentos rechaza.
-``verificar()`` ejecuta el plan hasta el final, también sin imprimir nada.
+fallar una acción), que después se puede seguir con ``simulacion_texto()`` y qué
+argumentos rechaza. ``verificar()`` ejecuta el plan hasta el final, también sin
+imprimir nada.
+
+Todas usan el plan de entrega: el dron coge la caja de t=0 a t=1, va a
+``localizacion1`` de t=1 a t=3 y entrega la caja de t=3 a t=4.
 """
 
 from __future__ import annotations
@@ -13,91 +16,47 @@ from __future__ import annotations
 import contextlib
 import io
 import math
-import unittest
 
-from regression.apoyo.contenidos_y_localizaciones import COMIDA, DEPOSITO, LOCALIZACION1
-from simulador_pddl import (
-    Brazo,
-    Caja,
-    CogerCaja,
-    Dron,
-    EntregarCaja,
-    InformeVerificacion,
-    Localizacion,
-    Mover,
-    Mundo,
-    Persona,
-    PersonaTieneContenido,
-)
+from regression.apoyo.contenidos_y_localizaciones import DEPOSITO, LOCALIZACION1
+from regression.apoyo.escenario_de_entrega import EscenarioDeEntrega
+from regression.apoyo.estado import estado_de
+from regression.apoyo.valores_incorrectos import NO_NUMEROS
+from simulador_pddl.acciones import Mover
+from simulador_pddl.simulacion import InformeVerificacion
 
 
-class BasePlanDeEntrega(unittest.TestCase):
-    """Base de las pruebas del módulo: un plan que lleva una caja a una persona.
+class EscenarioDeAvance(EscenarioDeEntrega):
+    """Base de las pruebas del módulo: el mundo del plan de entrega, sin ejecutar.
 
-    No tiene pruebas propias: las clases que heredan de ella comparten el plan.
+    No tiene pruebas propias.
     """
 
     def setUp(self) -> None:
-        """Crea un plan que lleva una caja a una persona.
-
-        El dron coge la caja de t=0 a t=1, va del depósito a ``localizacion1`` de t=1
-        a t=3 y entrega la caja de t=3 a t=4.
-        """
-        self.mundo = self._crear_mundo()
-
-    def _crear_mundo(self) -> Mundo:
-        """Crea el problema y el plan, y guarda los objetos en la prueba."""
-        self.brazo = Brazo("brazo")
-        self.dron = Dron("dron1", DEPOSITO, [self.brazo])
-        self.caja = Caja("caja1", DEPOSITO, COMIDA)
-        self.persona = Persona("persona1", LOCALIZACION1, COMIDA)
-        self.coger = CogerCaja(self.dron, self.brazo, self.caja, inicio_sim=0)
-        self.mover = Mover(
-            self.dron, DEPOSITO, LOCALIZACION1, inicio_sim=1, duracion_sim=2
-        )
-        self.entregar = EntregarCaja(
-            self.dron, self.brazo, self.caja, self.persona, inicio_sim=3
-        )
-        return Mundo(
-            acciones=[self.coger, self.mover, self.entregar],
-            localizaciones=[DEPOSITO, LOCALIZACION1],
-            drones=[self.dron],
-            cajas=[self.caja],
-            personas=[self.persona],
-            contenidos=[COMIDA],
-            objetivos=[PersonaTieneContenido(self.persona, COMIDA)],
-        )
-
-    def _resumir(
-        self, informe: InformeVerificacion
-    ) -> tuple[Localizacion, bool, int, str]:
-        """Devuelve el estado del dron y el del informe, para compararlos."""
-        return (
-            self.dron.localizacion,
-            self.brazo.caja is self.caja,
-            informe.acciones_terminadas,
-            informe.veredicto,
-        )
+        """Crea el plan de entrega y su mundo, con el objetivo de la persona."""
+        super().setUp()
+        self.coger, self.mover, self.entregar = self.plan = self.plan_de_entrega()
+        self.mundo = self.crear_mundo(self.plan, [self.persona_tiene_comida])
+        self.objetos = [self.brazo1, self.dron, self.caja1, self.persona, *self.plan]
 
 
-class TestAvanzarHasta(BasePlanDeEntrega):
+class TestAvanzarHasta(EscenarioDeAvance):
     """``avanzar_hasta()`` ejecuta el plan hasta el instante pedido."""
 
-    def test_a_mitad_del_plan_el_informe_es_incompleto(self) -> None:
-        """Comprueba que a mitad de una acción el plan queda sin terminar.
+    def test_se_detiene_en_el_instante_pedido(self) -> None:
+        """Comprueba que el plan queda a mitad de una acción si se pide ese instante.
 
-        El informe corresponde al instante pedido.
+        En t=1.5 el dron ya ha cogido la caja y está a mitad del movimiento: sigue
+        en el depósito, porque ``Mover`` lo lleva al terminar.
         """
         informe = self.mundo.avanzar_hasta(1.5)
 
-        self.assertEqual(informe.veredicto, InformeVerificacion.INCOMPLETO)
         self.assertEqual(informe.instante, 1.5)
+        self.assertEqual(informe.veredicto, InformeVerificacion.INCOMPLETO)
+        self.assertIs(self.brazo1.caja, self.caja1)
+        self.assertTrue(self.mover.iniciada)
         self.assertEqual(self.dron.localizacion, DEPOSITO)
-        self.assertIs(self.brazo.caja, self.caja)
 
-    def test_una_accion_que_empieza_en_el_instante_queda_recien_empezada(
-        self,
-    ) -> None:
+    def test_aplica_todos_los_sucesos_del_instante_pedido(self) -> None:
         """Comprueba que se aplican todos los sucesos del instante pedido.
 
         En t=1 termina ``CogerCaja`` y empieza ``Mover``: los finales se aplican
@@ -109,33 +68,47 @@ class TestAvanzarHasta(BasePlanDeEntrega):
         self.assertTrue(self.mover.iniciada)
         self.assertFalse(self.mover.terminada)
 
-    def test_por_partes_da_lo_mismo_que_de_una_vez(self) -> None:
-        """Comprueba que el resultado no depende de cuántas veces se avance.
+    def test_avanzar_dos_veces_hasta_el_mismo_instante_no_cambia_nada(self) -> None:
+        """Comprueba que repetir el instante no vuelve a aplicar sus sucesos."""
+        primero = self.mundo.avanzar_hasta(1)
+        estado = estado_de(self.objetos)
 
-        Avanzar dos veces hasta el mismo instante tampoco cambia nada.
-        """
-        for instante in (0.3, 1, 1, 2.7, 3.5):
-            informe = self.mundo.avanzar_hasta(instante)
-        por_partes = self._resumir(informe)
+        segundo = self.mundo.avanzar_hasta(1)
 
-        de_una_vez = self._resumir(self._crear_mundo().avanzar_hasta(3.5))
+        self.assertEqual(estado_de(self.objetos), estado)
+        self.assertEqual(segundo.resumen(), primero.resumen())
 
-        self.assertEqual(por_partes, de_una_vez)
-
-    def test_mas_alla_del_final_el_plan_termina(self) -> None:
+    def test_no_pasa_del_final_del_plan(self) -> None:
         """Comprueba que un instante posterior al plan lo lleva hasta el final.
 
-        El reloj se queda en el último suceso del plan, t=4, no en el instante
-        pedido, y el informe corresponde a ese suceso.
+        El informe corresponde al último suceso del plan, t=4, no al instante
+        pedido.
         """
         for instante in (100, math.inf):
             with self.subTest(instante=instante):
-                mundo = self._crear_mundo()
-                informe = mundo.avanzar_hasta(instante)
+                self.mundo.reiniciar()
+
+                informe = self.mundo.avanzar_hasta(instante)
 
                 self.assertEqual(informe.veredicto, InformeVerificacion.VALIDO)
-                self.assertEqual(mundo._simulacion._tiempo_simulacion, 4)
                 self.assertEqual(informe.instante, 4)
+
+    def test_tras_un_fallo_la_ejecucion_no_sigue(self) -> None:
+        """Comprueba que una acción que falla detiene el plan, y no se reanuda.
+
+        Una entrega falla al terminar, en t=5, y el plan tenía después un
+        movimiento en t=6. Aunque se pida avanzar hasta el final, y después otra
+        vez, el informe sigue siendo el de t=5 y el movimiento no llega a empezar.
+        """
+        volver = Mover(self.dron, LOCALIZACION1, DEPOSITO, 6, 1)
+        mundo = self.crear_mundo([*self.plan_que_falla_al_terminar(), volver])
+
+        primero = mundo.avanzar_hasta(math.inf)
+        segundo = mundo.avanzar_hasta(10)
+
+        self.assertEqual(primero.instante, 5)
+        self.assertEqual(segundo.resumen(), primero.resumen())
+        self.assertFalse(volver.iniciada)
 
     def test_avanzar_hasta_no_imprime_nada(self) -> None:
         """Comprueba que no imprime nada."""
@@ -154,93 +127,92 @@ class TestAvanzarHasta(BasePlanDeEntrega):
 
         self.assertEqual(informe.veredicto, InformeVerificacion.VALIDO)
 
-    def test_un_plan_que_falla_se_detiene_en_el_error(self) -> None:
-        """Comprueba que una acción que falla detiene la ejecución en ese instante.
 
-        El primer movimiento deja al dron en loc1 en t=1. El segundo empieza en ese
-        instante y sale del depósito, donde el dron ya no está, así que falla. La
-        ejecución se detiene en t=1 sin lanzar una excepción, aunque se pida avanzar
-        hasta ``math.inf``, y el informe corresponde a ese instante, el del fallo.
-        """
-        deposito, loc1 = Localizacion("deposito"), Localizacion("loc1")
-        dron = Dron("dron1", deposito, [])
-        acciones = [
-            Mover(dron, deposito, loc1, inicio_sim=0),
-            Mover(dron, deposito, loc1, inicio_sim=1),
-        ]
-        mundo = Mundo(
-            acciones=acciones,
-            localizaciones=[deposito, loc1],
-            drones=[dron],
-            cajas=[],
-            personas=[],
-            contenidos=[COMIDA],
-        )
+class TestExcepcionesAvanzarHasta(EscenarioDeAvance):
+    """``avanzar_hasta()`` rechaza un instante al que no se puede avanzar."""
 
-        informe = mundo.avanzar_hasta(math.inf)
+    def comprobar_error(
+        self, tipo: type[Exception], instante: object, mensaje: str
+    ) -> None:
+        """Comprueba que avanzar hasta ``instante`` lanza ``tipo`` con ``mensaje``."""
+        with self.assertRaises(tipo) as contexto:
+            self.mundo.avanzar_hasta(instante)  # type: ignore[arg-type]
+        self.assertEqual(str(contexto.exception), mensaje)
 
-        self.assertEqual(informe.veredicto, InformeVerificacion.NO_EJECUTABLE)
-        self.assertIs(informe.accion_fallida, acciones[1])
-        self.assertEqual(
-            informe.error,
-            "el dron dron1 no está en la localización deposito, "
-            "está en la localización loc1",
-        )
-        self.assertEqual(mundo._simulacion._tiempo_simulacion, 1)
-        self.assertEqual(informe.instante, 1)
-        self.assertEqual(informe.instante, informe.fallo_en)
+    def test_un_instante_que_no_es_un_numero(self) -> None:
+        """Comprueba que el instante tiene que ser un número: lanza ``TypeError``."""
+        for instante in NO_NUMEROS:
+            with self.subTest(instante=instante):
+                self.comprobar_error(
+                    TypeError,
+                    instante,
+                    f"'instante' debe ser un número, se recibió {instante!r}",
+                )
 
-    def test_un_instante_que_no_es_un_numero_lanza_type_error(self) -> None:
-        """Comprueba que el instante tiene que ser un número."""
-        for instante in ("1", True):
-            with self.subTest(instante=instante), self.assertRaises(TypeError):
-                self.mundo.avanzar_hasta(instante)  # type: ignore[arg-type]
+    def test_un_instante_negativo_o_nan(self) -> None:
+        """Comprueba que el instante no puede ser negativo ni NaN."""
+        for instante in (-1, -0.5, math.nan):
+            with self.subTest(instante=instante):
+                self.comprobar_error(
+                    ValueError,
+                    instante,
+                    f"'instante' debe ser mayor o igual que 0, se recibió {instante!r}",
+                )
 
-    def test_un_instante_negativo_nan_o_pasado_lanza_value_error(self) -> None:
-        """Comprueba que el instante no puede ser negativo, NaN ni ya pasado.
-
-        Para volver atrás hay que reiniciar, y el mensaje lo dice.
-        """
-        for instante in (-1, math.nan):
-            with self.subTest(instante=instante), self.assertRaises(ValueError):
-                self.mundo.avanzar_hasta(instante)
-
+    def test_un_instante_anterior_al_actual(self) -> None:
+        """Comprueba que no se puede volver atrás, y que el error dice cómo hacerlo."""
         self.mundo.avanzar_hasta(2)
-        with self.assertRaises(ValueError) as contexto:
-            self.mundo.avanzar_hasta(1)
-        self.assertIn("reiniciar()", str(contexto.exception))
+
+        self.comprobar_error(
+            ValueError,
+            1,
+            "el instante 1 es anterior al tiempo actual de la simulación, 2: para "
+            "volver atrás, hay que llamar antes a reiniciar()",
+        )
 
 
-class TestVerificar(BasePlanDeEntrega):
+class TestVerificar(EscenarioDeAvance):
     """``verificar()`` ejecuta el plan entero, sin imprimir nada."""
 
     def test_ejecuta_el_plan_hasta_el_final(self) -> None:
         """Comprueba que un mundo recién construido se ejecuta entero.
 
-        El reloj se queda en el último suceso del plan, t=4.
+        El informe es el del último suceso del plan, t=4.
         """
         informe = self.mundo.verificar()
 
+        self.assertTrue(informe.completado)
+        self.assertEqual(informe.instante, 4)
         self.assertEqual(informe.veredicto, InformeVerificacion.VALIDO)
-        self.assertEqual(self.mundo._simulacion._tiempo_simulacion, 4)
 
     def test_sigue_desde_donde_se_dejo_el_plan(self) -> None:
-        """Comprueba que después de ``avanzar_hasta()`` sigue hasta el final."""
+        """Comprueba que después de ``avanzar_hasta()`` sigue hasta el final.
+
+        El informe y el estado son los mismos que al ejecutar el plan de una vez.
+        """
+        de_una_vez = self.mundo.verificar().resumen()
+        estado = estado_de(self.objetos)
+        self.mundo.reiniciar()
+
         self.mundo.avanzar_hasta(2)
         informe = self.mundo.verificar()
 
-        de_una_vez = self._resumir(self._crear_mundo().verificar())
-
-        self.assertEqual(self._resumir(informe), de_una_vez)
+        self.assertEqual(informe.resumen(), de_una_vez)
+        self.assertEqual(estado_de(self.objetos), estado)
 
     def test_una_segunda_llamada_no_vuelve_a_ejecutar_el_plan(self) -> None:
-        """Comprueba que una segunda llamada da el mismo informe, sin ejecutar nada."""
-        primero = self.mundo.verificar()
-        segundo = self.mundo.verificar()
+        """Comprueba que una segunda llamada da el mismo informe, sin ejecutar nada.
 
-        self.assertEqual(segundo.veredicto, primero.veredicto)
-        self.assertEqual(segundo.acciones_terminadas, primero.acciones_terminadas)
-        self.assertTrue(self.persona.cajas_poseidas)
+        Los drones narran con ``logging`` cada acción que hacen: en la segunda
+        llamada no narran nada.
+        """
+        primero = self.mundo.verificar()
+
+        # Si alguna acción volviera a ejecutarse, el dron lo narraría.
+        with self.assertNoLogs("simulador_pddl", level="INFO"):
+            segundo = self.mundo.verificar()
+
+        self.assertEqual(segundo.resumen(), primero.resumen())
 
     def test_verificar_no_imprime_nada(self) -> None:
         """Comprueba que no imprime nada."""
