@@ -282,11 +282,12 @@ class Renderizador:
         alto_celda = (self._alto_mundo - 2 * margen) / filas
 
         # El radio es un tercio del lado más corto de la celda, para que los
-        # círculos no se solapen. Nunca baja del mínimo, para que los nombres se
-        # puedan leer. Con muchas localizaciones las celdas encogen, pero las cajas
-        # y las personas tienen tamaños mínimos fijos: las cajas de una localización
-        # acaban tocando las personas de la de debajo y, con más todavía, el radio
-        # se queda en su mínimo y los círculos se solapan.
+        # círculos no se solapen. Nunca baja del mínimo, para que el círculo no
+        # encoja hasta ser un punto donde no cabe el nombre ni se puede poner el
+        # ratón encima y ver su ayuda. Con muchas localizaciones las celdas encogen,
+        # pero las cajas y las personas tienen tamaños mínimos fijos: las cajas de
+        # una localización acaban tocando las personas de la de debajo y, con más
+        # todavía, el radio se queda en su mínimo y los círculos se solapan.
         self._radio_localizacion = int(
             max(self._RADIO_MINIMO_LOCALIZACION, min(ancho_celda, alto_celda) * 0.33)
         )

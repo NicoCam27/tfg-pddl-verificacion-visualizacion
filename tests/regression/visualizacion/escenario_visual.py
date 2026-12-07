@@ -228,6 +228,17 @@ class Dibujo:
             if color_rectangulo == color and grosor > 0
         ]
 
+    def figuras(self) -> list[pygame.Rect]:
+        """Devuelve el rectángulo que ocupa cada figura dibujada.
+
+        De un círculo, el cuadrado que lo rodea.
+        """
+        cuadrados = [
+            pygame.Rect(x - radio, y - radio, 2 * radio, 2 * radio)
+            for _, (x, y), radio, _ in self.circulos
+        ]
+        return cuadrados + [rectangulo for _, rectangulo, _ in self.rectangulos]
+
     def cuenta_en(self, centro: tuple[float, float]) -> int | None:
         """Devuelve el número dibujado con ese centro, o ``None`` si no hay ninguno."""
         for cuenta, rectangulo in self.cuentas:

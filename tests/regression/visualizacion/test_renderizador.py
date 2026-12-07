@@ -145,6 +145,40 @@ class TestDibujoDeLocalizaciones(EscenarioDeObjeto):
             for j in range(i + 1, len(centros)):
                 self.assertGreaterEqual(math.dist(centros[i], centros[j]), 2 * radio)
 
+    def test_las_localizaciones_se_colocan_por_filas_en_una_cuadricula(self) -> None:
+        """Comprueba que las localizaciones forman una cuadrícula, en su orden.
+
+        Cinco localizaciones ocupan tres columnas y dos filas: las tres primeras
+        van en la fila de arriba, de izquierda a derecha, y las otras dos en la de
+        abajo, cada una debajo de la de su columna.
+        """
+        localizaciones = [Localizacion(f"localizacion{i}") for i in range(5)]
+
+        dibujo = self.dibujar_mundo(self.mundo_con(localizaciones=localizaciones))
+
+        (x1, y1), (x2, y2), (x3, y3), (x4, y4), (x5, y5) = (
+            centro for centro, _ in dibujo.circulos_de(_COLOR_LOCALIZACION)
+        )
+        self.assertTrue(x1 < x2 < x3)
+        self.assertTrue(y1 == y2 == y3)
+        self.assertEqual((x4, x5), (x1, x2))
+        self.assertTrue(y4 == y5 > y1)
+
+    def test_con_muchas_localizaciones_el_circulo_no_baja_del_minimo(self) -> None:
+        """Comprueba que el círculo de una localización tiene un radio mínimo.
+
+        Con cuatrocientas localizaciones, a cada una le toca una celda más pequeña
+        que el círculo mínimo. El círculo se queda en ese mínimo, para que no
+        encoja hasta ser un punto donde no cabe el nombre ni se puede poner el
+        ratón encima y ver su ayuda, aunque se solape con los de al lado.
+        """
+        localizaciones = [Localizacion(f"localizacion{i}") for i in range(400)]
+
+        dibujo = self.dibujar_mundo(self.mundo_con(localizaciones=localizaciones))
+
+        radios = {radio for _, radio in dibujo.circulos_de(_COLOR_LOCALIZACION)}
+        self.assertEqual(radios, {Renderizador._RADIO_MINIMO_LOCALIZACION})
+
     def test_un_nombre_corto_se_dibuja_entero(self) -> None:
         """Comprueba que el nombre de una localización que cabe no se cambia."""
         dibujo = self.dibujar_mundo(self.mundo_con(localizaciones=[DEPOSITO]))
@@ -1087,6 +1121,16 @@ class TestDibujoDelMundoEnConjunto(EscenarioDeDibujo):
             self.mundo.avanzar_hasta(instante)
             yield instante, self.dibujar_mundo()
 
+    def comprobar_que_todo_cabe_en(self, zona: pygame.Rect) -> None:
+        """Comprueba que todo lo dibujado en cada fotograma cabe en ``zona``.
+
+        Se miran todos los círculos y rectángulos de todos los fotogramas del plan.
+        """
+        for instante, dibujo in self.fotogramas():
+            with self.subTest(instante=instante):
+                for figura in dibujo.figuras():
+                    self.assertTrue(zona.contains(figura), figura)
+
     def test_el_plan_entero_se_dibuja_y_termina_valido(self) -> None:
         """Comprueba que se dibujan todos los fotogramas del plan sin que nada falle.
 
@@ -1165,19 +1209,6 @@ class TestDibujoDelMundoEnConjunto(EscenarioDeDibujo):
                     en_localizaciones + len(sujetas) + en_el_transportador,
                     2 - entregadas,
                 )
-
-    def comprobar_que_todo_cabe_en(self, zona: pygame.Rect) -> None:
-        """Comprueba que todo lo dibujado en cada fotograma cabe en ``zona``.
-
-        Se miran todos los círculos y rectángulos de todos los fotogramas del plan.
-        """
-        for instante, dibujo in self.fotogramas():
-            with self.subTest(instante=instante):
-                for _, (x, y), radio, _ in dibujo.circulos:
-                    circulo = pygame.Rect(x - radio, y - radio, 2 * radio, 2 * radio)
-                    self.assertTrue(zona.contains(circulo), circulo)
-                for _, rectangulo, _ in dibujo.rectangulos:
-                    self.assertTrue(zona.contains(rectangulo), rectangulo)
 
     def test_en_cada_fotograma_todo_queda_encima_del_panel_de_control(self) -> None:
         """Comprueba que nada se dibuja debajo del panel de control.
@@ -1952,61 +1983,222 @@ class TestColocacionDeLasAyudas(EscenarioDeObjeto):
 
 
 class TestTamanoDeLaVentana(EscenarioDeDibujo):
-    """La ventana cambia de tamaño y reparte su espacio con el panel de control."""
+    """La ventana tiene un tamaño mínimo, y el mundo se recoloca en el sitio que hay.
 
-    def test_la_ventana_y_el_panel_se_pueden_redimensionar(self) -> None:
-        """Comprueba que la ventana y el panel se dibujan tras cada cambio de tamaño."""
-        for ancho, alto in ((800, 600), (1600, 900), (300, 200)):
-            self.renderizador._redimensionar(ancho, alto)
-            self.control._redimensionar(
-                self.renderizador._ancho, self.renderizador._alto
-            )
-            self.dibujar_fotograma()
+    El mundo es la ventana sin el panel de control, abajo, y sin el panel lateral,
+    a la derecha. Sus tres localizaciones forman una cuadrícula de dos columnas y
+    dos filas, centrada en esa zona.
+    """
 
-        # Un tamaño menor que el mínimo se sube al mínimo.
-        self.assertEqual(self.renderizador._ancho, _ANCHO_MINIMO)
-        self.assertEqual(self.renderizador._alto, _ALTO_MINIMO)
+    # Lo que se reserva para los paneles en estas pruebas. Son medidas inventadas:
+    # solo importa que al mundo le quede el resto. El alto es distinto de los 110
+    # píxeles que el renderizador reserva hasta que existe el panel de control.
+    ALTO_PANEL_CONTROL = 150
+    ANCHO_PANEL_LATERAL = 300
 
-    def test_un_cambio_de_tamano_por_debajo_del_minimo_vuelve_al_minimo(self) -> None:
-        """Comprueba que la ventana no se queda más pequeña que el mínimo.
+    # Los tamaños de ventana en los que se mira que todo cabe: la más pequeña, una
+    # grande, una ancha y baja y una estrecha y alta.
+    TAMANOS = (
+        (_ANCHO_MINIMO, _ALTO_MINIMO),
+        (1920, 1080),
+        (1900, 700),
+        (_ANCHO_MINIMO, 1600),
+    )
 
-        El gestor de ventanas puede dejar que el usuario encoja la ventana por
-        debajo de ``_ANCHO_MINIMO`` y ``_ALTO_MINIMO``. Al recibir ese
-        ``VIDEORESIZE``, el renderizador tiene que devolverla al tamaño mínimo.
+    def reservar_los_dos_paneles(self) -> None:
+        """Reserva en el renderizador el alto y el ancho de los dos paneles."""
+        self.renderizador._reservar_panel_control(self.ALTO_PANEL_CONTROL)
+        self.renderizador._reservar_panel_lateral(self.ANCHO_PANEL_LATERAL, 0)
+
+    def comprobar_que_la_cuadricula_esta_centrada_en(
+        self, ancho: int, alto: int
+    ) -> None:
+        """Comprueba que las localizaciones están centradas en una zona de ese tamaño.
+
+        La zona empieza en la esquina superior izquierda de la ventana. La
+        cuadrícula está centrada si queda tan lejos de un borde de la zona como del
+        borde opuesto. Se admite un píxel de diferencia, porque las posiciones se
+        redondean a píxeles enteros.
         """
-        pygame.display.set_mode((300, 200), pygame.RESIZABLE)
-        evento = pygame.event.Event(pygame.VIDEORESIZE, w=300, h=200)
+        dibujo = self.dibujar_mundo()
+        centros = [centro for centro, _ in dibujo.circulos_de(_COLOR_LOCALIZACION)]
+        columnas = [x for x, _ in centros]
+        filas = [y for _, y in centros]
+        self.assertAlmostEqual(min(columnas), ancho - max(columnas), delta=1)
+        self.assertAlmostEqual(min(filas), alto - max(filas), delta=1)
 
-        self.assertTrue(self.renderizador._gestionar_evento(evento))
+    def cambiar_tamano(self, ancho: int, alto: int) -> None:
+        """Cambia el tamaño de la ventana como cuando el usuario arrastra su borde.
+
+        En una ventana con usuario, el sistema cambia el tamaño de la superficie y
+        pygame envía después un evento ``VIDEORESIZE``. Aquí no hay usuario, así
+        que la prueba hace las dos cosas. La primera hace falta porque el
+        renderizador lee el tamaño de la superficie, no el del evento.
+        """
+        pygame.display.set_mode((ancho, alto), pygame.RESIZABLE)
+        self.renderizador._gestionar_evento(
+            pygame.event.Event(pygame.VIDEORESIZE, w=ancho, h=alto)
+        )
+
+    def comprobar_que_todo_cabe(
+        self, ancho: int, alto: int, *, lateral_abierto: bool
+    ) -> None:
+        """Comprueba que en una ventana de ese tamaño nada se dibuja fuera del mundo.
+
+        La ventana cambia a ese tamaño y se reserva lo que ocupan en ella el panel
+        de control y, si está abierto, el panel lateral. Todas las figuras tienen
+        que quedar en el resto.
+        """
+        self.cambiar_tamano(ancho, alto)
+        alto_panel = PanelControl(ancho, alto)._alto_panel
+        self.renderizador._reservar_panel_control(alto_panel)
+        zona = pygame.Rect(0, 0, ancho, alto - alto_panel)
+        if lateral_abierto:
+            lateral = PanelLateral(ancho, alto, alto_panel)
+            # Se abre como en la ventana: con un clic en su botón.
+            lateral._gestionar_evento(
+                evento_raton(pygame.MOUSEBUTTONDOWN, lateral._boton._rectangulo.center)
+            )
+            self.renderizador._reservar_panel_lateral(
+                lateral._ancho_ocupado, lateral._ancho_esquina
+            )
+            zona.width = lateral._rectangulo.left
+
+        for figura in self.dibujar_mundo().figuras():
+            self.assertTrue(zona.contains(figura), figura)
+
+    def test_una_ventana_menor_que_el_minimo_se_crea_con_el_tamano_minimo(
+        self,
+    ) -> None:
+        """Comprueba que no se puede crear una ventana más pequeña que el mínimo."""
+        Renderizador(300, 200)
 
         self.assertEqual(
-            self.renderizador._pantalla.get_size(), (_ANCHO_MINIMO, _ALTO_MINIMO)
+            pygame.display.get_surface().get_size(), (_ANCHO_MINIMO, _ALTO_MINIMO)
         )
-        self.dibujar_fotograma()
 
-    def test_el_mundo_deja_al_panel_el_espacio_que_ocupa(self) -> None:
-        """Comprueba que el mundo termina justo donde empieza el panel.
+    def test_si_se_estrecha_por_debajo_del_minimo_vuelve_al_ancho_minimo(self) -> None:
+        """Comprueba que la ventana no se queda más estrecha que el mínimo.
 
-        El panel cambia de tamaño con la ventana, y con él el espacio que ocupa: el
-        renderizador tiene que reservar exactamente ese espacio, y todas las
-        localizaciones tienen que quedar por encima de él.
+        El gestor de ventanas puede dejar que el usuario encoja la ventana por
+        debajo del tamaño mínimo. Al recibir ese cambio de tamaño, el renderizador
+        le devuelve el ancho mínimo y le deja el alto, que sí vale.
         """
-        for ancho, alto in ((800, 600), (1400, 850), (1960, 1000), (3000, 1400)):
+        self.cambiar_tamano(300, 700)
+
+        self.assertEqual(pygame.display.get_surface().get_size(), (_ANCHO_MINIMO, 700))
+
+    def test_si_se_acorta_por_debajo_del_minimo_vuelve_al_alto_minimo(self) -> None:
+        """Comprueba que la ventana no se queda más baja que el mínimo.
+
+        El ancho, que sí vale, se queda como está.
+        """
+        self.cambiar_tamano(1000, 200)
+
+        self.assertEqual(pygame.display.get_surface().get_size(), (1000, _ALTO_MINIMO))
+
+    def test_al_volver_al_tamano_minimo_el_mundo_se_recoloca_en_el(self) -> None:
+        """Comprueba que el mundo ocupa la ventana mínima tras encogerla demasiado.
+
+        La ventana se encoge por debajo del mínimo en las dos direcciones. Lo
+        reservado antes para los dos paneles se sigue reservando después.
+        """
+        self.reservar_los_dos_paneles()
+
+        self.cambiar_tamano(300, 200)
+
+        self.comprobar_que_la_cuadricula_esta_centrada_en(
+            _ANCHO_MINIMO - self.ANCHO_PANEL_LATERAL,
+            _ALTO_MINIMO - self.ALTO_PANEL_CONTROL,
+        )
+
+    def test_al_cambiar_de_tamano_el_mundo_se_recoloca_en_la_ventana_nueva(
+        self,
+    ) -> None:
+        """Comprueba que tras un cambio de tamaño el mundo ocupa la ventana nueva.
+
+        La ventana pasa de 1000 por 700 píxeles a 1600 por 900. Lo reservado antes
+        para los dos paneles se sigue reservando después.
+        """
+        self.reservar_los_dos_paneles()
+
+        self.cambiar_tamano(1600, 900)
+
+        self.comprobar_que_la_cuadricula_esta_centrada_en(
+            1600 - self.ANCHO_PANEL_LATERAL, 900 - self.ALTO_PANEL_CONTROL
+        )
+
+    def test_un_evento_que_no_es_un_cambio_de_tamano_no_se_atiende(self) -> None:
+        """Comprueba que el renderizador solo dice que atiende los cambios de tamaño.
+
+        La ventana pregunta al renderizador por cada evento, para saber si tiene
+        que recolocar los paneles.
+        """
+        clic = evento_raton(pygame.MOUSEBUTTONDOWN, (10, 10))
+        cambio = pygame.event.Event(pygame.VIDEORESIZE, w=1000, h=700)
+
+        self.assertFalse(self.renderizador._gestionar_evento(clic))
+        self.assertTrue(self.renderizador._gestionar_evento(cambio))
+
+    def test_al_reservar_el_panel_de_control_el_mundo_se_recoloca_encima(
+        self,
+    ) -> None:
+        """Comprueba que el mundo se coloca en el alto que deja el panel de control.
+
+        Al mundo le queda el resto del alto de la ventana, y todo su ancho. La
+        reserva es lo último que se hace: si no recolocara el mundo, nada lo haría
+        después.
+        """
+        ancho, alto = TAMANO_VENTANA
+
+        self.renderizador._reservar_panel_control(self.ALTO_PANEL_CONTROL)
+
+        self.comprobar_que_la_cuadricula_esta_centrada_en(
+            ancho, alto - self.ALTO_PANEL_CONTROL
+        )
+
+    def test_al_reservar_el_panel_lateral_el_mundo_se_recoloca_a_su_izquierda(
+        self,
+    ) -> None:
+        """Comprueba que el mundo se coloca en el ancho que deja el panel lateral.
+
+        Con el alto del panel de control ya reservado, se reserva el ancho del
+        panel lateral: al mundo le queda el resto de la ventana. La reserva es lo
+        último que se hace: si no recolocara el mundo, nada lo haría después.
+        """
+        ancho, alto = TAMANO_VENTANA
+        self.renderizador._reservar_panel_control(self.ALTO_PANEL_CONTROL)
+
+        self.renderizador._reservar_panel_lateral(self.ANCHO_PANEL_LATERAL, 0)
+
+        self.comprobar_que_la_cuadricula_esta_centrada_en(
+            ancho - self.ANCHO_PANEL_LATERAL, alto - self.ALTO_PANEL_CONTROL
+        )
+
+    def test_a_cualquier_tamano_todo_lo_dibujado_cabe_en_la_zona_del_mundo(
+        self,
+    ) -> None:
+        """Comprueba que nada se dibuja fuera del mundo en ventanas de varios tamaños.
+
+        El panel lateral está cerrado, como al abrir la ventana. En t=4 el dron va
+        de una localización a otra con un transportador y una caja, y hay otra caja
+        dentro del transportador: se dibujan todos los tipos de figura.
+        """
+        self.mundo.avanzar_hasta(4)
+
+        for ancho, alto in self.TAMANOS:
             with self.subTest(ancho=ancho, alto=alto):
-                self.renderizador._redimensionar(ancho, alto)
-                self.control._redimensionar(
-                    self.renderizador._ancho, self.renderizador._alto
-                )
-                self.renderizador._reservar_panel_control(self.control._alto_panel)
+                self.comprobar_que_todo_cabe(ancho, alto, lateral_abierto=False)
 
-                arriba_panel = (
-                    self.control._boton_reproducir._rectangulo.y
-                    - 2 * self.control._alto_linea_info
-                )
-                self.assertEqual(self.renderizador._alto_mundo, arriba_panel)
+    def test_a_cualquier_tamano_todo_cabe_con_el_panel_lateral_abierto(self) -> None:
+        """Comprueba que nada se dibuja debajo del panel lateral en varios tamaños.
 
-                radio = self.renderizador._radio_localizacion
-                for _, y in self.renderizador._posiciones_localizaciones.values():
-                    self.assertLessEqual(y + radio, arriba_panel)
+        Con el panel lateral abierto, el mundo es más estrecho y se dibuja con otra
+        disposición. El instante es t=4, como en
+        ``test_a_cualquier_tamano_todo_lo_dibujado_cabe_en_la_zona_del_mundo``.
+        """
+        self.mundo.avanzar_hasta(4)
 
-                self.dibujar_fotograma()
+        for ancho, alto in self.TAMANOS:
+            with self.subTest(ancho=ancho, alto=alto):
+                self.comprobar_que_todo_cabe(ancho, alto, lateral_abierto=True)
