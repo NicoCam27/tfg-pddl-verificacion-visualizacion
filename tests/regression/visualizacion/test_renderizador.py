@@ -6,7 +6,6 @@ aparece al dibujar un fotograma se encuentra aquí.
 
 from __future__ import annotations
 
-import itertools
 import math
 from typing import TYPE_CHECKING, Any
 from unittest import mock
@@ -17,11 +16,13 @@ from regression.apoyo.contenidos_y_localizaciones import (
     COMIDA,
     DEPOSITO,
     LOCALIZACION1,
+    LOCALIZACION2,
     MEDICINA,
 )
 from regression.visualizacion.escenario_visual import (
     TAMANO_VENTANA,
     EscenarioDeDibujo,
+    evento_raton,
 )
 from simulador_pddl import (
     Brazo,
@@ -29,17 +30,28 @@ from simulador_pddl import (
     CogerCaja,
     CogerTransportador,
     Dron,
+    EntregarCaja,
     Localizacion,
     Mover,
     MoverTransportador,
     Mundo,
     Persona,
     PonerCajaEnTransportador,
+    SacarCajaDeTransportador,
+    Soltar,
+    SoltarTransportador,
     Transportador,
 )
 from simulador_pddl.simulacion import InformeVerificacion
 from simulador_pddl.visualizacion import renderizador
-from simulador_pddl.visualizacion.colores import _COLOR_DRON, _COLOR_TRANSPORTADOR
+from simulador_pddl.visualizacion.colores import (
+    _COLOR_CAJA,
+    _COLOR_CAJA_ENTREGADA,
+    _COLOR_DRON,
+    _COLOR_PERSONA,
+    _COLOR_PERSONA_NECESIDADES_CUBIERTAS,
+    _COLOR_TRANSPORTADOR,
+)
 from simulador_pddl.visualizacion.panel_control import (
     PanelControl,
 )
@@ -53,8 +65,9 @@ from simulador_pddl.visualizacion.utilidades_visualizacion import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Iterator
 
+    from regression.visualizacion.escenario_visual import Dibujo
     from simulador_pddl import Accion
     from simulador_pddl.visualizacion.renderizador import _LineaAyuda
 
@@ -84,6 +97,17 @@ class EscenarioDeObjeto(EscenarioDeDibujo):
             **listas,
         }
         return Mundo(**argumentos)
+
+    def dibujar_instantes(self, mundo: Mundo, instantes: list[float]) -> list[Dibujo]:
+        """Ejecuta el plan del mundo y devuelve lo que se dibuja en cada instante.
+
+        Los instantes van de menor a mayor: el mundo avanza de uno al siguiente.
+        """
+        dibujos = []
+        for instante in instantes:
+            mundo.avanzar_hasta(instante)
+            dibujos.append(self.dibujar_mundo(mundo))
+        return dibujos
 
 
 class TestDibujoDeLocalizaciones(EscenarioDeObjeto):
@@ -197,7 +221,7 @@ class TestDibujoDeDrones(EscenarioDeObjeto):
 
         self.assertEqual(centro, self.punto_del_recorrido(0))
 
-    def test_a_mitad_de_un_movimiento_se_dibuja_entre_el_origen_y_el_destino(
+    def test_durante_el_movimiento_avanza_al_ritmo_de_la_accion(
         self,
     ) -> None:
         """Comprueba que el dron avanza por el camino al ritmo de la acción.
@@ -249,251 +273,973 @@ class TestDibujoDeDrones(EscenarioDeObjeto):
         self.assertGreater(rectangulo.centery, centro[1] + radio)
 
 
-class TestDibujoDelMundo(EscenarioDeDibujo):
-    """El renderizador dibuja el mundo en cada instante del plan."""
+class TestDibujoDeLoQueSujetaUnDron(EscenarioDeObjeto):
+    """Lo que sujeta un dron se dibuja con él, en una fila debajo.
 
-    def test_se_dibujan_todos_los_fotogramas_del_plan(self) -> None:
-        """Comprueba que se dibujan todos los fotogramas del plan.
+    Una caja sujeta es un cuadrado más pequeño que el de las cajas de una
+    localización. Un transportador sujeto es más pequeño que uno suelto y lleva un
+    contorno del color del dron.
+    """
 
-        Al terminar, el veredicto es ``"VÁLIDO"``.
+    def setUp(self) -> None:
+        """Crea un dron con tres brazos, una caja, dos transportadores y una persona."""
+        super().setUp()
+        self.brazos = [Brazo(f"brazo{numero}") for numero in (1, 2, 3)]
+        self.dron = Dron("dron1", DEPOSITO, self.brazos)
+        self.caja = Caja("caja1", DEPOSITO, COMIDA)
+        self.transportador1 = Transportador("transportador1", DEPOSITO, 2)
+        self.transportador2 = Transportador("transportador2", DEPOSITO, 2)
+        self.persona = Persona("persona1", DEPOSITO, COMIDA)
+
+    def dibujar_en(self, instante: float, acciones: list[Accion]) -> Dibujo:
+        """Ejecuta el plan hasta ``instante`` y devuelve lo que se dibuja entonces.
+
+        Cada llamada crea un mundo con los objetos del escenario, así que una prueba
+        solo puede llamarla una vez. Para mirar dos instantes del mismo plan se usa
+        ``dibujar_plan()``.
         """
-        self.dibujar_fotograma()
+        return self.dibujar_plan(acciones, [instante])[0]
 
-        while not self.simulacion._terminada:
-            self.simulacion._avanzar_hasta(self.simulacion._tiempo_simulacion + 0.25)
-            self.assertFalse(self.simulacion._tiene_error, self.simulacion._error)
-            self.dibujar_fotograma()
-
-        self.assertEqual(
-            self.simulacion._crear_informe().veredicto, InformeVerificacion.VALIDO
-        )
-
-    def test_caja_que_se_saca_se_dibuja_en_el_transportador(self) -> None:
-        """Comprueba que una caja que se saca de un transportador sigue dibujada en él.
-
-        La descarga saca la caja del transportador al empezar y la pone en el brazo
-        al terminar. Mientras tanto, la caja tiene que dibujarse en el
-        transportador, no en la localización, donde nunca está.
-        """
-        transportador = self.simulacion._todos_los_transportadores[0]
-        caja1 = self.simulacion._cajas[0]
-        drones = self.simulacion._drones
-
-        # El SacarCajaDeTransportador de caja1 va de t=5 a t=6.
-        self.mundo.avanzar_hasta(5.5)
-        self.dibujar_fotograma()
-
-        self.assertEqual(transportador.cajas_dentro, [])
-        self.assertEqual(self.renderizador._cajas_dibujadas_en(transportador), [caja1])
-        self.assertTrue(
-            self.renderizador._caja_en_transportador(caja1, [transportador])
-        )
-        self.assertFalse(self.renderizador._caja_en_un_brazo(caja1, drones))
-
-        # Al final de la descarga la sujeta el brazo, y el transportador no.
-        self.mundo.avanzar_hasta(6.5)
-        self.assertEqual(self.renderizador._cajas_dibujadas_en(transportador), [])
-        self.assertTrue(self.renderizador._caja_en_un_brazo(caja1, drones))
-
-    def test_lo_que_sujeta_un_dron_va_en_fila_sin_solaparse(self) -> None:
-        """Comprueba que lo que sujeta un dron va en una fila, sin solaparse.
-
-        Un dron con tres brazos coge dos transportadores y una caja a la vez. A
-        mitad de las acciones, los transportadores ya van con él, porque se cogen
-        ``at start``, y la caja todavía no. Al terminar van los tres, en el orden de
-        los brazos, sin que ninguno pise a otro (ni con el contorno de los
-        transportadores), y la ayuda de cada transportador es la suya.
-        """
-        brazos = [Brazo(f"brazo{numero}") for numero in range(1, 4)]
-        dron = Dron("dron1", DEPOSITO, brazos)
-        primero = Transportador("transportador1", DEPOSITO, 2)
-        segundo = Transportador("transportador2", DEPOSITO, 2)
-        caja = Caja("caja1", DEPOSITO, COMIDA)
-        mundo = Mundo(
-            acciones=[
-                CogerTransportador(
-                    dron, brazos[0], primero, inicio_sim=0, duracion_sim=1
-                ),
-                CogerTransportador(
-                    dron, brazos[1], segundo, inicio_sim=0, duracion_sim=1
-                ),
-                CogerCaja(dron, brazos[2], caja, inicio_sim=0, duracion_sim=1),
-            ],
+    def dibujar_plan(
+        self, acciones: list[Accion], instantes: list[float]
+    ) -> list[Dibujo]:
+        """Ejecuta el plan y devuelve lo que se dibuja en cada uno de los instantes."""
+        mundo = self.mundo_con(
+            acciones=acciones,
             localizaciones=[DEPOSITO],
-            drones=[dron],
-            cajas=[caja],
-            personas=[],
-            contenidos=[COMIDA, MEDICINA],
-            transportadores=[primero, segundo],
+            drones=[self.dron],
+            cajas=[self.caja],
+            personas=[self.persona],
+            transportadores=[self.transportador1, self.transportador2],
         )
-        self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
+        return self.dibujar_instantes(mundo, instantes)
 
-        mundo.avanzar_hasta(0.5)
-        posiciones = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)
-        self.assertLess(posiciones[primero][0], posiciones[segundo][0])
-        self.assertNotIn(caja, posiciones)
-
-        mundo.avanzar_hasta(1)
-        posiciones = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)
-        # El rectángulo de cada cosa que sujeta el dron, con el contorno en los
-        # transportadores.
-        rectangulos = []
-        for objeto in (primero, segundo, caja):
-            ancho, alto = self.renderizador._tamano_sujeto(objeto)
-            x, y = posiciones[objeto]
-            rectangulo = pygame.Rect(
-                int(x) - ancho // 2, int(y) - alto // 2, ancho, alto
-            )
-            if isinstance(objeto, Transportador):
-                aumento = renderizador._AUMENTO_CONTORNO_SUJETO
-                rectangulo = rectangulo.inflate(aumento, aumento)
-            rectangulos.append(rectangulo)
-        for izquierda, derecha in itertools.pairwise(rectangulos):
-            self.assertLess(izquierda.right, derecha.left)
-
-        for transportador in (primero, segundo):
-            with (
-                self.subTest(transportador=transportador.nombre),
-                mock.patch(
-                    "pygame.mouse.get_pos", return_value=posiciones[transportador]
-                ),
-            ):
-                self.renderizador._dibujar(mundo._simulacion)
-                # La ayuda es un par (líneas, rectángulo): aquí solo importan las
-                # líneas.
-                self.assertEqual(
-                    self.renderizador._ayuda,
-                    ([(transportador.nombre, None)], mock.ANY),
-                )
-
-    def test_lo_que_sujeta_un_dron_se_dibuja_encima_de_el(self) -> None:
-        """Comprueba que lo que sujeta un dron se dibuja después del dron.
-
-        Un dron con una persona en su localización sujeta un transportador y una
-        caja. Los dos se dibujan después del círculo del dron y del de la persona,
-        así que nada de lo que se dibuja antes los tapa. La caja sujeta tiene su
-        ayuda, como el transportador.
-        """
-        brazos = [Brazo("brazo1"), Brazo("brazo2")]
-        dron = Dron("dron1", DEPOSITO, brazos)
-        transportador = Transportador("transportador1", DEPOSITO, 2)
-        caja = Caja("caja1", DEPOSITO, COMIDA)
-        persona = Persona("persona1", DEPOSITO, COMIDA)
-        mundo = Mundo(
-            acciones=[
-                CogerTransportador(
-                    dron, brazos[0], transportador, inicio_sim=0, duracion_sim=1
-                ),
-                CogerCaja(dron, brazos[1], caja, inicio_sim=0, duracion_sim=1),
-            ],
-            localizaciones=[DEPOSITO],
-            drones=[dron],
-            cajas=[caja],
-            personas=[persona],
-            contenidos=[COMIDA, MEDICINA],
-            transportadores=[transportador],
-        )
-        mundo.avanzar_hasta(1)
-        self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
-
-        # El color de cada círculo y rectángulo, en el orden en que se dibujan.
-        colores: list[object] = []
-
-        def apuntar(dibujar: Callable[..., pygame.Rect]) -> Callable[..., pygame.Rect]:
-            def dibujar_y_apuntar(*args: object, **kwargs: object) -> pygame.Rect:
-                colores.append(args[1])
-                return dibujar(*args, **kwargs)
-
-            return dibujar_y_apuntar
-
-        with (
-            mock.patch("pygame.draw.circle", apuntar(pygame.draw.circle)),
-            mock.patch("pygame.draw.rect", apuntar(pygame.draw.rect)),
-        ):
-            self.renderizador._dibujar(mundo._simulacion)
-
-        ultimo_de_debajo = max(
-            colores.index(color)
-            for color in (
-                renderizador._COLOR_DRON,
-                renderizador._COLOR_PERSONA,
-            )
-        )
-        self.assertGreater(
-            colores.index(renderizador._COLOR_TRANSPORTADOR), ultimo_de_debajo
-        )
-        self.assertGreater(colores.index(renderizador._COLOR_CAJA), ultimo_de_debajo)
-
-        posicion = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)[caja]
-        with mock.patch("pygame.mouse.get_pos", return_value=posicion):
-            self.renderizador._dibujar(mundo._simulacion)
-        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
-        self.assertEqual(self.renderizador._ayuda, (["caja1 (comida)"], mock.ANY))
-
-    def test_los_transportadores_sueltos_de_una_localizacion_se_agrupan(self) -> None:
-        """Comprueba que los transportadores sueltos de una localización se agrupan.
-
-        Dos transportadores, uno con una caja dentro y otro vacío, se dibujan como
-        una pila con ``"x2"``, y su ayuda los lista a los dos, cada uno con su
-        carga entre paréntesis y sus cajas. Uno solo se sigue etiquetando con su
-        carga.
-        """
-        brazo = Brazo("brazo")
-        dron = Dron("dron1", DEPOSITO, [brazo])
-        con_cajas = Transportador("transportador1", DEPOSITO, 2)
-        sin_cajas = Transportador("transportador2", DEPOSITO, 2)
-        caja = Caja("caja1", DEPOSITO, COMIDA)
-        mundo = Mundo(
-            acciones=[
-                CogerCaja(dron, brazo, caja, inicio_sim=0, duracion_sim=1),
-                PonerCajaEnTransportador(
-                    dron, brazo, caja, con_cajas, inicio_sim=1, duracion_sim=1
-                ),
-            ],
-            localizaciones=[DEPOSITO],
-            drones=[dron],
-            cajas=[caja],
-            personas=[],
-            contenidos=[COMIDA, MEDICINA],
-            transportadores=[con_cajas, sin_cajas],
-        )
-        mundo.avanzar_hasta(math.inf)
-        self.renderizador._poner_localizaciones(mundo._simulacion._localizaciones)
-        posicion = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)[
-            con_cajas
+    def cajas_sujetas(self, dibujo: Dibujo) -> list[pygame.Rect]:
+        """Devuelve el cuadrado de cada caja que se dibuja con un dron."""
+        lado = self.renderizador._lado_caja_sujeta
+        return [
+            cuadrado
+            for cuadrado in dibujo.rectangulos_de(_COLOR_CAJA)
+            if cuadrado.width == lado
         ]
 
-        with mock.patch("pygame.mouse.get_pos", return_value=posicion):
-            self.renderizador._dibujar(mundo._simulacion)
+    def transportadores_sujetos(self, dibujo: Dibujo) -> list[pygame.Rect]:
+        """Devuelve el contorno de cada transportador que se dibuja con un dron."""
+        return dibujo.contornos_de(_COLOR_DRON)
 
-        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
-        self.assertEqual(
-            self.renderizador._ayuda,
-            (
-                [
-                    ("transportador1 (1/2)", "| caja1 (comida)"),
-                    ("transportador2 (0/2)", None),
-                ],
-                mock.ANY,
-            ),
-        )
-        self.assertEqual(
-            self.renderizador._etiqueta_transportadores([con_cajas, sin_cajas]), "x2"
-        )
-        self.assertEqual(
-            self.renderizador._etiqueta_transportadores([con_cajas]), "1/2"
-        )
+    def test_un_dron_sin_nada_no_dibuja_ninguna_carga(self) -> None:
+        """Comprueba que con el dron no se dibuja nada si sus brazos están vacíos."""
+        dibujo = self.dibujar_en(0, [])
 
-    def test_se_dibuja_el_mensaje_de_error(self) -> None:
-        """Comprueba que se dibujan mensajes de error cortos y largos.
+        self.assertEqual(self.cajas_sujetas(dibujo), [])
+        self.assertEqual(self.transportadores_sujetos(dibujo), [])
 
-        Se llama a ``_dibujar_error()`` directamente porque ``_dibujar()`` solo lo
-        llama cuando hay un error, y este mundo no tiene ninguno.
+    def test_una_caja_va_con_el_dron_cuando_termina_de_cogerla(self) -> None:
+        """Comprueba que la caja no se dibuja con el dron hasta que el brazo la sujeta.
+
+        ``CogerCaja`` va de t=0 a t=2. A su mitad la caja ya es del dron, pero el
+        brazo no la sujeta hasta el final: mientras tanto sigue en la localización.
         """
-        self.dibujar_fotograma()
-        self.renderizador._dibujar_error("corto")
-        # Más largo que el ancho de la ventana, así que hay que cortarlo.
-        self.renderizador._dibujar_error("un mensaje de error muy largo " * 40)
+        coger = CogerCaja(self.dron, self.brazos[0], self.caja, 0, 2)
+
+        a_mitad, al_final = self.dibujar_plan([coger], [1, 2])
+
+        self.assertEqual(self.cajas_sujetas(a_mitad), [])
+        self.assertEqual(len(a_mitad.rectangulos_de(_COLOR_CAJA)), 1)
+        self.assertEqual(len(self.cajas_sujetas(al_final)), 1)
+        self.assertEqual(len(al_final.rectangulos_de(_COLOR_CAJA)), 1)
+
+    def test_un_transportador_va_con_el_dron_desde_que_empieza_a_cogerlo(self) -> None:
+        """Comprueba que el transportador se dibuja con el dron ya a mitad de cogerlo.
+
+        ``CogerTransportador`` va de t=1 a t=3 y lo reserva para el dron
+        ``at start``: antes está suelto en la localización, y a mitad de la acción
+        ya va con el dron, más pequeño. El otro transportador sigue suelto.
+        """
+        coger = CogerTransportador(self.dron, self.brazos[0], self.transportador1, 1, 2)
+
+        antes, a_mitad = self.dibujar_plan([coger], [0, 2])
+
+        self.assertEqual(self.transportadores_sujetos(antes), [])
+        self.assertEqual(len(self.transportadores_sujetos(a_mitad)), 1)
+        tamanos = [
+            rectangulo.size
+            for rectangulo in a_mitad.rectangulos_de(_COLOR_TRANSPORTADOR)
+        ]
+        self.assertCountEqual(
+            tamanos,
+            [
+                self.renderizador._tamano_sujeto(self.transportador1),
+                self.renderizador._tamano_transportador_suelto,
+            ],
+        )
+
+    def test_una_caja_va_con_el_dron_hasta_que_termina_de_soltarla(self) -> None:
+        """Comprueba que la caja va con el dron hasta que termina ``Soltar``.
+
+        ``Soltar`` va de t=1 a t=3 y deja la caja ``at end``: a su mitad el dron
+        todavía la lleva, y al final vuelve a estar en la localización.
+        """
+        acciones: list[Accion] = [
+            CogerCaja(self.dron, self.brazos[0], self.caja, 0, 1),
+            Soltar(self.dron, self.brazos[0], self.caja, 1, 2),
+        ]
+
+        a_mitad, al_final = self.dibujar_plan(acciones, [2, 3])
+
+        self.assertEqual(len(self.cajas_sujetas(a_mitad)), 1)
+        self.assertEqual(self.cajas_sujetas(al_final), [])
+        self.assertEqual(len(al_final.rectangulos_de(_COLOR_CAJA)), 1)
+
+    def test_una_caja_va_con_el_dron_hasta_que_termina_de_entregarla(self) -> None:
+        """Comprueba que la caja va con el dron hasta que termina ``EntregarCaja``.
+
+        Al final la caja es de la persona y se dibuja en la localización, con el
+        color de las cajas entregadas.
+        """
+        acciones: list[Accion] = [
+            CogerCaja(self.dron, self.brazos[0], self.caja, 0, 1),
+            EntregarCaja(self.dron, self.brazos[0], self.caja, self.persona, 1, 2),
+        ]
+
+        a_mitad, al_final = self.dibujar_plan(acciones, [2, 3])
+
+        self.assertEqual(len(self.cajas_sujetas(a_mitad)), 1)
+        self.assertEqual(al_final.rectangulos_de(_COLOR_CAJA), [])
+        self.assertEqual(len(al_final.rectangulos_de(_COLOR_CAJA_ENTREGADA)), 1)
+
+    def test_un_transportador_va_con_el_dron_hasta_que_termina_de_soltarlo(
+        self,
+    ) -> None:
+        """Comprueba que el transportador va con el dron hasta que termina de soltarlo.
+
+        Al final ``SoltarTransportador`` lo deja suelto en la localización, sin el
+        contorno del dron y junto al otro.
+        """
+        acciones: list[Accion] = [
+            CogerTransportador(self.dron, self.brazos[0], self.transportador1, 0, 1),
+            SoltarTransportador(self.dron, self.brazos[0], self.transportador1, 1, 2),
+        ]
+
+        a_mitad, al_final = self.dibujar_plan(acciones, [2, 3])
+
+        self.assertEqual(len(self.transportadores_sujetos(a_mitad)), 1)
+        self.assertEqual(self.transportadores_sujetos(al_final), [])
+        self.assertIn("x2", al_final.textos)
+
+    def test_lo_que_sujeta_va_en_fila_en_el_orden_de_los_brazos(self) -> None:
+        """Comprueba que lo que sujeta un dron va en una fila debajo de él, sin pisarse.
+
+        El dron coge un transportador con cada uno de sus dos primeros brazos y la
+        caja con el tercero. De izquierda a derecha van en ese orden, y ninguno toca
+        al siguiente, contando el contorno de los transportadores.
+        """
+        acciones: list[Accion] = [
+            CogerTransportador(self.dron, self.brazos[0], self.transportador1, 0, 1),
+            CogerTransportador(self.dron, self.brazos[1], self.transportador2, 0, 1),
+            CogerCaja(self.dron, self.brazos[2], self.caja, 0, 1),
+        ]
+
+        dibujo = self.dibujar_en(1, acciones)
+
+        ((centro, radio),) = dibujo.circulos_de(_COLOR_DRON)
+        primero, segundo = self.transportadores_sujetos(dibujo)
+        (caja,) = self.cajas_sujetas(dibujo)
+        self.assertLess(primero.right, segundo.left)
+        self.assertLess(segundo.right, caja.left)
+        for rectangulo in (primero, segundo, caja):
+            self.assertGreater(rectangulo.bottom, centro[1] + radio)
+        self.assertEqual(dibujo.textos.count("0/2"), 2)
+
+    def test_lo_que_sujeta_se_dibuja_encima_del_dron(self) -> None:
+        """Comprueba que lo que sujeta un dron se dibuja después que él.
+
+        El transportador y la caja se dibujan después del círculo del dron y del de
+        la persona de su localización, así que nada de lo anterior los tapa.
+        """
+        acciones: list[Accion] = [
+            CogerTransportador(self.dron, self.brazos[0], self.transportador1, 0, 1),
+            CogerCaja(self.dron, self.brazos[1], self.caja, 0, 1),
+        ]
+
+        dibujo = self.dibujar_en(1, acciones)
+
+        colores = dibujo.colores
+        # El puesto, en el orden de dibujo, de lo último que tiene que quedar
+        # debajo: el círculo del dron o el de la persona, el que vaya después.
+        ultimo_de_debajo = max(
+            colores.index(_COLOR_DRON), colores.index(_COLOR_PERSONA)
+        )
+        # El puesto del contorno del transportador sujeto. Es la última figura del
+        # color del dron: la primera es el círculo del dron. No se mira el
+        # rectángulo del transportador porque el otro, que está suelto, tiene el
+        # mismo color y se dibuja antes que las personas.
+        contorno = max(
+            puesto for puesto, color in enumerate(colores) if color == _COLOR_DRON
+        )
+        self.assertGreater(contorno, ultimo_de_debajo)
+        # La caja sujeta es la única figura del color de las cajas.
+        self.assertGreater(colores.index(_COLOR_CAJA), ultimo_de_debajo)
+
+
+class TestDibujoDeCajas(EscenarioDeObjeto):
+    """Las cajas de una localización se dibujan como un cuadrado con su número.
+
+    El cuadrado solo cuenta las cajas que están en la localización y faltan por
+    entregar. Las que sujeta un dron y las que están dentro de un transportador se
+    dibujan con lo que las lleva.
+    """
+
+    def setUp(self) -> None:
+        """Crea un dron con un brazo, tres cajas, un transportador y una persona.
+
+        Todo está en el depósito. Las cajas son de comida, de medicina y de comida,
+        y la persona necesita las dos cosas.
+        """
+        super().setUp()
+        self.brazo = Brazo("brazo")
+        self.dron = Dron("dron1", DEPOSITO, [self.brazo])
+        self.cajas = [
+            Caja("caja1", DEPOSITO, COMIDA),
+            Caja("caja2", DEPOSITO, MEDICINA),
+            Caja("caja3", DEPOSITO, COMIDA),
+        ]
+        self.transportador = Transportador("transportador1", DEPOSITO, 2)
+        self.persona = Persona("persona1", DEPOSITO, [COMIDA, MEDICINA])
+
+    def crear_mundo(self, acciones: list[Accion], cajas: list[Caja]) -> Mundo:
+        """Crea un mundo con el dron, el transportador, la persona y las cajas dadas."""
+        return self.mundo_con(
+            acciones=acciones,
+            localizaciones=[DEPOSITO, LOCALIZACION1],
+            drones=[self.dron],
+            cajas=cajas,
+            personas=[self.persona],
+            transportadores=[self.transportador],
+        )
+
+    def test_una_localizacion_sin_cajas_no_tiene_cuadrado(self) -> None:
+        """Comprueba que no se dibuja ningún cuadrado si el problema no tiene cajas."""
+        dibujo = self.dibujar_mundo(self.crear_mundo([], []))
+
+        self.assertEqual(dibujo.rectangulos_de(_COLOR_CAJA), [])
+        self.assertEqual(dibujo.rectangulos_de(_COLOR_CAJA_ENTREGADA), [])
+
+    def test_cada_localizacion_tiene_un_cuadrado_con_su_numero_de_cajas(self) -> None:
+        """Comprueba que las cajas de cada localización son un cuadrado con su número.
+
+        Con tres cajas en el depósito y dos en la otra localización se dibujan dos
+        cuadrados, el del depósito con un 3 y el otro con un 2. Cada uno está
+        centrado debajo de su localización y pisa el borde inferior de su círculo.
+        """
+        cajas = [
+            *self.cajas,
+            Caja("caja4", LOCALIZACION1, COMIDA),
+            Caja("caja5", LOCALIZACION1, COMIDA),
+        ]
+
+        dibujo = self.dibujar_mundo(self.crear_mundo([], cajas))
+
+        del_deposito, de_la_otra = dibujo.rectangulos_de(_COLOR_CAJA)
+        radio = self.renderizador._radio_localizacion
+        for cuadrado, localizacion, cajas_aqui in (
+            (del_deposito, DEPOSITO, 3),
+            (de_la_otra, LOCALIZACION1, 2),
+        ):
+            x, y = self.renderizador._posiciones_localizaciones[localizacion]
+            self.assertEqual(cuadrado.width, cuadrado.height)
+            self.assertEqual(cuadrado.centerx, x)
+            self.assertLess(cuadrado.top, y + radio)
+            self.assertGreater(cuadrado.bottom, y + radio)
+            self.assertEqual(dibujo.cuenta_en(cuadrado.center), cajas_aqui)
+
+    def test_el_cuadrado_cuenta_una_caja_hasta_que_termina_de_cogerse(self) -> None:
+        """Comprueba que el cuadrado deja de contar una caja cuando un brazo la sujeta.
+
+        ``CogerCaja`` va de t=0 a t=2. A su mitad la caja sigue en la localización,
+        que tiene tres. Al final el brazo la sujeta y quedan dos.
+        """
+        coger = CogerCaja(self.dron, self.brazo, self.cajas[0], 0, 2)
+        mundo = self.crear_mundo([coger], self.cajas)
+
+        a_mitad, al_final = self.dibujar_instantes(mundo, [1, 2])
+
+        self.assertEqual(a_mitad.cuentas_de(_COLOR_CAJA), [3])
+        self.assertEqual(al_final.cuentas_de(_COLOR_CAJA), [2])
+
+    def test_el_cuadrado_no_cuenta_una_caja_que_esta_en_un_transportador(self) -> None:
+        """Comprueba que el cuadrado no cuenta una caja que está en un transportador.
+
+        El dron coge una caja de t=0 a t=1 y la mete en el transportador de t=1 a
+        t=2. Al final el transportador marca ``"1/2"`` y a la localización le quedan
+        dos cajas.
+        """
+        acciones: list[Accion] = [
+            CogerCaja(self.dron, self.brazo, self.cajas[0], 0, 1),
+            PonerCajaEnTransportador(
+                self.dron, self.brazo, self.cajas[0], self.transportador, 1, 1
+            ),
+        ]
+
+        dibujo = self.dibujar_instantes(self.crear_mundo(acciones, self.cajas), [2])[0]
+
+        self.assertIn("1/2", dibujo.textos)
+        self.assertEqual(dibujo.cuentas_de(_COLOR_CAJA), [2])
+
+    def test_si_todas_estan_entregadas_el_cuadrado_cambia_de_color(self) -> None:
+        """Comprueba que el cuadrado de unas cajas ya entregadas no lleva número.
+
+        El dron entrega a la persona las dos cajas del problema: la primera de t=1
+        a t=2 y la segunda de t=3 a t=4. Antes, el cuadrado tiene el color normal y
+        un 2. Al final tiene el color de las cajas entregadas y ningún número.
+        """
+        primera, segunda = self.cajas[:2]
+        acciones: list[Accion] = [
+            CogerCaja(self.dron, self.brazo, primera, 0, 1),
+            EntregarCaja(self.dron, self.brazo, primera, self.persona, 1, 1),
+            CogerCaja(self.dron, self.brazo, segunda, 2, 1),
+            EntregarCaja(self.dron, self.brazo, segunda, self.persona, 3, 1),
+        ]
+        mundo = self.crear_mundo(acciones, [primera, segunda])
+
+        antes, al_final = self.dibujar_instantes(mundo, [0, 4])
+
+        self.assertEqual(len(antes.rectangulos_de(_COLOR_CAJA)), 1)
+        self.assertEqual(antes.cuentas_de(_COLOR_CAJA), [2])
+        self.assertEqual(len(al_final.rectangulos_de(_COLOR_CAJA_ENTREGADA)), 1)
+        self.assertEqual(al_final.cuentas_de(_COLOR_CAJA_ENTREGADA), [])
+
+    def test_con_cajas_entregadas_y_por_entregar_cuenta_las_que_faltan(self) -> None:
+        """Comprueba que el cuadrado solo cuenta las cajas que faltan por entregar.
+
+        De las tres cajas, el dron entrega una de t=1 a t=2. Al final el cuadrado
+        sigue con el color normal y marca las dos que faltan.
+        """
+        acciones: list[Accion] = [
+            CogerCaja(self.dron, self.brazo, self.cajas[0], 0, 1),
+            EntregarCaja(self.dron, self.brazo, self.cajas[0], self.persona, 1, 1),
+        ]
+        mundo = self.crear_mundo(acciones, self.cajas)
+
+        dibujo = self.dibujar_instantes(mundo, [2])[0]
+
+        self.assertEqual(len(dibujo.rectangulos_de(_COLOR_CAJA)), 1)
+        self.assertEqual(dibujo.cuentas_de(_COLOR_CAJA), [2])
+
+
+class TestDibujoDeTransportadores(EscenarioDeObjeto):
+    """Los transportadores sueltos de una localización se dibujan en un mismo sitio.
+
+    Uno solo es un rectángulo con las cajas que lleva y su capacidad, p. ej.
+    ``"1/2"``. Varios son una pila de rectángulos con su número, p. ej. ``"x3"``.
+    Lo que cambia cuando un dron sujeta uno está en
+    ``TestDibujoDeLoQueSujetaUnDron``.
+    """
+
+    def setUp(self) -> None:
+        """Crea un dron con un brazo y una caja, en el depósito."""
+        super().setUp()
+        self.brazo = Brazo("brazo")
+        self.dron = Dron("dron1", DEPOSITO, [self.brazo])
+        self.caja = Caja("caja1", DEPOSITO, COMIDA)
+
+    def crear_mundo(
+        self, acciones: list[Accion], transportadores: list[Transportador]
+    ) -> Mundo:
+        """Crea un mundo con el dron, la caja y los transportadores dados."""
+        return self.mundo_con(
+            acciones=acciones,
+            localizaciones=[DEPOSITO, LOCALIZACION1],
+            drones=[self.dron],
+            cajas=[self.caja],
+            transportadores=transportadores,
+        )
+
+    def crear_transportadores(self, numero: int) -> list[Transportador]:
+        """Crea ``numero`` transportadores de capacidad 2 en el depósito."""
+        return [
+            Transportador(f"transportador{indice}", DEPOSITO, 2)
+            for indice in range(1, numero + 1)
+        ]
+
+    def test_sin_transportadores_no_se_dibuja_ninguno(self) -> None:
+        """Comprueba que un problema sin transportadores no dibuja ninguno."""
+        dibujo = self.dibujar_mundo(self.crear_mundo([], []))
+
+        self.assertEqual(dibujo.rectangulos_de(_COLOR_TRANSPORTADOR), [])
+
+    def test_uno_suelto_es_un_rectangulo_con_su_ocupacion(self) -> None:
+        """Comprueba que un transportador suelto se dibuja con su ocupación.
+
+        Es un rectángulo del tamaño de los sueltos, con ``"0/2"`` porque está vacío
+        y caben dos cajas. Va dentro del círculo de su localización, abajo a la
+        izquierda del centro.
+        """
+        dibujo = self.dibujar_mundo(self.crear_mundo([], self.crear_transportadores(1)))
+
+        (rectangulo,) = dibujo.rectangulos_de(_COLOR_TRANSPORTADOR)
+        x, y = self.renderizador._posiciones_localizaciones[DEPOSITO]
+        self.assertEqual(
+            rectangulo.size, self.renderizador._tamano_transportador_suelto
+        )
+        self.assertLess(rectangulo.centerx, x)
+        self.assertGreater(rectangulo.centery, y)
+        self.assertLess(
+            math.dist(rectangulo.center, (x, y)), self.renderizador._radio_localizacion
+        )
+        self.assertIn("0/2", dibujo.textos)
+
+    def test_una_caja_cuenta_en_el_cuando_termina_de_meterse(self) -> None:
+        """Comprueba que la ocupación sube cuando termina ``PonerCajaEnTransportador``.
+
+        La acción va de t=1 a t=3 y mete la caja ``at end``: a su mitad el
+        transportador marca ``"0/2"``, y al final, ``"1/2"``.
+        """
+        (transportador,) = self.crear_transportadores(1)
+        acciones: list[Accion] = [
+            CogerCaja(self.dron, self.brazo, self.caja, 0, 1),
+            PonerCajaEnTransportador(
+                self.dron, self.brazo, self.caja, transportador, 1, 2
+            ),
+        ]
+        mundo = self.crear_mundo(acciones, [transportador])
+
+        a_mitad, al_final = self.dibujar_instantes(mundo, [2, 3])
+
+        self.assertIn("0/2", a_mitad.textos)
+        self.assertIn("1/2", al_final.textos)
+
+    def test_una_caja_que_se_esta_sacando_sigue_contando_en_el(self) -> None:
+        """Comprueba que una caja cuenta en el transportador hasta que termina de salir.
+
+        ``SacarCajaDeTransportador`` va de t=2 a t=4. Saca la caja ``at start``,
+        pero el brazo no la sujeta hasta ``at end``. A su mitad la caja tiene que
+        seguir en el transportador, que marca ``"1/2"``: no se dibuja en la
+        localización, donde nunca está, ni con el dron. Al final el transportador
+        marca ``"0/2"`` y la caja va con el dron.
+        """
+        (transportador,) = self.crear_transportadores(1)
+        acciones: list[Accion] = [
+            CogerCaja(self.dron, self.brazo, self.caja, 0, 1),
+            PonerCajaEnTransportador(
+                self.dron, self.brazo, self.caja, transportador, 1, 1
+            ),
+            SacarCajaDeTransportador(
+                self.dron, self.brazo, self.caja, transportador, 2, 2
+            ),
+        ]
+        mundo = self.crear_mundo(acciones, [transportador])
+
+        a_mitad, al_final = self.dibujar_instantes(mundo, [3, 4])
+
+        self.assertIn("1/2", a_mitad.textos)
+        self.assertEqual(a_mitad.rectangulos_de(_COLOR_CAJA), [])
+        self.assertIn("0/2", al_final.textos)
+        self.assertEqual(
+            [cuadrado.width for cuadrado in al_final.rectangulos_de(_COLOR_CAJA)],
+            [self.renderizador._lado_caja_sujeta],
+        )
+
+    def test_varios_sueltos_en_una_localizacion_son_una_pila(self) -> None:
+        """Comprueba que varios transportadores de una localización forman una pila.
+
+        Dos se dibujan con dos rectángulos, y tres, con tres. Con cinco la pila
+        sigue teniendo tres. El de delante se dibuja el último y lleva cuántos son,
+        p. ej. ``"x5"``. Cada uno de los de detrás asoma arriba a la derecha del
+        siguiente. Ninguno lleva su ocupación.
+        """
+        for numero, rectangulos_esperados in ((2, 2), (3, 3), (5, 3)):
+            with self.subTest(transportadores=numero):
+                dibujo = self.dibujar_mundo(
+                    self.crear_mundo([], self.crear_transportadores(numero))
+                )
+
+                pila = dibujo.rectangulos_de(_COLOR_TRANSPORTADOR)
+                self.assertEqual(len(pila), rectangulos_esperados)
+                for indice in range(1, len(pila)):
+                    detras, delante = pila[indice - 1], pila[indice]
+                    self.assertEqual(detras.size, delante.size)
+                    self.assertGreater(detras.left, delante.left)
+                    self.assertLess(detras.top, delante.top)
+                self.assertIn(f"x{numero}", dibujo.textos)
+                self.assertNotIn("0/2", dibujo.textos)
+
+    def test_los_de_localizaciones_distintas_no_forman_una_pila(self) -> None:
+        """Comprueba que solo se apilan los transportadores de una misma localización.
+
+        Uno en el depósito y otro en la otra localización se dibujan cada uno con
+        su ocupación.
+        """
+        transportadores = [
+            Transportador("transportador1", DEPOSITO, 2),
+            Transportador("transportador2", LOCALIZACION1, 3),
+        ]
+
+        dibujo = self.dibujar_mundo(self.crear_mundo([], transportadores))
+
+        self.assertEqual(len(dibujo.rectangulos_de(_COLOR_TRANSPORTADOR)), 2)
+        self.assertIn("0/2", dibujo.textos)
+        self.assertIn("0/3", dibujo.textos)
+
+    def test_el_que_sujeta_un_dron_no_cuenta_en_la_pila(self) -> None:
+        """Comprueba que la pila solo cuenta los transportadores sueltos.
+
+        De tres transportadores, el dron coge uno de t=1 a t=2. Antes la pila marca
+        ``"x3"``, y al final, ``"x2"``.
+        """
+        transportadores = self.crear_transportadores(3)
+        coger = CogerTransportador(self.dron, self.brazo, transportadores[0], 1, 1)
+        mundo = self.crear_mundo([coger], transportadores)
+
+        antes, al_final = self.dibujar_instantes(mundo, [0, 2])
+
+        self.assertIn("x3", antes.textos)
+        self.assertIn("x2", al_final.textos)
+
+    def test_al_soltarlo_en_otra_localizacion_se_dibuja_alli(self) -> None:
+        """Comprueba que un transportador llevado a otra localización se dibuja en ella.
+
+        ``MoverTransportador`` va de t=0 a t=2 y lo suelta en el destino ``at end``.
+        Al final vuelve a tener el tamaño de los sueltos, no lleva el contorno del
+        dron y está dentro del círculo de la localización de destino.
+        """
+        (transportador,) = self.crear_transportadores(1)
+        mover = MoverTransportador(
+            self.dron, self.brazo, transportador, DEPOSITO, LOCALIZACION1, 0, 2
+        )
+        mundo = self.crear_mundo([mover], [transportador])
+
+        dibujo = self.dibujar_instantes(mundo, [2])[0]
+
+        (rectangulo,) = dibujo.rectangulos_de(_COLOR_TRANSPORTADOR)
+        destino = self.renderizador._posiciones_localizaciones[LOCALIZACION1]
+        self.assertEqual(
+            rectangulo.size, self.renderizador._tamano_transportador_suelto
+        )
+        self.assertEqual(dibujo.contornos_de(_COLOR_DRON), [])
+        self.assertLess(
+            math.dist(rectangulo.center, destino),
+            self.renderizador._radio_localizacion,
+        )
+
+
+class TestDibujoDePersonas(EscenarioDeObjeto):
+    """Las personas de una localización se dibujan como un círculo con su número.
+
+    El círculo es más oscuro cuando a ninguna de ellas le falta nada por recibir.
+    """
+
+    def setUp(self) -> None:
+        """Crea un dron con un brazo y una caja de comida, en el depósito."""
+        super().setUp()
+        self.brazo = Brazo("brazo")
+        self.dron = Dron("dron1", DEPOSITO, [self.brazo])
+        self.caja = Caja("caja1", DEPOSITO, COMIDA)
+
+    def dibujar_entrega(self, receptora: Persona, personas: list[Persona]) -> Dibujo:
+        """Entrega la caja a ``receptora`` y devuelve lo que se dibuja al terminar.
+
+        El dron coge la caja de t=0 a t=1 y la entrega de t=1 a t=2. Las
+        ``personas`` son todas las del problema, y están en el depósito.
+        """
+        acciones: list[Accion] = [
+            CogerCaja(self.dron, self.brazo, self.caja, 0, 1),
+            EntregarCaja(self.dron, self.brazo, self.caja, receptora, 1, 1),
+        ]
+        mundo = self.mundo_con(
+            acciones=acciones,
+            localizaciones=[DEPOSITO],
+            drones=[self.dron],
+            cajas=[self.caja],
+            personas=personas,
+        )
+        return self.dibujar_instantes(mundo, [2])[0]
+
+    def test_sin_personas_no_se_dibuja_ningun_circulo(self) -> None:
+        """Comprueba que un problema sin personas no dibuja ningún círculo de ellas."""
+        dibujo = self.dibujar_mundo(self.mundo_con(localizaciones=[DEPOSITO]))
+
+        self.assertEqual(dibujo.circulos_de(_COLOR_PERSONA), [])
+        self.assertEqual(dibujo.circulos_de(_COLOR_PERSONA_NECESIDADES_CUBIERTAS), [])
+
+    def test_cada_localizacion_tiene_un_circulo_con_su_numero_de_personas(self) -> None:
+        """Comprueba que las personas de cada localización son un círculo con su número.
+
+        Con tres personas en el depósito y una en la otra localización se dibujan
+        dos círculos, el del depósito con un 3 y el otro con un 1. Cada uno está
+        centrado encima de su localización y pisa el borde superior de su círculo.
+        """
+        personas = [
+            Persona("persona1", DEPOSITO, COMIDA),
+            Persona("persona2", DEPOSITO, COMIDA),
+            Persona("persona3", DEPOSITO, MEDICINA),
+            Persona("persona4", LOCALIZACION1, COMIDA),
+        ]
+
+        dibujo = self.dibujar_mundo(
+            self.mundo_con(localizaciones=[DEPOSITO, LOCALIZACION1], personas=personas)
+        )
+
+        del_deposito, de_la_otra = dibujo.circulos_de(_COLOR_PERSONA)
+        radio = self.renderizador._radio_localizacion
+        for (centro, radio_personas), localizacion, personas_aqui in (
+            (del_deposito, DEPOSITO, 3),
+            (de_la_otra, LOCALIZACION1, 1),
+        ):
+            x, y = self.renderizador._posiciones_localizaciones[localizacion]
+            self.assertEqual(centro[0], x)
+            self.assertLess(centro[1], y - radio)
+            self.assertGreater(centro[1] + radio_personas, y - radio)
+            self.assertEqual(dibujo.cuenta_en(centro), personas_aqui)
+
+    def test_una_persona_sin_necesidades_se_dibuja_mas_oscura(self) -> None:
+        """Comprueba que una persona que no necesita nada lleva el color oscuro."""
+        persona = Persona("persona1", DEPOSITO, [])
+
+        dibujo = self.dibujar_mundo(
+            self.mundo_con(localizaciones=[DEPOSITO], personas=[persona])
+        )
+
+        self.assertEqual(
+            len(dibujo.circulos_de(_COLOR_PERSONA_NECESIDADES_CUBIERTAS)), 1
+        )
+
+    def test_al_recibir_lo_que_necesita_el_circulo_se_oscurece(self) -> None:
+        """Comprueba que el círculo cambia de color cuando termina ``EntregarCaja``.
+
+        La persona necesita comida. ``EntregarCaja`` va de t=1 a t=3 y le da la
+        caja ``at end``: a su mitad el círculo tiene el color normal, y al final,
+        el oscuro.
+        """
+        persona = Persona("persona1", DEPOSITO, COMIDA)
+        acciones: list[Accion] = [
+            CogerCaja(self.dron, self.brazo, self.caja, 0, 1),
+            EntregarCaja(self.dron, self.brazo, self.caja, persona, 1, 2),
+        ]
+        mundo = self.mundo_con(
+            acciones=acciones,
+            localizaciones=[DEPOSITO],
+            drones=[self.dron],
+            cajas=[self.caja],
+            personas=[persona],
+        )
+
+        a_mitad, al_final = self.dibujar_instantes(mundo, [2, 3])
+
+        self.assertEqual(len(a_mitad.circulos_de(_COLOR_PERSONA)), 1)
+        self.assertEqual(
+            len(al_final.circulos_de(_COLOR_PERSONA_NECESIDADES_CUBIERTAS)), 1
+        )
+
+    def test_si_a_otra_persona_le_falta_algo_el_circulo_no_se_oscurece(self) -> None:
+        """Comprueba que el color es el normal mientras a alguna persona le falte algo.
+
+        De dos personas que necesitan comida, solo una recibe su caja. El círculo
+        de las dos sigue con el color normal.
+        """
+        personas = [
+            Persona("persona1", DEPOSITO, COMIDA),
+            Persona("persona2", DEPOSITO, COMIDA),
+        ]
+
+        dibujo = self.dibujar_entrega(personas[0], personas)
+
+        self.assertEqual(len(dibujo.circulos_de(_COLOR_PERSONA)), 1)
+
+    def test_si_a_la_persona_le_falta_otra_cosa_el_circulo_no_se_oscurece(self) -> None:
+        """Comprueba que no basta con recibir una de las cosas que se necesitan.
+
+        La persona necesita comida y medicina y solo recibe la comida: su círculo
+        sigue con el color normal.
+        """
+        persona = Persona("persona1", DEPOSITO, [COMIDA, MEDICINA])
+
+        dibujo = self.dibujar_entrega(persona, [persona])
+
+        self.assertEqual(len(dibujo.circulos_de(_COLOR_PERSONA)), 1)
+
+
+class TestDibujoDelError(EscenarioDeObjeto):
+    """Si una acción falla, su error se dibuja en un recuadro arriba, en el centro."""
+
+    def dibujar_plan(self, *, falla: bool, nombre_dron: str = "dron1") -> Dibujo:
+        """Ejecuta un plan de un solo ``Mover`` y devuelve lo que se dibuja al final.
+
+        El dron está en el depósito. Si el plan ``falla``, el movimiento sale de la
+        otra localización, donde el dron no está, y el error lleva el nombre del
+        dron: un nombre largo da un mensaje largo.
+        """
+        dron = Dron(nombre_dron, DEPOSITO, [Brazo("brazo")])
+        origen, destino = DEPOSITO, LOCALIZACION1
+        if falla:
+            origen, destino = destino, origen
+        mundo = self.mundo_con(
+            acciones=[Mover(dron, origen, destino, 0, 1)],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
+            drones=[dron],
+        )
+        return self.dibujar_instantes(mundo, [1])[0]
+
+    def recuadro(self, dibujo: Dibujo) -> pygame.Rect:
+        """Devuelve el fondo del recuadro del error, que tiene que ser uno solo."""
+        (fondo,) = dibujo.rectangulos_de(renderizador._COLOR_FONDO_ERROR)
+        return fondo
+
+    def test_sin_error_no_se_dibuja_el_recuadro(self) -> None:
+        """Comprueba que un plan que no falla no dibuja ningún recuadro ni mensaje."""
+        dibujo = self.dibujar_plan(falla=False)
+
+        self.assertEqual(dibujo.rectangulos_de(renderizador._COLOR_FONDO_ERROR), [])
+        self.assertEqual(
+            [texto for texto in dibujo.textos if texto.startswith("Error")], []
+        )
+
+    def test_el_error_se_dibuja_entero_arriba_en_el_centro(self) -> None:
+        """Comprueba que el error de la acción que falla se dibuja en su recuadro.
+
+        El mensaje es ``"Error: "`` y el error de la acción, entero. El recuadro
+        tiene un fondo y un borde del color del error, está centrado en el ancho del
+        mundo y empieza arriba, dentro de la ventana.
+        """
+        dibujo = self.dibujar_plan(falla=True)
+
+        self.assertIn(
+            "Error: el dron dron1 no está en la localización localizacion1, "
+            "está en la localización deposito",
+            dibujo.textos,
+        )
+        fondo = self.recuadro(dibujo)
+        # El borde es un solo rectángulo, el mismo que el del fondo.
+        self.assertEqual(dibujo.contornos_de(renderizador._COLOR_ERROR), [fondo])
+        self.assertEqual(fondo.centerx, self.renderizador._ancho_mundo // 2)
+        self.assertGreaterEqual(fondo.top, 0)
+        # Arriba: termina en el cuarto superior del mundo. El umbral es holgado a
+        # propósito: solo distingue arriba de en medio o abajo.
+        self.assertLess(fondo.bottom, self.renderizador._alto_mundo // 4)
+
+    def test_el_error_se_dibuja_encima_del_mundo(self) -> None:
+        """Comprueba que el recuadro del error es lo último que se dibuja.
+
+        Así nada del mundo lo tapa: ni las localizaciones ni los drones.
+        """
+        dibujo = self.dibujar_plan(falla=True)
+
+        self.assertEqual(
+            dibujo.colores[-2:],
+            [renderizador._COLOR_FONDO_ERROR, renderizador._COLOR_ERROR],
+        )
+
+    def test_un_error_largo_se_acorta_y_cabe_en_el_mundo(self) -> None:
+        """Comprueba que un error más ancho que el mundo se acorta.
+
+        Con un dron de nombre muy largo el mensaje no cabe en la ventana: se
+        dibuja su principio, acabado en ``"..."``, y el recuadro queda dentro del
+        ancho del mundo.
+        """
+        dibujo = self.dibujar_plan(falla=True, nombre_dron="dron_" + "x" * 200)
+
+        (mensaje,) = [texto for texto in dibujo.textos if texto.startswith("Error")]
+        fondo = self.recuadro(dibujo)
+        self.assertTrue(mensaje.startswith("Error: el dron dron_xxx"))
+        self.assertTrue(mensaje.endswith("..."))
+        self.assertGreater(fondo.left, 0)
+        self.assertLess(fondo.right, self.renderizador._ancho_mundo)
+
+    def test_un_error_largo_no_llega_al_boton_del_panel_lateral(self) -> None:
+        """Comprueba que el error deja libre la esquina del botón del panel lateral.
+
+        Con el panel lateral cerrado, su botón ocupa la esquina superior derecha
+        del mundo. Un error largo se acorta más, y su recuadro termina antes de esa
+        esquina.
+        """
+        ancho_esquina = 150
+        self.renderizador._reservar_panel_lateral(0, ancho_esquina)
+
+        dibujo = self.dibujar_plan(falla=True, nombre_dron="dron_" + "x" * 200)
+
+        fondo = self.recuadro(dibujo)
+        self.assertLess(fondo.right, self.renderizador._ancho_mundo - ancho_esquina)
+
+
+class TestDibujoDelMundoEnConjunto(EscenarioDeDibujo):
+    """El mundo completo se dibuja bien en todos los instantes de su plan.
+
+    El plan del escenario dura de t=0 a t=10 y pasa por todo lo que se dibuja: cajas
+    en una localización, en un brazo, en un transportador y entregadas, un
+    transportador suelto y llevado, y un dron que se mueve. Se mira un fotograma
+    cada cuarto de unidad de tiempo.
+    """
+
+    def setUp(self) -> None:
+        """Reserva en el renderizador el alto del panel de control, como la ventana."""
+        super().setUp()
+        self.renderizador._reservar_panel_control(self.control._alto_panel)
+
+    def fotogramas(self) -> Iterator[tuple[float, Dibujo]]:
+        """Ejecuta el plan y da cada instante con lo que se dibuja en él.
+
+        Va de t=0 a t=10, de cuarto en cuarto de unidad de tiempo. El mundo solo
+        avanza cuando se pide el fotograma siguiente, así que quien los recorre
+        puede mirar también el estado de los objetos en ese instante.
+        """
+        for cuartos in range(41):
+            instante = cuartos / 4
+            self.mundo.avanzar_hasta(instante)
+            yield instante, self.dibujar_mundo()
+
+    def test_el_plan_entero_se_dibuja_y_termina_valido(self) -> None:
+        """Comprueba que se dibujan todos los fotogramas del plan sin que nada falle.
+
+        Cada fotograma lleva el mundo, el panel de control y la ayuda, como en la
+        ventana. Al terminar, el veredicto es ``"VÁLIDO"``.
+        """
+        for cuartos in range(41):
+            self.mundo.avanzar_hasta(cuartos / 4)
+            self.dibujar_fotograma()
+
+        self.assertEqual(self.mundo.verificar().veredicto, InformeVerificacion.VALIDO)
+
+    def test_las_capas_se_dibujan_de_abajo_arriba(self) -> None:
+        """Comprueba el orden en que se dibuja cada tipo de objeto.
+
+        En t=0 hay de todo. Primero van las localizaciones y, encima, las cajas,
+        el transportador suelto, las personas y el dron, en ese orden.
+        """
+        colores = self.dibujar_mundo().colores
+
+        capas = [
+            colores.index(color)
+            for color in (
+                _COLOR_LOCALIZACION,
+                _COLOR_CAJA,
+                _COLOR_TRANSPORTADOR,
+                _COLOR_PERSONA,
+                _COLOR_DRON,
+            )
+        ]
+        self.assertEqual(capas, sorted(capas))
+
+    def test_en_cada_fotograma_estan_las_localizaciones_las_personas_y_el_dron(
+        self,
+    ) -> None:
+        """Comprueba que lo que no desaparece nunca, está en todos los fotogramas.
+
+        Son las tres localizaciones, el círculo de las personas de cada una de las
+        dos localizaciones que las tienen y el dron, con sus nombres.
+        """
+        for instante, dibujo in self.fotogramas():
+            with self.subTest(instante=instante):
+                personas = dibujo.circulos_de(_COLOR_PERSONA) + dibujo.circulos_de(
+                    _COLOR_PERSONA_NECESIDADES_CUBIERTAS
+                )
+                self.assertEqual(len(dibujo.circulos_de(_COLOR_LOCALIZACION)), 3)
+                self.assertEqual(len(personas), 2)
+                self.assertEqual(len(dibujo.circulos_de(_COLOR_DRON)), 1)
+                for nombre in ("deposito", "localizacion1", "localizacion2", "dron1"):
+                    self.assertIn(nombre, dibujo.textos)
+
+    def test_en_cada_fotograma_cada_caja_por_entregar_se_dibuja_una_vez(self) -> None:
+        """Comprueba que ninguna caja se pierde ni se dibuja dos veces.
+
+        En cada fotograma se suman las cajas que cuentan los cuadrados de las
+        localizaciones, las que sujeta el dron y las que marca el transportador.
+        Tienen que ser las dos del problema menos las que ya tienen las personas.
+        """
+        lado_sujeta = self.renderizador._lado_caja_sujeta
+        for instante, dibujo in self.fotogramas():
+            with self.subTest(instante=instante):
+                en_localizaciones = sum(dibujo.cuentas_de(_COLOR_CAJA))
+                sujetas = [
+                    cuadrado
+                    for cuadrado in dibujo.rectangulos_de(_COLOR_CAJA)
+                    if cuadrado.width == lado_sujeta
+                ]
+                # La etiqueta del transportador es "0/2", "1/2" o "2/2".
+                en_el_transportador = sum(
+                    int(texto[0]) for texto in dibujo.textos if texto.endswith("/2")
+                )
+                entregadas = sum(
+                    len(persona.cajas_poseidas) for persona in self.mundo.personas
+                )
+                self.assertEqual(
+                    en_localizaciones + len(sujetas) + en_el_transportador,
+                    2 - entregadas,
+                )
+
+    def comprobar_que_todo_cabe_en(self, zona: pygame.Rect) -> None:
+        """Comprueba que todo lo dibujado en cada fotograma cabe en ``zona``.
+
+        Se miran todos los círculos y rectángulos de todos los fotogramas del plan.
+        """
+        for instante, dibujo in self.fotogramas():
+            with self.subTest(instante=instante):
+                for _, (x, y), radio, _ in dibujo.circulos:
+                    circulo = pygame.Rect(x - radio, y - radio, 2 * radio, 2 * radio)
+                    self.assertTrue(zona.contains(circulo), circulo)
+                for _, rectangulo, _ in dibujo.rectangulos:
+                    self.assertTrue(zona.contains(rectangulo), rectangulo)
+
+    def test_en_cada_fotograma_todo_queda_encima_del_panel_de_control(self) -> None:
+        """Comprueba que nada se dibuja debajo del panel de control.
+
+        El panel lateral está cerrado: el mundo tiene todo el ancho de la ventana
+        y, de alto, lo que deja libre el panel de control.
+        """
+        ancho, alto = TAMANO_VENTANA
+
+        self.comprobar_que_todo_cabe_en(
+            pygame.Rect(0, 0, ancho, alto - self.control._alto_panel)
+        )
+
+    def test_en_cada_fotograma_todo_queda_a_la_izquierda_del_panel_lateral(
+        self,
+    ) -> None:
+        """Comprueba que nada se dibuja debajo del panel lateral cuando está abierto.
+
+        Con el panel lateral abierto, al mundo le queda el ancho que este deja
+        libre a su izquierda, y las localizaciones se recolocan en él.
+        """
+        ancho, alto = TAMANO_VENTANA
+        alto_panel = self.control._alto_panel
+        lateral = PanelLateral(ancho, alto, alto_panel)
+        # Se abre como en la ventana: con un clic en su botón.
+        lateral._gestionar_evento(
+            evento_raton(pygame.MOUSEBUTTONDOWN, lateral._boton._rectangulo.center)
+        )
+        self.renderizador._reservar_panel_lateral(
+            lateral._ancho_ocupado, lateral._ancho_esquina
+        )
+
+        self.comprobar_que_todo_cabe_en(
+            pygame.Rect(0, 0, lateral._rectangulo.left, alto - alto_panel)
+        )
+
+    def test_al_terminar_el_plan_se_dibuja_el_estado_final(self) -> None:
+        """Comprueba el último fotograma del plan, en t=10.
+
+        El dron está en localizacion2, sin nada. Las dos personas tienen su caja:
+        sus círculos son oscuros y los dos cuadrados de cajas tienen el color de las
+        entregadas. El transportador está suelto y vacío en localizacion1.
+        """
+        self.mundo.avanzar_hasta(10)
+
+        dibujo = self.dibujar_mundo()
+
+        ((centro_dron, _),) = dibujo.circulos_de(_COLOR_DRON)
+        posiciones = self.renderizador._posiciones_localizaciones
+        radio = self.renderizador._radio_localizacion
+        (transportador,) = dibujo.rectangulos_de(_COLOR_TRANSPORTADOR)
+        self.assertEqual(centro_dron, posiciones[LOCALIZACION2])
+        self.assertEqual(dibujo.rectangulos_de(_COLOR_CAJA), [])
+        self.assertEqual(len(dibujo.rectangulos_de(_COLOR_CAJA_ENTREGADA)), 2)
+        self.assertEqual(
+            len(dibujo.circulos_de(_COLOR_PERSONA_NECESIDADES_CUBIERTAS)), 2
+        )
+        self.assertLess(
+            math.dist(transportador.center, posiciones[LOCALIZACION1]), radio
+        )
+        self.assertEqual(dibujo.contornos_de(_COLOR_DRON), [])
+        self.assertIn("0/2", dibujo.textos)
 
 
 class TestAyudas(EscenarioDeDibujo):
@@ -565,6 +1311,118 @@ class TestAyudas(EscenarioDeDibujo):
         self.assertEqual(
             lineas_del_transportador(), [("transportador1", "| caja1 (comida)")]
         )
+
+    def test_la_ayuda_de_una_pila_lista_todos_sus_transportadores(self) -> None:
+        """Comprueba que la ayuda de una pila de transportadores los lista todos.
+
+        En el depósito hay dos transportadores sueltos. El dron coge una caja de
+        t=0 a t=1 y la mete en el primero de t=1 a t=2. Al final, la ayuda de la
+        pila tiene una línea por transportador, con su nombre, su ocupación entre
+        paréntesis y, al lado, las cajas que tiene dentro. La ocupación va en la
+        ayuda porque la pila dibujada solo dice cuántos transportadores son.
+        """
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        con_cajas = Transportador("transportador1", DEPOSITO, 2)
+        sin_cajas = Transportador("transportador2", DEPOSITO, 2)
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron, brazo, caja, inicio_sim=0, duracion_sim=1),
+                PonerCajaEnTransportador(
+                    dron, brazo, caja, con_cajas, inicio_sim=1, duracion_sim=1
+                ),
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[dron],
+            cajas=[caja],
+            personas=[],
+            contenidos=[COMIDA],
+            transportadores=[con_cajas, sin_cajas],
+        )
+        mundo.avanzar_hasta(2)
+        self.renderizador._poner_localizaciones(mundo.localizaciones)
+        posicion = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)[
+            con_cajas
+        ]
+
+        with mock.patch("pygame.mouse.get_pos", return_value=posicion):
+            self.renderizador._dibujar(mundo._simulacion)
+
+        # La ayuda es un par (líneas, rectángulo): aquí solo importan las líneas.
+        self.assertEqual(
+            self.renderizador._ayuda,
+            (
+                [
+                    ("transportador1 (1/2)", "| caja1 (comida)"),
+                    ("transportador2 (0/2)", None),
+                ],
+                mock.ANY,
+            ),
+        )
+
+    def test_la_ayuda_de_un_transportador_sujeto_es_la_suya(self) -> None:
+        """Comprueba que cada transportador que sujeta un dron da su propia ayuda.
+
+        Un dron sujeta dos transportadores vacíos, uno al lado del otro. Con el
+        ratón sobre cada uno, la ayuda es su nombre.
+        """
+        brazos = [Brazo("brazo1"), Brazo("brazo2")]
+        dron = Dron("dron1", DEPOSITO, brazos)
+        primero = Transportador("transportador1", DEPOSITO, 2)
+        segundo = Transportador("transportador2", DEPOSITO, 2)
+        mundo = Mundo(
+            acciones=[
+                CogerTransportador(dron, brazos[0], primero, 0, 1),
+                CogerTransportador(dron, brazos[1], segundo, 0, 1),
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[dron],
+            cajas=[],
+            personas=[],
+            contenidos=[],
+            transportadores=[primero, segundo],
+        )
+        mundo.avanzar_hasta(1)
+        self.renderizador._poner_localizaciones(mundo.localizaciones)
+        posiciones = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)
+
+        for transportador in (primero, segundo):
+            with (
+                self.subTest(transportador=transportador.nombre),
+                mock.patch(
+                    "pygame.mouse.get_pos", return_value=posiciones[transportador]
+                ),
+            ):
+                self.renderizador._dibujar(mundo._simulacion)
+                # La ayuda es un par (líneas, rectángulo): aquí solo importan las
+                # líneas.
+                self.assertEqual(
+                    self.renderizador._ayuda,
+                    ([(transportador.nombre, None)], mock.ANY),
+                )
+
+    def test_una_caja_que_sujeta_un_dron_tiene_su_ayuda(self) -> None:
+        """Comprueba que la ayuda de una caja sujeta dice su nombre y su contenido."""
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        mundo = Mundo(
+            acciones=[CogerCaja(dron, brazo, caja, 0, 1)],
+            localizaciones=[DEPOSITO],
+            drones=[dron],
+            cajas=[caja],
+            personas=[],
+            contenidos=[COMIDA],
+        )
+        mundo.avanzar_hasta(1)
+        self.renderizador._poner_localizaciones(mundo.localizaciones)
+        posicion = self.renderizador._obtener_posiciones_dibujo(mundo._simulacion)[caja]
+
+        with mock.patch("pygame.mouse.get_pos", return_value=posicion):
+            self.renderizador._dibujar(mundo._simulacion)
+
+        self.assertEqual(self.renderizador._ayuda, (["caja1 (comida)"], mock.ANY))
 
     def test_la_ayuda_es_la_del_elemento_de_encima(self) -> None:
         """Comprueba que, si dos elementos se solapan, se ve la ayuda del de encima.

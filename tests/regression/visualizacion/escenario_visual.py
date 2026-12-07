@@ -187,11 +187,22 @@ class Dibujo:
         rectangulos: De cada rectángulo, su color, el rectángulo y el grosor de su
             línea, que es 0 si está relleno.
         textos: Los textos, en el orden en que se dibujaron.
+        colores: El color de cada círculo y cada rectángulo, juntos y en el orden
+            en que se dibujaron: lo que va después queda encima. Hace falta porque
+            ``circulos`` y ``rectangulos`` son dos listas y no dicen si un círculo
+            se dibujó antes o después que un rectángulo. Para saber si una figura
+            tapa a otra se compara la posición de sus colores en esta lista, p. ej.
+            con ``colores.index()``.
+        cuentas: Cada número de cajas o de personas, con el rectángulo en cuyo
+            centro se dibuja. ``textos`` también los tiene, pero sin decir dónde
+            está cada uno.
     """
 
     circulos: list[tuple[_Color, tuple[float, float], int, int]]
     rectangulos: list[tuple[_Color, pygame.Rect, int]]
     textos: list[str]
+    colores: list[_Color]
+    cuentas: list[tuple[int, pygame.Rect]]
 
     def circulos_de(self, color: _Color) -> list[tuple[tuple[float, float], int]]:
         """Devuelve el centro y el radio de cada círculo relleno de ese color."""
@@ -208,6 +219,34 @@ class Dibujo:
             for color_rectangulo, rectangulo, grosor in self.rectangulos
             if color_rectangulo == color and grosor == 0
         ]
+
+    def contornos_de(self, color: _Color) -> list[pygame.Rect]:
+        """Devuelve cada rectángulo de ese color del que solo se dibuja el borde."""
+        return [
+            rectangulo
+            for color_rectangulo, rectangulo, grosor in self.rectangulos
+            if color_rectangulo == color and grosor > 0
+        ]
+
+    def cuenta_en(self, centro: tuple[float, float]) -> int | None:
+        """Devuelve el número dibujado con ese centro, o ``None`` si no hay ninguno."""
+        for cuenta, rectangulo in self.cuentas:
+            if rectangulo.center == centro:
+                return cuenta
+        return None
+
+    def cuentas_de(self, color: _Color) -> list[int]:
+        """Devuelve el número de cada figura rellena de ese color que lleva uno.
+
+        Las figuras son los rectángulos y los círculos. Las que no llevan número,
+        como el cuadrado de una caja que sujeta un dron, no dan ninguno.
+        """
+        centros: list[tuple[float, float]] = [
+            rectangulo.center for rectangulo in self.rectangulos_de(color)
+        ]
+        centros += [centro for centro, _ in self.circulos_de(color)]
+        cuentas = [self.cuenta_en(centro) for centro in centros]
+        return [cuenta for cuenta in cuentas if cuenta is not None]
 
 
 class EscenarioDeDibujo(unittest.TestCase):
@@ -249,19 +288,34 @@ class EscenarioDeDibujo(unittest.TestCase):
             self.renderizador._poner_localizaciones(mundo.localizaciones)
         circulos: list[tuple[_Color, tuple[float, float], int, int]] = []
         rectangulos: list[tuple[_Color, pygame.Rect, int]] = []
+        colores: list[_Color] = []
+        cuentas: list[tuple[int, pygame.Rect]] = []
         dibujar_circulo, dibujar_rectangulo = pygame.draw.circle, pygame.draw.rect
+        dibujar_cuenta = Renderizador._dibujar_cuenta
 
         def apuntar_circulo(*args: Any, **kwargs: Any) -> pygame.Rect:
+            # Lo que queda es el grosor de la línea, si se da: sin él, la figura
+            # está rellena.
             _, color, centro, radio, *resto = args
-            circulos.append((color, tuple(centro), radio, resto[0] if resto else 0))
+            grosor = resto[0] if resto else 0
+            circulos.append((color, centro, radio, grosor))
+            colores.append(color)
             return dibujar_circulo(*args, **kwargs)
 
         def apuntar_rectangulo(*args: Any, **kwargs: Any) -> pygame.Rect:
+            # Lo que queda es el grosor de la línea, si se da: sin él, la figura
+            # está rellena.
             _, color, rectangulo, *resto = args
-            rectangulos.append(
-                (color, pygame.Rect(rectangulo), resto[0] if resto else 0)
-            )
+            grosor = resto[0] if resto else 0
+            rectangulos.append((color, rectangulo, grosor))
+            colores.append(color)
             return dibujar_rectangulo(*args, **kwargs)
+
+        def apuntar_cuenta(
+            renderizador: Renderizador, cuenta: int, rectangulo: pygame.Rect
+        ) -> None:
+            cuentas.append((cuenta, rectangulo))
+            dibujar_cuenta(renderizador, cuenta, rectangulo)
 
         # Las fuentes se envuelven para apuntar cada texto que dibujan.
         fuentes = {
@@ -271,6 +325,7 @@ class EscenarioDeDibujo(unittest.TestCase):
         with (
             mock.patch("pygame.draw.circle", apuntar_circulo),
             mock.patch("pygame.draw.rect", apuntar_rectangulo),
+            mock.patch.object(Renderizador, "_dibujar_cuenta", apuntar_cuenta),
             mock.patch.multiple(self.renderizador, **fuentes),
         ):
             self.renderizador._dibujar(mundo._simulacion)
@@ -280,7 +335,7 @@ class EscenarioDeDibujo(unittest.TestCase):
             for fuente in fuentes.values()
             for llamada in fuente.render.call_args_list
         ]
-        return Dibujo(circulos, rectangulos, textos)
+        return Dibujo(circulos, rectangulos, textos, colores, cuentas)
 
 
 class EscenarioDePanelLateral(unittest.TestCase):
