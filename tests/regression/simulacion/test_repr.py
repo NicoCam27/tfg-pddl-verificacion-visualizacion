@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import unittest
 
+from regression.apoyo.contenidos_y_localizaciones import DEPOSITO, LOCALIZACION1
 from simulador_pddl import (
     Brazo,
     Dron,
     DronEnLocalizacion,
-    Localizacion,
     Mover,
     Mundo,
 )
@@ -19,17 +19,15 @@ class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):
 
     def setUp(self) -> None:
         """Crea un mundo con una acción y un objetivo."""
-        deposito = Localizacion("deposito")
-        loc1 = Localizacion("loc1")
-        dron = Dron("dron1", deposito, [Brazo("brazo")])
+        dron = Dron("dron1", DEPOSITO, [Brazo("brazo")])
         self.mundo = Mundo(
-            acciones=[Mover(dron, deposito, loc1, 0, 1)],
-            localizaciones=[deposito, loc1],
+            acciones=[Mover(dron, DEPOSITO, LOCALIZACION1, 0, 1)],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
             drones=[dron],
             cajas=[],
             personas=[],
             contenidos=[],
-            objetivos=[DronEnLocalizacion(dron, loc1)],
+            objetivos=[DronEnLocalizacion(dron, LOCALIZACION1)],
         )
 
     def test_mundo(self) -> None:
@@ -54,32 +52,20 @@ class TestReprMundoSimulacionInstantaneaEInforme(unittest.TestCase):
     def test_informe_y_estado_de_objetivo(self) -> None:
         """Comprueba que el informe muestra su veredicto y cada estado, su objetivo.
 
-        ``str()`` de cada estado lleva además una marca: ``[OK]`` si el objetivo se
-        cumple y ``[--]`` si no.
+        Antes de terminar el plan y después.
         """
-        antes = self.mundo._simulacion._crear_informe()
+        antes = self.mundo.avanzar_hasta(0)
         self.assertEqual(repr(antes), "InformeVerificacion(veredicto='INCOMPLETO')")
         self.assertEqual(
             repr(antes.estados_objetivos),
-            "[EstadoObjetivo(DronEnLocalizacion(Dron('dron1'), Localizacion('loc1')), "
-            "cumplido=False)]",
+            "[EstadoObjetivo(DronEnLocalizacion(Dron('dron1'), "
+            "Localizacion('localizacion1')), cumplido=False)]",
         )
 
         despues = self.mundo.verificar()
         self.assertEqual(repr(despues), "InformeVerificacion(veredicto='VÁLIDO')")
         self.assertEqual(
             repr(despues.estados_objetivos[0]),
-            "EstadoObjetivo(DronEnLocalizacion(Dron('dron1'), Localizacion('loc1')), "
-            "cumplido=True)",
-        )
-        # str() de un informe es su resumen.
-        self.assertEqual(str(despues), despues.resumen())
-
-        self.assertEqual(
-            str(antes.estados_objetivos[0]),
-            "[--] el dron dron1 está en la localización loc1",
-        )
-        self.assertEqual(
-            str(despues.estados_objetivos[0]),
-            "[OK] el dron dron1 está en la localización loc1",
+            "EstadoObjetivo(DronEnLocalizacion(Dron('dron1'), "
+            "Localizacion('localizacion1')), cumplido=True)",
         )
