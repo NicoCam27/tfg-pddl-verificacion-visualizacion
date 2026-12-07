@@ -306,6 +306,10 @@ class InformeVerificacion:
         buscar en la lista de acciones, p. ej. con
         ``mundo.acciones.index(informe.accion_fallida)``. La propiedad ``error``
         dice por qué falló.
+
+        Si dos acciones que empiezan en el mismo instante no pueden hacerse a la vez,
+        falla la que está después en la lista del plan. El veredicto es el mismo con
+        cualquier orden.
         """
         return self._accion_fallida
 

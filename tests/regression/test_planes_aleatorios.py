@@ -644,6 +644,31 @@ class TestPlanesAleatorios(unittest.TestCase):
         self.assertEqual(datos_comparables(primero), esperado)
         self.assertEqual(datos_comparables(mundo.avanzar_hasta(math.inf)), esperado)
 
+    @AJUSTES
+    @given(st.data())
+    def test_el_veredicto_no_depende_del_orden_del_plan(
+        self, data: st.DataObject
+    ) -> None:
+        """Comprueba que barajar las acciones del plan no cambia el veredicto.
+
+        Si el plan no falla, tampoco cambia nada más del informe. Si falla, puede
+        cambiar qué acción consta como fallida: cuando dos acciones incompatibles
+        empiezan en el mismo instante, la que está escrita después es la que no
+        empieza.
+        """
+        elector = Elector(data)
+        problema = alterar(generar_problema(elector), elector)
+        barajado = dataclasses.replace(
+            problema, pasos=tuple(data.draw(st.permutations(problema.pasos)))
+        )
+        esperado = construir_mundo(problema).avanzar_hasta(math.inf)
+
+        informe = construir_mundo(barajado).avanzar_hasta(math.inf)
+
+        self.assertEqual(informe.veredicto, esperado.veredicto)
+        if esperado.ejecutable:
+            self.assertEqual(datos_comparables(informe), datos_comparables(esperado))
+
 
 if __name__ == "__main__":
     unittest.main()
