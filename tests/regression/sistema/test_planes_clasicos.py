@@ -16,34 +16,42 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
-from simulador_pddl.acciones import CogerCaja, EntregarCaja, Mover
-from simulador_pddl.mundo import Mundo
-from simulador_pddl.objetivos import PersonaTieneContenido
-from simulador_pddl.objetos import Brazo, Caja, Contenido, Dron, Localizacion, Persona
-from simulador_pddl.simulacion import InformeVerificacion
+from regression.apoyo.contenidos_y_localizaciones import (
+    COMIDA,
+    DEPOSITO,
+    LOCALIZACION1,
+    LOCALIZACION2,
+    MEDICINA,
+)
+from simulador_pddl import (
+    Brazo,
+    Caja,
+    CogerCaja,
+    Dron,
+    EntregarCaja,
+    InformeVerificacion,
+    Mover,
+    Mundo,
+    Persona,
+    PersonaTieneContenido,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from simulador_pddl.acciones import Accion
+    from simulador_pddl import Accion
 
-# Los contenidos de los problemas de este módulo. Un contenido no cambia al
-# ejecutar un plan, así que todas las pruebas pueden compartirlos.
-COMIDA = Contenido("comida")
-MEDICINA = Contenido("medicina")
-CONTENIDOS = (COMIDA, MEDICINA)
-
-
-# Duraciones de paso con las que se repite cada plan: la convención (1) y otras.
-DURACIONES_PASO = (1, 5, 0.5)
+# Duraciones de paso distintas de la convención (1), con las que se repite cada
+# plan.
+OTRAS_DURACIONES_PASO = (5, 0.5)
 
 
 def construir_mundo(duracion_paso: float, *, omitir_regreso: bool = False) -> Mundo:
     """Construye el mundo de un plan clásico de dos entregas.
 
-    El dron entrega ``comida`` a ``persona1`` en ``loc1``, vuelve al depósito y
-    entrega ``medicina`` a ``persona2`` en ``loc2``: siete pasos. El paso ``i``
-    empieza en ``i * duracion_paso`` y dura ``duracion_paso``.
+    El dron entrega ``comida`` a ``persona1`` en ``localizacion1``, vuelve al
+    depósito y entrega ``medicina`` a ``persona2`` en ``localizacion2``: siete
+    pasos. El paso ``i`` empieza en ``i * duracion_paso`` y dura ``duracion_paso``.
 
     Args:
         duracion_paso: La duración de cada paso del plan.
@@ -51,25 +59,22 @@ def construir_mundo(duracion_paso: float, *, omitir_regreso: bool = False) -> Mu
             depósito), así que en el nuevo paso 3 el dron intenta coger una caja
             que está en otra localización.
     """
-    deposito = Localizacion("deposito")
-    loc1 = Localizacion("loc1")
-    loc2 = Localizacion("loc2")
     brazo = Brazo("brazo")
-    dron = Dron("dron1", deposito, [brazo])
-    caja1 = Caja("caja1", deposito, COMIDA)
-    caja2 = Caja("caja2", deposito, MEDICINA)
-    persona1 = Persona("persona1", loc1, COMIDA)
-    persona2 = Persona("persona2", loc2, MEDICINA)
+    dron = Dron("dron1", DEPOSITO, [brazo])
+    caja1 = Caja("caja1", DEPOSITO, COMIDA)
+    caja2 = Caja("caja2", DEPOSITO, MEDICINA)
+    persona1 = Persona("persona1", LOCALIZACION1, COMIDA)
+    persona2 = Persona("persona2", LOCALIZACION2, MEDICINA)
 
     # Los pasos del plan clásico, en orden y sin tiempos: cada uno construye su
     # acción a partir del inicio y la duración que le corresponden.
     pasos: list[Callable[[float, float], Accion]] = [
         lambda i, d: CogerCaja(dron, brazo, caja1, i, d),
-        lambda i, d: Mover(dron, deposito, loc1, i, d),
+        lambda i, d: Mover(dron, DEPOSITO, LOCALIZACION1, i, d),
         lambda i, d: EntregarCaja(dron, brazo, caja1, persona1, i, d),
-        lambda i, d: Mover(dron, loc1, deposito, i, d),
+        lambda i, d: Mover(dron, LOCALIZACION1, DEPOSITO, i, d),
         lambda i, d: CogerCaja(dron, brazo, caja2, i, d),
-        lambda i, d: Mover(dron, deposito, loc2, i, d),
+        lambda i, d: Mover(dron, DEPOSITO, LOCALIZACION2, i, d),
         lambda i, d: EntregarCaja(dron, brazo, caja2, persona2, i, d),
     ]
     if omitir_regreso:
@@ -80,11 +85,11 @@ def construir_mundo(duracion_paso: float, *, omitir_regreso: bool = False) -> Mu
     ]
     return Mundo(
         acciones=acciones,
-        localizaciones=[deposito, loc1, loc2],
+        localizaciones=[DEPOSITO, LOCALIZACION1, LOCALIZACION2],
         drones=[dron],
         cajas=[caja1, caja2],
         personas=[persona1, persona2],
-        contenidos=CONTENIDOS,
+        contenidos=[COMIDA, MEDICINA],
         objetivos=[
             PersonaTieneContenido(persona1, COMIDA),
             PersonaTieneContenido(persona2, MEDICINA),
@@ -108,19 +113,17 @@ class TestPlanesClasicos(unittest.TestCase):
         Es la forma más corta de escribir un plan clásico:
         ``CogerCaja(dron, brazo, caja, 0)``.
         """
-        deposito = Localizacion("deposito")
-        loc1 = Localizacion("loc1")
         brazo = Brazo("brazo")
-        dron = Dron("dron1", deposito, [brazo])
-        caja = Caja("caja1", deposito, COMIDA)
-        persona = Persona("persona1", loc1, COMIDA)
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        persona = Persona("persona1", LOCALIZACION1, COMIDA)
         mundo = Mundo(
             acciones=[
                 CogerCaja(dron, brazo, caja, 0),
-                Mover(dron, deposito, loc1, 1),
+                Mover(dron, DEPOSITO, LOCALIZACION1, 1),
                 EntregarCaja(dron, brazo, caja, persona, 2),
             ],
-            localizaciones=[deposito, loc1],
+            localizaciones=[DEPOSITO, LOCALIZACION1],
             drones=[dron],
             cajas=[caja],
             personas=[persona],
@@ -137,7 +140,7 @@ class TestPlanesClasicos(unittest.TestCase):
         """Comprueba que un paso imposible da ``"NO EJECUTABLE"`` en ese paso.
 
         Sin el regreso al depósito, el paso 3 intenta coger ``caja2`` desde
-        ``loc1``: terminan los pasos 0, 1 y 2, y la ejecución se detiene ahí.
+        ``localizacion1``: terminan los pasos 0, 1 y 2, y la ejecución se detiene ahí.
         """
         informe = construir_mundo(1, omitir_regreso=True).verificar()
 
@@ -148,17 +151,17 @@ class TestPlanesClasicos(unittest.TestCase):
 
 
 class TestDuracionDelPaso(unittest.TestCase):
-    """El veredicto de un plan clásico no depende de la duración de los pasos."""
+    """Un plan clásico da lo mismo con otra duración de los pasos que con 1."""
 
     def test_plan_que_resuelve_el_problema_es_valido_con_cualquier_duracion(
         self,
     ) -> None:
-        """Comprueba que el plan es ``"VÁLIDO"`` con cada duración de paso.
+        """Comprueba que el plan es ``"VÁLIDO"`` con otras duraciones de paso.
 
         Cada objetivo se logra al final de la misma entrega, así que su instante
         es el número de pasos transcurridos multiplicado por la duración.
         """
-        for duracion in DURACIONES_PASO:
+        for duracion in OTRAS_DURACIONES_PASO:
             with self.subTest(duracion_paso=duracion):
                 informe = construir_mundo(duracion).verificar()
 
@@ -169,15 +172,14 @@ class TestDuracionDelPaso(unittest.TestCase):
     def test_paso_imposible_falla_en_el_mismo_paso_con_cualquier_duracion(
         self,
     ) -> None:
-        """Comprueba que el error se produce en el mismo paso con cualquier duración."""
-        errores = []
-        for duracion in DURACIONES_PASO:
+        """Comprueba que el error es el mismo que con duración 1, en el mismo paso."""
+        esperado = construir_mundo(1, omitir_regreso=True).verificar().error
+
+        for duracion in OTRAS_DURACIONES_PASO:
             with self.subTest(duracion_paso=duracion):
                 informe = construir_mundo(duracion, omitir_regreso=True).verificar()
 
                 self.assertEqual(informe.veredicto, InformeVerificacion.NO_EJECUTABLE)
                 self.assertEqual(informe.acciones_terminadas, 3)
-                errores.append(informe.error)
-
-        # El mensaje no incluye tiempos, así que es el mismo en todos los casos.
-        self.assertEqual(len(set(errores)), 1)
+                # El mensaje no incluye tiempos, así que es el mismo.
+                self.assertEqual(informe.error, esperado)
