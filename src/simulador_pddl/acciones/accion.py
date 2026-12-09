@@ -124,7 +124,9 @@ class Accion(ABC):
 
         Si el plan incumple una regla del dominio, el ``ValueError`` que lo indica
         se captura y su mensaje se devuelve. Cualquier otra excepción es un error
-        de la biblioteca y no se captura.
+        de la biblioteca y no se captura. Una acción cuyo final no puede fallar,
+        porque todo lo que exige se comprueba al empezar, no captura nada y
+        devuelve siempre ``None``.
 
         Returns:
             ``None`` si se aplicaron los efectos, o el mensaje de error si la

@@ -78,15 +78,14 @@ class SoltarTransportador(Accion):
             return None
 
     @override
-    def _terminar_ejecucion(self) -> str | None:
-        """Suelta el transportador, que vuelve a estar libre (``at end``)."""
-        try:
-            self._dron._terminar_soltar_transportador(self._brazo, self._transportador)
-            self._terminada = True
-        except ValueError as e:
-            return str(e)
-        else:
-            return None
+    def _terminar_ejecucion(self) -> None:
+        """Suelta el transportador, que vuelve a estar libre (``at end``).
+
+        No puede fallar: lo que exige la acción se comprueba al empezar y sigue
+        siendo cierto hasta el final, así que no hay ningún error que devolver.
+        """
+        self._dron._terminar_soltar_transportador(self._brazo, self._transportador)
+        self._terminada = True
 
     # ------------------------------------------------------------------
     # Propiedades

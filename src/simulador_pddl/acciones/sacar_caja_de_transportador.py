@@ -86,20 +86,18 @@ class SacarCajaDeTransportador(Accion):
             return None
 
     @override
-    def _terminar_ejecucion(self) -> str | None:
+    def _terminar_ejecucion(self) -> None:
         """Pone la caja en el brazo (``at end``).
 
         Desde este momento, el transportador se puede volver a coger.
+
+        No puede fallar: lo que exige la acción se comprueba al empezar y sigue
+        siendo cierto hasta el final, así que no hay ningún error que devolver.
         """
-        try:
-            self._dron._terminar_sacar_caja_de_transportador(
-                self._brazo, self._caja, self._transportador
-            )
-            self._terminada = True
-        except ValueError as e:
-            return str(e)
-        else:
-            return None
+        self._dron._terminar_sacar_caja_de_transportador(
+            self._brazo, self._caja, self._transportador
+        )
+        self._terminada = True
 
     # ------------------------------------------------------------------
     # Propiedades

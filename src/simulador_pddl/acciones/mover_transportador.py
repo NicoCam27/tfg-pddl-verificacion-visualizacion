@@ -105,22 +105,20 @@ class MoverTransportador(Accion):
             return None
 
     @override
-    def _terminar_ejecucion(self) -> str | None:
+    def _terminar_ejecucion(self) -> None:
         """Mueve el dron y el transportador, y después lo suelta (``at end``).
 
         El dron y el transportador llegan al destino y después el dron suelta el
         transportador. Esta fase aplica a la vez el inicio y el final de
         ``SoltarTransportador``.
+
+        No puede fallar: lo que exige la acción se comprueba al empezar y sigue
+        siendo cierto hasta el final, así que no hay ningún error que devolver.
         """
-        try:
-            self._dron._mover(self._destino)
-            self._dron._iniciar_soltar_transportador(self._brazo, self._transportador)
-            self._dron._terminar_soltar_transportador(self._brazo, self._transportador)
-            self._terminada = True
-        except ValueError as e:
-            return str(e)
-        else:
-            return None
+        self._dron._mover(self._destino)
+        self._dron._iniciar_soltar_transportador(self._brazo, self._transportador)
+        self._dron._terminar_soltar_transportador(self._brazo, self._transportador)
+        self._terminada = True
 
     # ------------------------------------------------------------------
     # Propiedades
