@@ -366,6 +366,12 @@ Las pruebas están organizadas por capas, con un directorio por cada paquete de 
 python -m unittest discover -s tests/bateria/acciones -t tests -p "test_*.py"
 ```
 
+Las pruebas de `visualizacion/` comprueban lo que la ventana dibuja, pero no miran la imagen. Para revisarla a la vista, `tests/capturas/generar_capturas.py` guarda una captura de la ventana en varias situaciones (un plan válido, una acción en curso, un plan que falla...). No es una prueba: no comprueba nada. Ejecuta la ventana sin pantalla, así que las capturas son siempre las mismas. Recibe el directorio en el que las guarda:
+
+```bash
+python tests/capturas/generar_capturas.py capturas
+```
+
 ## Tecnologías utilizadas
 
 - Python 3.12.10
@@ -391,6 +397,7 @@ tfg-pddl-verificacion-visualizacion/
 │       └── tipos_basicos.py  Comprobaciones de los tipos básicos (int, float, str), comunes a todo el paquete
 ├── tests/
 │   ├── bateria/              Batería de pruebas, por capas
+│   ├── capturas/             Script que genera capturas de la ventana
 │   └── ...                   Ejemplos de uso
 ├── README.md
 ├── pyproject.toml
