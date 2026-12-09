@@ -22,8 +22,6 @@ from __future__ import annotations
 
 import contextlib
 import io
-import logging
-import math
 import re
 import runpy
 import unittest
@@ -33,9 +31,17 @@ from unittest import mock
 
 from simulador_pddl import InformeVerificacion, Mundo
 
-# La raíz del repositorio: este fichero está en tests/regression/.
+# La raíz del repositorio: este fichero está en tests/regression/documentacion/.
 RAIZ = Path(__file__).resolve().parents[3]
 README = RAIZ / "README.md"
+
+
+# El veredicto que documenta cada script de un solo plan.
+VEREDICTOS = {
+    "ejemplo_basico.py": InformeVerificacion.VALIDO,
+    "ejemplo_transportador.py": InformeVerificacion.VALIDO,
+    "ejemplo_dos_drones_paralelos.py": InformeVerificacion.NO_RESUELVE,
+}
 
 
 def ejecutar_sin_ventana(ruta: Path) -> tuple[dict[str, Any], str]:
@@ -46,7 +52,7 @@ def ejecutar_sin_ventana(ruta: Path) -> tuple[dict[str, Any], str]:
     """
 
     def hasta_el_final(mundo: Mundo, *_args: object, **_kwargs: object) -> Any:
-        return mundo.avanzar_hasta(math.inf)
+        return mundo.verificar()
 
     salida = io.StringIO()
     with (
@@ -67,11 +73,6 @@ def leer_readme() -> str:
 class TestEjemplosDelReadme(unittest.TestCase):
     """Los ejemplos completos del README son los scripts de ejemplo."""
 
-    def setUp(self) -> None:
-        """Silencia el registro."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
-
     def test_cada_ejemplo_marcado_es_su_script(self) -> None:
         """Comprueba que cada ejemplo marcado del README es igual que su script.
 
@@ -81,12 +82,13 @@ class TestEjemplosDelReadme(unittest.TestCase):
         scripts funcionen lo comprueba ``TestScriptsDeEjemplo``.
         """
         readme = leer_readme()
-        marcas = re.findall(r"<!-- ejemplo: (.*?) -->", readme)
         ejemplos = re.findall(
             r"<!-- ejemplo: (.*?) -->\n```python\n(.*?)```", readme, re.DOTALL
         )
-        self.assertNotEqual(marcas, [])
-        self.assertEqual([ruta for ruta, _ in ejemplos], marcas)
+        self.assertNotEqual(ejemplos, [])
+        # Cada comentario que empieza como una marca tiene que ser un ejemplo
+        # completo: así se detecta también la marca que no sigue el formato.
+        self.assertEqual(readme.count("<!-- ejemplo"), len(ejemplos))
 
         for ruta, codigo in ejemplos:
             with self.subTest(script=ruta):
@@ -111,10 +113,15 @@ class TestEjemplosDelReadme(unittest.TestCase):
 class TestScriptsDeEjemplo(unittest.TestCase):
     """Los scripts ``tests/ejemplo_*.py`` se ejecutan y dan su veredicto."""
 
-    def setUp(self) -> None:
-        """Silencia el registro."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
+    def test_todos_los_scripts_de_ejemplo_tienen_su_prueba(self) -> None:
+        """Comprueba que no hay ningún script de ejemplo sin comprobar.
+
+        Las otras dos pruebas de la clase nombran los scripts que ejecutan: uno
+        nuevo quedaría fuera sin que nadie lo notara.
+        """
+        scripts = {script.name for script in (RAIZ / "tests").glob("ejemplo_*.py")}
+
+        self.assertEqual(scripts, {*VEREDICTOS, "ejemplo_varios_planificadores.py"})
 
     def test_cada_script_da_el_veredicto_que_dice_su_documentacion(self) -> None:
         """Comprueba que cada script de un solo plan da el veredicto que documenta.
@@ -122,12 +129,7 @@ class TestScriptsDeEjemplo(unittest.TestCase):
         ``ejemplo_dos_drones_paralelos.py`` suelta una caja en lugar de entregarla
         a propósito, así que su veredicto es ``"NO RESUELVE"``.
         """
-        veredictos = {
-            "ejemplo_basico.py": InformeVerificacion.VALIDO,
-            "ejemplo_transportador.py": InformeVerificacion.VALIDO,
-            "ejemplo_dos_drones_paralelos.py": InformeVerificacion.NO_RESUELVE,
-        }
-        for nombre, veredicto in veredictos.items():
+        for nombre, veredicto in VEREDICTOS.items():
             with self.subTest(script=nombre):
                 variables, _ = ejecutar_sin_ventana(RAIZ / "tests" / nombre)
                 self.assertEqual(variables["informe"].veredicto, veredicto)
