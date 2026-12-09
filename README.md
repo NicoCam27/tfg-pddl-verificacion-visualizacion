@@ -354,10 +354,10 @@ Las pruebas necesitan, además de la biblioteca, las herramientas de desarrollo 
 pip install -e . --group dev
 ```
 
-El directorio `tests/regression/` contiene la batería de pruebas de regresión, que conviene ejecutar después de cada cambio en la biblioteca:
+El directorio `tests/bateria/` contiene la batería de pruebas de regresión, que conviene ejecutar después de cada cambio en la biblioteca:
 
 ```bash
-python -m unittest discover -s tests/regression -t tests -p "test_*.py"
+python -m unittest discover -s tests/bateria -t tests -p "test_*.py"
 ```
 
 ## Tecnologías utilizadas
@@ -384,7 +384,7 @@ tfg-pddl-verificacion-visualizacion/
 │       ├── __init__.py
 │       └── tipos_basicos.py  Comprobaciones de los tipos básicos (int, float, str), comunes a todo el paquete
 ├── tests/
-│   ├── regression/           Pruebas de regresión
+│   ├── bateria/              Pruebas de regresión
 │   └── ...                   Ejemplos de uso
 ├── README.md
 ├── pyproject.toml
