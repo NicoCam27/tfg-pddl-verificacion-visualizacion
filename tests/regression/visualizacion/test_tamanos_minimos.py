@@ -2,21 +2,14 @@
 
 from __future__ import annotations
 
+import unittest
 from unittest import mock
 
 import pygame
 
-from regression.visualizacion.escenario_visual import (
-    EscenarioDeDibujo,
-    EscenarioDePanelLateral,
-    evento_raton,
-)
-from simulador_pddl.visualizacion.panel_control import (
-    PanelControl,
-)
-from simulador_pddl.visualizacion.panel_lateral import (
-    PanelLateral,
-)
+from regression.visualizacion.escenario_visual import EscenarioDePanelLateral
+from simulador_pddl.visualizacion.panel_control import PanelControl
+from simulador_pddl.visualizacion.panel_lateral import PanelLateral
 from simulador_pddl.visualizacion.renderizador import Renderizador
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _ALTO_MINIMO,
@@ -26,8 +19,13 @@ from simulador_pddl.visualizacion.utilidades_visualizacion import (
 )
 
 
-class TestFuentesMinimas(EscenarioDeDibujo):
+class TestFuentesMinimas(unittest.TestCase):
     """Ninguna fuente se dibuja más pequeña que el mínimo."""
+
+    def setUp(self) -> None:
+        """Arranca pygame, que hace falta para crear las fuentes."""
+        pygame.init()
+        self.addCleanup(pygame.quit)
 
     def test_ninguna_fuente_baja_del_minimo(self) -> None:
         """Comprueba que ninguna fuente de la ventana baja del tamaño mínimo.
@@ -40,17 +38,16 @@ class TestFuentesMinimas(EscenarioDeDibujo):
         with mock.patch(
             "pygame.font.SysFont", wraps=pygame.font.SysFont
         ) as crear_fuente:
-            pygame.init()
-            self.addCleanup(pygame.quit)
             Renderizador(ancho, alto)
             control = PanelControl(ancho, alto)
             PanelLateral(ancho, alto, control._alto_panel)
 
         # Cada llamada es SysFont(nombre, tamano): args[1] es el tamaño.
         tamanos = [llamada.args[1] for llamada in crear_fuente.call_args_list]
-        # Las tres del mundo, las de los tres botones, el deslizador y las líneas
-        # del panel de control, y las cuatro del panel lateral y su botón.
-        self.assertGreaterEqual(len(tamanos), 12)
+        # Tres del mundo; cinco del panel de control (sus tres botones, el
+        # deslizador y las líneas de texto), y cuatro del panel lateral (las tres
+        # de sus textos y la de su botón).
+        self.assertEqual(len(tamanos), 12)
         self.assertGreaterEqual(min(tamanos), _TAMANO_MINIMO_FUENTE)
 
 
@@ -65,13 +62,11 @@ class TestLadoMinimoPulsable(EscenarioDePanelLateral):
         ancho, y cada tramo del deslizador, de ancho. La barra de la lista no
         cuenta: la rueda del ratón hace lo mismo.
         """
-        ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
-        control = PanelControl(ancho, alto)
-        lateral = PanelLateral(ancho, alto, control._alto_panel)
-        lateral._gestionar_evento(
-            evento_raton(pygame.MOUSEBUTTONDOWN, lateral._boton._rectangulo.center)
-        )
-        lateral._dibujar(pygame.Surface((ancho, alto)), self.mundo._simulacion)
+        control = PanelControl(_ANCHO_MINIMO, _ALTO_MINIMO)
+        self.crear_panel(_ANCHO_MINIMO, _ALTO_MINIMO)
+        self.pulsar_boton_del_panel()
+        self.dibujar_panel()
+        lateral = self.lateral
 
         pulsables = {
             "botón del panel lateral": lateral._boton._rectangulo,
