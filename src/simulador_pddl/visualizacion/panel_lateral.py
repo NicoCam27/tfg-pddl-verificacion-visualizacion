@@ -8,7 +8,7 @@ from simulador_pddl.objetos.caja import Caja
 from simulador_pddl.objetos.dron import Dron
 from simulador_pddl.objetos.persona import Persona
 from simulador_pddl.objetos.transportador import Transportador
-from simulador_pddl.objetos.utilidades_objetos import con_articulo, con_preposicion_de
+from simulador_pddl.objetos.utilidades_objetos import _con_articulo, _con_preposicion_de
 from simulador_pddl.simulacion.verificacion import InformeVerificacion
 from simulador_pddl.visualizacion.colores import (
     _COLOR_AVISO,
@@ -234,7 +234,7 @@ def _detalles_transportador(transportador: Transportador) -> list[str]:
     if propietario is None or brazo is None:
         llevado = "No lo lleva ningún dron"
     else:
-        llevado = f"Lo lleva {con_articulo(propietario)} con {con_articulo(brazo)}"
+        llevado = f"Lo lleva {_con_articulo(propietario)} con {_con_articulo(brazo)}"
     cajas = transportador.cajas_dentro
     nombres_cajas = ", ".join(_describir_caja(caja) for caja in cajas)
     return [
@@ -252,11 +252,11 @@ def _detalles_caja(caja: Caja) -> list[str]:
     """
     propietario = caja.propietario_actual
     if isinstance(propietario, Dron):
-        estado = f"La lleva {con_articulo(propietario)}"
+        estado = f"La lleva {_con_articulo(propietario)}"
     elif isinstance(propietario, Transportador):
-        estado = f"Dentro {con_preposicion_de(con_articulo(propietario))}"
+        estado = f"Dentro {_con_preposicion_de(_con_articulo(propietario))}"
     elif isinstance(propietario, Persona):
-        estado = f"Entregada a {con_articulo(propietario)}"
+        estado = f"Entregada a {_con_articulo(propietario)}"
     else:
         estado = "Disponible"
     return [estado, f"En {caja.localizacion.nombre}"]

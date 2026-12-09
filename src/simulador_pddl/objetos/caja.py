@@ -3,12 +3,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from simulador_pddl.objetos.utilidades_objetos import (
-    con_articulo,
-    con_preposicion_a,
-    validar_objeto_contenido,
-    validar_objeto_localizacion,
+    _con_articulo,
+    _con_preposicion_a,
+    _validar_objeto_contenido,
+    _validar_objeto_localizacion,
 )
-from simulador_pddl.tipos_basicos import validar_cadena
+from simulador_pddl.tipos_basicos import _validar_cadena
 
 if TYPE_CHECKING:
     from simulador_pddl.objetos.contenido import Contenido
@@ -42,9 +42,9 @@ class Caja:
     def __init__(
         self, nombre: str, localizacion: Localizacion, contenido: Contenido
     ) -> None:
-        validar_cadena(nombre, "nombre")
-        validar_objeto_localizacion(localizacion)
-        validar_objeto_contenido(contenido)
+        _validar_cadena(nombre, "nombre")
+        _validar_objeto_localizacion(localizacion)
+        _validar_objeto_contenido(contenido)
 
         self._nombre = nombre
         self._localizacion = localizacion
@@ -79,8 +79,8 @@ class Caja:
         """
         if self._estado != self.DISPONIBLE:
             msg_propietario_caja = (
-                f"{con_articulo(self)} no se puede coger, "
-                f"pertenece {con_preposicion_a(self._describir_propietario())}"
+                f"{_con_articulo(self)} no se puede coger, "
+                f"pertenece {_con_preposicion_a(self._describir_propietario())}"
             )
             raise ValueError(msg_propietario_caja)
 
@@ -116,7 +116,7 @@ class Caja:
         """
         if self._propietario_actual is None:
             return "nadie"
-        return con_articulo(self._propietario_actual)
+        return _con_articulo(self._propietario_actual)
 
     # ------------------------------------------------------------------
     # Movimiento

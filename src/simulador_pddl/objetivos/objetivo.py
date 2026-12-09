@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     )
 
 # Los objetos a los que puede referirse un objetivo: nunca un brazo ni una caja.
-type ObjetoReferenciado = Contenido | Dron | Localizacion | Persona | Transportador
+type _ObjetoReferenciado = Contenido | Dron | Localizacion | Persona | Transportador
 
 
 class Objetivo(ABC):
@@ -89,7 +89,7 @@ class Objetivo(ABC):
 
     @property
     @abstractmethod
-    def objetos(self) -> dict[str, ObjetoReferenciado]:
+    def objetos(self) -> dict[str, _ObjetoReferenciado]:
         """Los objetos del dominio que menciona el objetivo, indexados por su rol.
 
         Cada rol se llama como el parámetro del constructor que recibe el objeto.

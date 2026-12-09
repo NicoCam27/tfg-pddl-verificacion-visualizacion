@@ -15,11 +15,11 @@ from simulador_pddl.objetos import (
     Transportador,
 )
 from simulador_pddl.objetos.utilidades_objetos import (
-    con_articulo,
-    con_preposicion_a,
-    con_preposicion_de,
-    tipo_con_articulo_indefinido,
-    tipo_en_plural,
+    _con_articulo,
+    _con_preposicion_a,
+    _con_preposicion_de,
+    _tipo_con_articulo_indefinido,
+    _tipo_en_plural,
 )
 from simulador_pddl.simulacion.instantanea import InstantaneaMundo
 from simulador_pddl.simulacion.verificacion import EstadoObjetivo, InformeVerificacion
@@ -27,8 +27,8 @@ from simulador_pddl.simulacion.verificacion import EstadoObjetivo, InformeVerifi
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from simulador_pddl.objetivos.objetivo import ObjetoReferenciado
-    from simulador_pddl.objetos import ObjetoDominio
+    from simulador_pddl.objetivos.objetivo import _ObjetoReferenciado
+    from simulador_pddl.objetos import _ObjetoDominio
 
 
 def _lista_tipada[T](
@@ -216,12 +216,12 @@ class Simulacion:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _exigir_dentro(objeto: ObjetoDominio, coleccion: Sequence[object]) -> None:
+    def _exigir_dentro(objeto: _ObjetoDominio, coleccion: Sequence[object]) -> None:
         """Lanza ``ValueError`` si ``objeto`` no está en ``coleccion``."""
         if objeto not in coleccion:
             msg_no_declarado = (
-                f"{con_articulo(objeto)} no aparece en la lista de "
-                f"{tipo_en_plural(objeto)} dada"
+                f"{_con_articulo(objeto)} no aparece en la lista de "
+                f"{_tipo_en_plural(objeto)} dada"
             )
             raise ValueError(msg_no_declarado)
 
@@ -308,18 +308,18 @@ class Simulacion:
         for objeto in objetos:
             if objeto.localizacion not in self._localizaciones:
                 msg_localizacion_objeto = (
-                    f"{con_articulo(objeto)} está en "
-                    f"{con_articulo(objeto.localizacion)}, que no aparece en la "
-                    f"lista de {tipo_en_plural(objeto.localizacion)} dada"
+                    f"{_con_articulo(objeto)} está en "
+                    f"{_con_articulo(objeto.localizacion)}, que no aparece en la "
+                    f"lista de {_tipo_en_plural(objeto.localizacion)} dada"
                 )
                 raise ValueError(msg_localizacion_objeto)
 
         for caja in self._cajas:
             if caja.contenido not in self._contenidos:
                 msg_contenido_caja = (
-                    f"{con_articulo(caja)} tiene {con_articulo(caja.contenido)}, "
+                    f"{_con_articulo(caja)} tiene {_con_articulo(caja.contenido)}, "
                     "que no aparece en la lista de "
-                    f"{tipo_en_plural(caja.contenido)} dada"
+                    f"{_tipo_en_plural(caja.contenido)} dada"
                 )
                 raise ValueError(msg_contenido_caja)
 
@@ -327,9 +327,9 @@ class Simulacion:
             for necesidad in persona.necesidades:
                 if necesidad not in self._contenidos:
                     msg_necesidad_persona = (
-                        f"{con_articulo(persona)} necesita "
-                        f"{con_articulo(necesidad)}, que no aparece en la lista de "
-                        f"{tipo_en_plural(necesidad)} dada"
+                        f"{_con_articulo(persona)} necesita "
+                        f"{_con_articulo(necesidad)}, que no aparece en la lista de "
+                        f"{_tipo_en_plural(necesidad)} dada"
                     )
                     raise ValueError(msg_necesidad_persona)
 
@@ -348,9 +348,9 @@ class Simulacion:
                 otro = duenos.setdefault(brazo, dron)
                 if otro is not dron:
                     msg_brazo_compartido = (
-                        f"{con_articulo(brazo)} no puede pertenecer a más de un "
-                        f"dron, pertenece {con_preposicion_a(con_articulo(otro))} y "
-                        f"{con_preposicion_a(con_articulo(dron))}"
+                        f"{_con_articulo(brazo)} no puede pertenecer a más de un "
+                        f"dron, pertenece {_con_preposicion_a(_con_articulo(otro))} y "
+                        f"{_con_preposicion_a(_con_articulo(dron))}"
                     )
                     raise ValueError(msg_brazo_compartido)
 
@@ -367,7 +367,7 @@ class Simulacion:
         ``_exigir_brazos_no_compartidos()`` lo rechaza antes, con un mensaje que
         nombra los dos drones. Por eso se llama primero.
         """
-        listas: list[Sequence[ObjetoDominio]] = [
+        listas: list[Sequence[_ObjetoDominio]] = [
             self._localizaciones,
             self._drones,
             [brazo for dron in self._drones for brazo in dron.brazos],
@@ -376,7 +376,7 @@ class Simulacion:
             self._contenidos,
             self._todos_los_transportadores,
         ]
-        objetos_por_nombre: dict[str, ObjetoDominio] = {}
+        objetos_por_nombre: dict[str, _ObjetoDominio] = {}
         for lista in listas:
             for objeto in lista:
                 otro = objetos_por_nombre.get(objeto.nombre)
@@ -385,17 +385,17 @@ class Simulacion:
                     continue
                 if otro is objeto:
                     msg_nombre_repetido = (
-                        f"{con_articulo(objeto)} aparece más de una vez en la lista "
-                        f"de {tipo_en_plural(objeto)} dada"
+                        f"{_con_articulo(objeto)} aparece más de una vez en la lista "
+                        f"de {_tipo_en_plural(objeto)} dada"
                     )
                 elif type(otro) is type(objeto):
                     msg_nombre_repetido = (
-                        f"hay más de {tipo_con_articulo_indefinido(objeto)} con el "
+                        f"hay más de {_tipo_con_articulo_indefinido(objeto)} con el "
                         f"nombre {objeto.nombre}"
                     )
                 else:
                     msg_nombre_repetido = (
-                        f"{con_articulo(otro)} y {con_articulo(objeto)} tienen el "
+                        f"{_con_articulo(otro)} y {_con_articulo(objeto)} tienen el "
                         f"mismo nombre"
                     )
                 raise ValueError(msg_nombre_repetido)
@@ -455,7 +455,7 @@ class Simulacion:
         return lista_objetivos
 
     def _exigir_declarado_en_objetivo(
-        self, referenciado: ObjetoReferenciado, objetivo: Objetivo
+        self, referenciado: _ObjetoReferenciado, objetivo: Objetivo
     ) -> None:
         """Lanza ``ValueError`` si ``referenciado`` no se declaró.
 
@@ -473,8 +473,8 @@ class Simulacion:
         if referenciado not in self._lista_declarada(referenciado):
             msg_no_declarado = (
                 f"el objetivo {objetivo._describir()!r} se refiere "
-                f"{con_preposicion_a(con_articulo(referenciado))}, que no aparece "
-                f"en la lista de {tipo_en_plural(referenciado)} dada"
+                f"{_con_preposicion_a(_con_articulo(referenciado))}, que no aparece "
+                f"en la lista de {_tipo_en_plural(referenciado)} dada"
             )
             raise ValueError(msg_no_declarado)
 
@@ -613,7 +613,7 @@ class Simulacion:
                 accion, self._TIPOS_ACCION_DRON_ENTERO
             ):
                 return (
-                    f"{con_articulo(accion.dron)} no puede empezar {accion.desc!r} "
+                    f"{_con_articulo(accion.dron)} no puede empezar {accion.desc!r} "
                     f"en t={accion.inicio_sim} antes de terminar {activa.desc!r} "
                     f"en t={activa.tiempo_fin}"
                 )
@@ -622,8 +622,8 @@ class Simulacion:
             brazo = accion.objetos["brazo"]
             if activa.objetos["brazo"] is brazo:
                 return (
-                    f"{con_articulo(brazo)} "
-                    f"{con_preposicion_de(con_articulo(accion.dron))} no "
+                    f"{_con_articulo(brazo)} "
+                    f"{_con_preposicion_de(_con_articulo(accion.dron))} no "
                     f"puede empezar {accion.desc!r} en t={accion.inicio_sim} "
                     f"antes de terminar {activa.desc!r} en t={activa.tiempo_fin}"
                 )

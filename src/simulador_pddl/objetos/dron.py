@@ -6,14 +6,14 @@ from typing import TYPE_CHECKING
 from simulador_pddl.objetos.caja import Caja
 from simulador_pddl.objetos.transportador import Transportador
 from simulador_pddl.objetos.utilidades_objetos import (
-    con_articulo,
-    con_preposicion_de,
-    describir_cantidad,
-    describir_necesidades,
-    validar_lista_brazos,
-    validar_objeto_localizacion,
+    _con_articulo,
+    _con_preposicion_de,
+    _describir_cantidad,
+    _describir_necesidades,
+    _validar_lista_brazos,
+    _validar_objeto_localizacion,
 )
-from simulador_pddl.tipos_basicos import validar_cadena
+from simulador_pddl.tipos_basicos import _validar_cadena
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from simulador_pddl.objetos.localizacion import Localizacion
     from simulador_pddl.objetos.persona import Persona
 
-registrador = logging.getLogger(__name__)
+_registrador = logging.getLogger(__name__)
 
 
 class Dron:
@@ -68,9 +68,9 @@ class Dron:
     def __init__(
         self, nombre: str, localizacion: Localizacion, brazos: Sequence[Brazo]
     ) -> None:
-        validar_cadena(nombre, "nombre")
-        validar_objeto_localizacion(localizacion)
-        validar_lista_brazos(brazos)
+        _validar_cadena(nombre, "nombre")
+        _validar_objeto_localizacion(localizacion)
+        _validar_lista_brazos(brazos)
 
         self._nombre = nombre
         self._localizacion = localizacion
@@ -126,7 +126,7 @@ class Dron:
                 brazo.transportador._mover(destino)
                 numero_de_transportadores_sujetos += 1
 
-        registrador.info(
+        _registrador.info(
             "El dron %s se ha movido de %s a %s%s",
             self._nombre,
             origen,
@@ -153,10 +153,10 @@ class Dron:
         """
         partes = []
         if numero_de_cajas_sujetas:
-            partes.append(describir_cantidad(numero_de_cajas_sujetas, Caja))
+            partes.append(_describir_cantidad(numero_de_cajas_sujetas, Caja))
         if numero_de_transportadores_sujetos:
             partes.append(
-                describir_cantidad(numero_de_transportadores_sujetos, Transportador)
+                _describir_cantidad(numero_de_transportadores_sujetos, Transportador)
             )
 
         if not partes:
@@ -172,8 +172,8 @@ class Dron:
         """
         if self._localizacion != localizacion:
             msg_localizacion_dron = (
-                f"{con_articulo(self)} no está en {con_articulo(localizacion)}, "
-                f"está en {con_articulo(self._localizacion)}"
+                f"{_con_articulo(self)} no está en {_con_articulo(localizacion)}, "
+                f"está en {_con_articulo(self._localizacion)}"
             )
             raise ValueError(msg_localizacion_dron)
 
@@ -188,9 +188,9 @@ class Dron:
         """
         if self._localizacion != objeto.localizacion:
             msg_localizacion = (
-                f"{con_articulo(self)} está en {con_articulo(self._localizacion)}, "
-                f"pero {con_articulo(objeto)} está en "
-                f"{con_articulo(objeto.localizacion)}"
+                f"{_con_articulo(self)} está en {_con_articulo(self._localizacion)}, "
+                f"pero {_con_articulo(objeto)} está en "
+                f"{_con_articulo(objeto.localizacion)}"
             )
             raise ValueError(msg_localizacion)
 
@@ -218,11 +218,11 @@ class Dron:
             quien_lo_sujeta = (
                 "ningún dron lo sujeta"
                 if propietario is None
-                else f"lo sujeta {con_articulo(propietario)}"
+                else f"lo sujeta {_con_articulo(propietario)}"
             )
             msg_propietario_transportador = (
-                f"{con_articulo(self)} no puede {intento} "
-                f"{con_articulo(transportador)}, {quien_lo_sujeta}"
+                f"{_con_articulo(self)} no puede {intento} "
+                f"{_con_articulo(transportador)}, {quien_lo_sujeta}"
             )
             raise ValueError(msg_propietario_transportador)
 
@@ -240,7 +240,7 @@ class Dron:
         """
         brazo._exigir_libre()
 
-        intento = f"{con_articulo(transportador)} no se puede coger"
+        intento = f"{_con_articulo(transportador)} no se puede coger"
         transportador._exigir_no_sujeto(intento)
         transportador._exigir_sin_carga_ni_descarga_en_curso(intento)
 
@@ -248,7 +248,7 @@ class Dron:
 
         transportador._coger(self, brazo)
 
-        registrador.info(
+        _registrador.info(
             "El dron %s ha empezado a coger el transportador %s con el brazo %s",
             self._nombre,
             transportador.nombre,
@@ -269,7 +269,7 @@ class Dron:
         """
         brazo._poner_transportador(transportador)
 
-        registrador.info(
+        _registrador.info(
             "El dron %s ha cogido el transportador %s con el brazo %s",
             self._nombre,
             transportador.nombre,
@@ -288,11 +288,11 @@ class Dron:
 
         transportador._exigir_sujeto_con(
             brazo,
-            f"{con_articulo(self)} no puede soltar "
-            f"{con_articulo(transportador)} con {con_articulo(brazo)}",
+            f"{_con_articulo(self)} no puede soltar "
+            f"{_con_articulo(transportador)} con {_con_articulo(brazo)}",
         )
 
-        registrador.info(
+        _registrador.info(
             "El dron %s ha empezado a soltar el transportador %s, "
             "que sujeta con el brazo %s",
             self._nombre,
@@ -315,7 +315,7 @@ class Dron:
         brazo._quitar_transportador()
         transportador._soltar()
 
-        registrador.info(
+        _registrador.info(
             "El dron %s ha soltado el transportador %s, que sujetaba con el brazo %s",
             self._nombre,
             transportador.nombre,
@@ -345,12 +345,12 @@ class Dron:
                 (otro for otro in self._brazos if otro.caja is caja), None
             )
             que_hace_con_ella = (
-                f"ya la sujeta con {con_articulo(brazo_que_la_sujeta)}"
+                f"ya la sujeta con {_con_articulo(brazo_que_la_sujeta)}"
                 if brazo_que_la_sujeta is not None
                 else "ya la está cogiendo o sacando de un transportador con otro brazo"
             )
             msg_caja_ya_del_dron = (
-                f"{con_articulo(self)} no puede coger {con_articulo(caja)}, "
+                f"{_con_articulo(self)} no puede coger {_con_articulo(caja)}, "
                 f"{que_hace_con_ella}"
             )
             raise ValueError(msg_caja_ya_del_dron)
@@ -358,7 +358,7 @@ class Dron:
         # Si la caja no está disponible, _asignar_a() lanza el error.
         caja._asignar_a(self)
 
-        registrador.info(
+        _registrador.info(
             "El dron %s ha empezado a coger la caja %s con el brazo %s",
             self._nombre,
             caja.nombre,
@@ -377,7 +377,7 @@ class Dron:
         """
         brazo._poner_caja(caja)
 
-        registrador.info(
+        _registrador.info(
             "La caja %s está ahora en el brazo %s del dron %s",
             caja.nombre,
             brazo.nombre,
@@ -393,9 +393,9 @@ class Dron:
         """
         if caja.contenido not in persona.necesidades:
             msg_necesidad_persona = (
-                f"{con_articulo(caja)} no se puede entregar a "
-                f"{con_articulo(persona)}: tiene '{caja.contenido}', y la persona "
-                f"{describir_necesidades(persona.necesidades)}"
+                f"{_con_articulo(caja)} no se puede entregar a "
+                f"{_con_articulo(persona)}: tiene '{caja.contenido}', y la persona "
+                f"{_describir_necesidades(persona.necesidades)}"
             )
             raise ValueError(msg_necesidad_persona)
 
@@ -415,7 +415,7 @@ class Dron:
 
         brazo._exigir_sujetando(caja)
 
-        registrador.info(
+        _registrador.info(
             "El dron %s ha empezado a entregar la caja %s del brazo %s a la persona %s",
             self._nombre,
             caja.nombre,
@@ -443,7 +443,7 @@ class Dron:
         persona._anadir_caja_poseida(caja)
         brazo._quitar_caja()
 
-        registrador.info(
+        _registrador.info(
             "La caja %s ha salido del brazo %s del dron %s "
             "y se ha entregado a la persona %s",
             caja.nombre,
@@ -460,7 +460,7 @@ class Dron:
         """
         brazo._exigir_sujetando(caja)
 
-        registrador.info(
+        _registrador.info(
             "El dron %s ha empezado a soltar la caja %s del brazo %s",
             self._nombre,
             caja.nombre,
@@ -478,7 +478,7 @@ class Dron:
         caja._liberar()
         brazo._quitar_caja()
 
-        registrador.info(
+        _registrador.info(
             "La caja %s se ha soltado del brazo %s del dron %s en la localización %s",
             caja.nombre,
             brazo.nombre,
@@ -504,14 +504,14 @@ class Dron:
         self._exigir_junto_a(transportador)
 
         transportador._exigir_no_sujeto(
-            f"{con_articulo(caja)} no se puede meter en {con_articulo(transportador)}"
+            f"{_con_articulo(caja)} no se puede meter en {_con_articulo(transportador)}"
         )
 
         brazo._exigir_sujetando(caja)
 
         if not transportador._tiene_hueco_libre:
             msg_capacidad_maxima_transportador = (
-                f"{con_articulo(transportador)} ha llegado a su capacidad "
+                f"{_con_articulo(transportador)} ha llegado a su capacidad "
                 f"máxima de {transportador.capacidad}, contando las cajas que se están "
                 "metiendo en él o sacando de él"
             )
@@ -519,7 +519,7 @@ class Dron:
 
         transportador._reservar_hueco(caja)
 
-        registrador.info(
+        _registrador.info(
             "El dron %s ha empezado a meter la caja %s del brazo %s "
             "en el transportador %s",
             self._nombre,
@@ -548,11 +548,11 @@ class Dron:
         brazo._quitar_caja()
         caja._asignar_a(transportador)
 
-        registrador.info(
+        _registrador.info(
             "La caja %s se ha metido en el transportador %s, que ahora tiene dentro %s",
             caja.nombre,
             transportador.nombre,
-            describir_cantidad(transportador._numero_de_cajas_dentro, Caja),
+            _describir_cantidad(transportador._numero_de_cajas_dentro, Caja),
         )
 
     def _iniciar_sacar_caja_de_transportador(
@@ -578,29 +578,29 @@ class Dron:
         # puede nombrarlo.
         if caja in transportador._cajas_entrantes:
             msg_caja_entrando_transportador = (
-                f"{con_articulo(caja)} no se puede sacar "
-                f"{con_preposicion_de(con_articulo(transportador))}, "
+                f"{_con_articulo(caja)} no se puede sacar "
+                f"{_con_preposicion_de(_con_articulo(transportador))}, "
                 f"{caja._describir_propietario()} todavía la está metiendo"
             )
             raise ValueError(msg_caja_entrando_transportador)
 
         if caja in transportador._cajas_salientes:
             msg_caja_ya_saliendo_transportador = (
-                f"{con_articulo(caja)} no se puede sacar "
-                f"{con_preposicion_de(con_articulo(transportador))}, "
+                f"{_con_articulo(caja)} no se puede sacar "
+                f"{_con_preposicion_de(_con_articulo(transportador))}, "
                 f"{caja._describir_propietario()} ya la está sacando"
             )
             raise ValueError(msg_caja_ya_saliendo_transportador)
 
         if caja not in transportador.cajas_dentro:
             msg_caja_no_en_transportador = (
-                f"{con_articulo(caja)} no está en {con_articulo(transportador)}"
+                f"{_con_articulo(caja)} no está en {_con_articulo(transportador)}"
             )
             raise ValueError(msg_caja_no_en_transportador)
 
         transportador._exigir_no_sujeto(
-            f"{con_articulo(caja)} no se puede sacar "
-            f"{con_preposicion_de(con_articulo(transportador))}"
+            f"{_con_articulo(caja)} no se puede sacar "
+            f"{_con_preposicion_de(_con_articulo(transportador))}"
         )
 
         brazo._exigir_libre()
@@ -612,7 +612,7 @@ class Dron:
         transportador._quitar_caja(caja)
         transportador._anadir_caja_saliente(caja)
 
-        registrador.info(
+        _registrador.info(
             "El dron %s ha empezado a sacar la caja %s del transportador %s "
             "con el brazo %s",
             self._nombre,
@@ -637,14 +637,14 @@ class Dron:
         brazo._poner_caja(caja)
         transportador._quitar_caja_saliente(caja)
 
-        registrador.info(
+        _registrador.info(
             "La caja %s está ahora en el brazo %s del dron %s, "
             "y el transportador %s tiene dentro %s",
             caja.nombre,
             brazo.nombre,
             self._nombre,
             transportador.nombre,
-            describir_cantidad(transportador._numero_de_cajas_dentro, Caja),
+            _describir_cantidad(transportador._numero_de_cajas_dentro, Caja),
         )
 
     # ------------------------------------------------------------------

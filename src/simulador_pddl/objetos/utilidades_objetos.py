@@ -4,10 +4,10 @@ Cada función comprueba un argumento al construir: lanza ``TypeError`` o
 ``ValueError`` con un mensaje que nombra el argumento, o devuelve ``None``. El
 tipo de un número o de una cadena lo comprueban los validadores comunes de
 ``simulador_pddl.tipos_basicos``. Al final están las funciones que escriben
-partes de los mensajes: ``con_articulo()``, ``con_preposicion_a()`` y
-``con_preposicion_de()`` escriben un objeto con su artículo, ``tipo_en_plural()``,
-``tipo_con_articulo_indefinido()`` y ``describir_cantidad()``, un tipo en plural,
-con su artículo indefinido o con una cantidad, y ``describir_necesidades()``, lo que
+partes de los mensajes: ``_con_articulo()``, ``_con_preposicion_a()`` y
+``_con_preposicion_de()`` escriben un objeto con su artículo, ``_tipo_en_plural()``,
+``_tipo_con_articulo_indefinido()`` y ``_describir_cantidad()``, un tipo en plural,
+con su artículo indefinido o con una cantidad, y ``_describir_necesidades()``, lo que
 necesita una persona.
 """
 
@@ -15,10 +15,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from simulador_pddl.tipos_basicos import validar_entero
+from simulador_pddl.tipos_basicos import _validar_entero
 
 if TYPE_CHECKING:
-    from simulador_pddl.objetos import ObjetoDominio
+    from simulador_pddl.objetos import _ObjetoDominio
     from simulador_pddl.objetos.brazo import Brazo
     from simulador_pddl.objetos.contenido import Contenido
     from simulador_pddl.objetos.dron import Dron
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 # evitar una importación circular.
 
 
-def validar_objeto_brazo(brazo: object) -> None:
+def _validar_objeto_brazo(brazo: object) -> None:
     """Lanza ``TypeError`` si ``brazo`` no es un ``Brazo``."""
     from simulador_pddl.objetos.brazo import Brazo
 
@@ -37,7 +37,7 @@ def validar_objeto_brazo(brazo: object) -> None:
         raise TypeError(msg_objeto_brazo)
 
 
-def validar_objeto_caja(caja: object) -> None:
+def _validar_objeto_caja(caja: object) -> None:
     """Lanza ``TypeError`` si ``caja`` no es una ``Caja``."""
     from simulador_pddl.objetos.caja import Caja
 
@@ -46,7 +46,7 @@ def validar_objeto_caja(caja: object) -> None:
         raise TypeError(msg_objeto_caja)
 
 
-def validar_objeto_transportador(transportador: object) -> None:
+def _validar_objeto_transportador(transportador: object) -> None:
     """Lanza ``TypeError`` si ``transportador`` no es un ``Transportador``."""
     from simulador_pddl.objetos.transportador import Transportador
 
@@ -58,7 +58,7 @@ def validar_objeto_transportador(transportador: object) -> None:
         raise TypeError(msg_objeto_transportador)
 
 
-def validar_objeto_dron(dron: object) -> None:
+def _validar_objeto_dron(dron: object) -> None:
     """Lanza ``TypeError`` si ``dron`` no es un ``Dron``."""
     from simulador_pddl.objetos.dron import Dron
 
@@ -67,7 +67,7 @@ def validar_objeto_dron(dron: object) -> None:
         raise TypeError(msg_objeto_dron)
 
 
-def validar_objeto_localizacion(
+def _validar_objeto_localizacion(
     localizacion: object, nombre: str = "localizacion"
 ) -> None:
     """Lanza ``TypeError`` si ``localizacion`` no es una ``Localizacion``.
@@ -88,7 +88,7 @@ def validar_objeto_localizacion(
         raise TypeError(msg_objeto_localizacion)
 
 
-def validar_objeto_persona(persona: object) -> None:
+def _validar_objeto_persona(persona: object) -> None:
     """Lanza ``TypeError`` si ``persona`` no es una ``Persona``."""
     from simulador_pddl.objetos.persona import Persona
 
@@ -99,7 +99,7 @@ def validar_objeto_persona(persona: object) -> None:
         raise TypeError(msg_objeto_persona)
 
 
-def validar_objeto_contenido(contenido: object) -> None:
+def _validar_objeto_contenido(contenido: object) -> None:
     """Lanza ``TypeError`` si ``contenido`` no es un ``Contenido``."""
     from simulador_pddl.objetos.contenido import Contenido
 
@@ -110,7 +110,7 @@ def validar_objeto_contenido(contenido: object) -> None:
         raise TypeError(msg_objeto_contenido)
 
 
-def validar_necesidades(necesidades: object) -> None:
+def _validar_necesidades(necesidades: object) -> None:
     """Lanza un error si ``necesidades`` no tiene un tipo válido o repite un contenido.
 
     Los valores válidos son ``None``, un ``Contenido`` y una lista o una tupla de
@@ -144,13 +144,13 @@ def validar_necesidades(necesidades: object) -> None:
             if necesidad in vistos:
                 msg_necesidades_unicas = (
                     "'necesidades' no puede repetir contenidos, "
-                    f"{con_articulo(necesidad)} aparece más de una vez"
+                    f"{_con_articulo(necesidad)} aparece más de una vez"
                 )
                 raise ValueError(msg_necesidades_unicas)
             vistos.add(necesidad)
 
 
-def validar_lista_brazos(brazos: object) -> None:
+def _validar_lista_brazos(brazos: object) -> None:
     """Lanza un error si ``brazos`` no es una lista o una tupla de brazos distintos.
 
     Raises:
@@ -178,14 +178,14 @@ def validar_lista_brazos(brazos: object) -> None:
         raise ValueError(msg_lista_brazos_unicos)
 
 
-def validar_capacidad(capacidad: object) -> None:
+def _validar_capacidad(capacidad: object) -> None:
     """Lanza un error si ``capacidad`` no es un entero mayor que 0.
 
     Raises:
         TypeError: Si ``capacidad`` no es un entero.
         ValueError: Si ``capacidad`` es 0 o negativa.
     """
-    if validar_entero(capacidad, "capacidad") < 1:
+    if _validar_entero(capacidad, "capacidad") < 1:
         msg_rango_capacidad = (
             f"'capacidad' debe ser mayor que 0, se recibió {capacidad!r}"
         )
@@ -195,12 +195,12 @@ def validar_capacidad(capacidad: object) -> None:
 # Validación de a qué dron pertenece un brazo
 
 
-def validar_brazo_en_dron(dron: Dron, brazo: Brazo) -> None:
+def _validar_brazo_en_dron(dron: Dron, brazo: Brazo) -> None:
     """Lanza ``ValueError`` si ``brazo`` no es uno de los brazos de ``dron``."""
     if brazo not in dron.brazos:
         msg_propietario_brazo = (
-            f"{con_articulo(brazo)} no forma parte "
-            f"{con_preposicion_de(con_articulo(dron))}"
+            f"{_con_articulo(brazo)} no forma parte "
+            f"{_con_preposicion_de(_con_articulo(dron))}"
         )
         raise ValueError(msg_propietario_brazo)
 
@@ -220,7 +220,7 @@ _GRAMATICA_TIPOS = {
 }
 
 
-def con_articulo(objeto: ObjetoDominio) -> str:
+def _con_articulo(objeto: _ObjetoDominio) -> str:
     """Devuelve el objeto con su artículo y su tipo, p. ej. ``"la caja caja1"``.
 
     El nombre de un contenido va entre comillas simples, como en el resto de los
@@ -231,19 +231,19 @@ def con_articulo(objeto: ObjetoDominio) -> str:
     return f"{articulo} {tipo} {nombre}"
 
 
-def tipo_en_plural(objeto: ObjetoDominio) -> str:
+def _tipo_en_plural(objeto: _ObjetoDominio) -> str:
     """Devuelve el tipo del objeto en plural, p. ej. ``"cajas"``."""
     _, _, plural = _GRAMATICA_TIPOS[type(objeto).__name__]
     return plural
 
 
-def tipo_con_articulo_indefinido(objeto: ObjetoDominio) -> str:
+def _tipo_con_articulo_indefinido(objeto: _ObjetoDominio) -> str:
     """Devuelve el tipo del objeto con el artículo indefinido, p. ej. ``"una caja"``."""
     articulo, tipo, _ = _GRAMATICA_TIPOS[type(objeto).__name__]
     return f"{'un' if articulo == 'el' else 'una'} {tipo}"
 
 
-def describir_cantidad(numero: int, tipo: type[ObjetoDominio]) -> str:
+def _describir_cantidad(numero: int, tipo: type[_ObjetoDominio]) -> str:
     """Devuelve ``numero`` con el nombre del tipo, en singular o en plural.
 
     Por ejemplo, devuelve ``"1 caja"`` o ``"2 cajas"``.
@@ -252,10 +252,10 @@ def describir_cantidad(numero: int, tipo: type[ObjetoDominio]) -> str:
     return f"{numero} {singular if numero == 1 else plural}"
 
 
-def con_preposicion_a(texto: str) -> str:
+def _con_preposicion_a(texto: str) -> str:
     """Devuelve ``texto`` precedido de ``"a"``, p. ej. ``"al dron dron1"``.
 
-    ``texto`` empieza por su artículo (lo que devuelve ``con_articulo()``) o es
+    ``texto`` empieza por su artículo (lo que devuelve ``_con_articulo()``) o es
     ``"nadie"`` (lo que devuelve ``Caja._describir_propietario()`` para una caja
     sin propietario). ``"a"`` y ``"el"`` se contraen en ``"al"``:
     ``"el dron dron1"`` da ``"al dron dron1"``, y ``"la persona persona1"``,
@@ -266,10 +266,10 @@ def con_preposicion_a(texto: str) -> str:
     return "a " + texto
 
 
-def con_preposicion_de(texto: str) -> str:
+def _con_preposicion_de(texto: str) -> str:
     """Devuelve ``texto`` precedido de ``"de"``, p. ej. ``"del dron dron1"``.
 
-    ``texto`` empieza por su artículo (lo que devuelve ``con_articulo()``).
+    ``texto`` empieza por su artículo (lo que devuelve ``_con_articulo()``).
     ``"de"`` y ``"el"`` se contraen en ``"del"``: ``"el transportador
     transportador1"`` da ``"del transportador transportador1"``, y
     ``"la caja caja1"``, ``"de la caja caja1"``.
@@ -282,7 +282,7 @@ def con_preposicion_de(texto: str) -> str:
 # Necesidades de una persona, para los mensajes de error
 
 
-def describir_necesidades(necesidades: list[Contenido]) -> str:
+def _describir_necesidades(necesidades: list[Contenido]) -> str:
     """Devuelve lo que necesita una persona, p. ej. ``"necesita 'comida' y 'agua'"``.
 
     Si la lista está vacía, devuelve ``"no necesita nada"``.

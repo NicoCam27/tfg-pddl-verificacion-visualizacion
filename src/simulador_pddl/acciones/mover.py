@@ -3,14 +3,16 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, override
 
 from simulador_pddl.acciones.accion import Accion
-from simulador_pddl.acciones.utilidades_acciones import validar_localizaciones_distintas
+from simulador_pddl.acciones.utilidades_acciones import (
+    _validar_localizaciones_distintas,
+)
 from simulador_pddl.objetos.utilidades_objetos import (
-    validar_objeto_dron,
-    validar_objeto_localizacion,
+    _validar_objeto_dron,
+    _validar_objeto_localizacion,
 )
 
 if TYPE_CHECKING:
-    from simulador_pddl.objetos import Dron, Localizacion, ObjetoDominio
+    from simulador_pddl.objetos import Dron, Localizacion, _ObjetoDominio
 
 
 class Mover(Accion):
@@ -46,10 +48,10 @@ class Mover(Accion):
         duracion_sim: float = 1.0,
         desc: str | None = None,
     ) -> None:
-        validar_objeto_dron(dron)
-        validar_objeto_localizacion(origen, "origen")
-        validar_objeto_localizacion(destino, "destino")
-        validar_localizaciones_distintas(origen, destino)
+        _validar_objeto_dron(dron)
+        _validar_objeto_localizacion(origen, "origen")
+        _validar_objeto_localizacion(destino, "destino")
+        _validar_localizaciones_distintas(origen, destino)
 
         self._dron = dron
         self._origen = origen
@@ -106,7 +108,7 @@ class Mover(Accion):
 
     @property
     @override
-    def objetos(self) -> dict[str, ObjetoDominio]:
+    def objetos(self) -> dict[str, _ObjetoDominio]:
         return {
             "dron": self._dron,
             "origen": self._origen,

@@ -18,7 +18,8 @@ resto de objetos se comparan por identidad. Cada objeto muestra en propiedades d
 solo lectura sus datos fijos (p. ej. ``caja.contenido`` o
 ``transportador.capacidad``) y su estado actual (p. ej. ``dron.localizacion`` o
 ``persona.cajas_poseidas``), que solo cambia la simulación.
-``ObjetoDominio`` es el tipo de cualquiera de ellos.
+``_ObjetoDominio`` es el tipo de cualquiera de ellos, para las anotaciones de la
+biblioteca.
 """
 
 from simulador_pddl.objetos.brazo import Brazo
@@ -30,7 +31,7 @@ from simulador_pddl.objetos.persona import Persona
 from simulador_pddl.objetos.transportador import Transportador
 
 # Cualquier objeto del dominio
-type ObjetoDominio = (
+type _ObjetoDominio = (
     Brazo | Caja | Contenido | Dron | Localizacion | Persona | Transportador
 )
 
@@ -40,7 +41,6 @@ __all__ = [
     "Contenido",
     "Dron",
     "Localizacion",
-    "ObjetoDominio",
     "Persona",
     "Transportador",
 ]

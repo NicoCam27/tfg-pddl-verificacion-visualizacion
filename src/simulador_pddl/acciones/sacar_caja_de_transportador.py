@@ -4,15 +4,15 @@ from typing import TYPE_CHECKING, override
 
 from simulador_pddl.acciones.accion import Accion
 from simulador_pddl.objetos.utilidades_objetos import (
-    validar_brazo_en_dron,
-    validar_objeto_brazo,
-    validar_objeto_caja,
-    validar_objeto_dron,
-    validar_objeto_transportador,
+    _validar_brazo_en_dron,
+    _validar_objeto_brazo,
+    _validar_objeto_caja,
+    _validar_objeto_dron,
+    _validar_objeto_transportador,
 )
 
 if TYPE_CHECKING:
-    from simulador_pddl.objetos import Brazo, Caja, Dron, ObjetoDominio, Transportador
+    from simulador_pddl.objetos import Brazo, Caja, Dron, Transportador, _ObjetoDominio
 
 
 class SacarCajaDeTransportador(Accion):
@@ -52,11 +52,11 @@ class SacarCajaDeTransportador(Accion):
         duracion_sim: float = 1.0,
         desc: str | None = None,
     ) -> None:
-        validar_objeto_dron(dron)
-        validar_objeto_brazo(brazo)
-        validar_objeto_caja(caja)
-        validar_objeto_transportador(transportador)
-        validar_brazo_en_dron(dron, brazo)
+        _validar_objeto_dron(dron)
+        _validar_objeto_brazo(brazo)
+        _validar_objeto_caja(caja)
+        _validar_objeto_transportador(transportador)
+        _validar_brazo_en_dron(dron, brazo)
 
         self._dron = dron
         self._brazo = brazo
@@ -122,7 +122,7 @@ class SacarCajaDeTransportador(Accion):
 
     @property
     @override
-    def objetos(self) -> dict[str, ObjetoDominio]:
+    def objetos(self) -> dict[str, _ObjetoDominio]:
         return {
             "dron": self._dron,
             "brazo": self._brazo,

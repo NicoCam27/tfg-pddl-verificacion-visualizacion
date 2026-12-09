@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from simulador_pddl.objetos.utilidades_objetos import con_articulo
-from simulador_pddl.tipos_basicos import validar_cadena
+from simulador_pddl.objetos.utilidades_objetos import _con_articulo
+from simulador_pddl.tipos_basicos import _validar_cadena
 
 if TYPE_CHECKING:
     # Solo para las anotaciones de tipo: importarlos al ejecutar sería circular.
@@ -26,7 +26,7 @@ class Brazo:
     """
 
     def __init__(self, nombre: str) -> None:
-        validar_cadena(nombre, "nombre")
+        _validar_cadena(nombre, "nombre")
 
         self._nombre = nombre
         self._caja: Caja | None = None
@@ -68,7 +68,7 @@ class Brazo:
         """Lanza ``ValueError`` si el brazo sujeta una caja."""
         if self._caja is not None:
             msg_brazo_con_caja = (
-                f"{con_articulo(self)} ya sujeta {con_articulo(self._caja)}"
+                f"{_con_articulo(self)} ya sujeta {_con_articulo(self._caja)}"
             )
             raise ValueError(msg_brazo_con_caja)
 
@@ -76,8 +76,8 @@ class Brazo:
         """Lanza ``ValueError`` si el brazo está reservado para un transportador."""
         if self._transportador is not None:
             msg_brazo_reservado = (
-                f"{con_articulo(self)} ya está reservado para llevar "
-                f"{con_articulo(self._transportador)}"
+                f"{_con_articulo(self)} ya está reservado para llevar "
+                f"{_con_articulo(self._transportador)}"
             )
             raise ValueError(msg_brazo_reservado)
 
@@ -93,14 +93,14 @@ class Brazo:
 
         if self._transportador is not None:
             estado_brazo = (
-                f"está reservado para llevar {con_articulo(self._transportador)}"
+                f"está reservado para llevar {_con_articulo(self._transportador)}"
             )
         elif self._caja is not None:
-            estado_brazo = f"sujeta {con_articulo(self._caja)}"
+            estado_brazo = f"sujeta {_con_articulo(self._caja)}"
         else:
             estado_brazo = "está vacío"
         msg_caja_brazo = (
-            f"{con_articulo(self)} no sujeta {con_articulo(caja)}, {estado_brazo}"
+            f"{_con_articulo(self)} no sujeta {_con_articulo(caja)}, {estado_brazo}"
         )
         raise ValueError(msg_caja_brazo)
 

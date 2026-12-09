@@ -13,20 +13,20 @@ from __future__ import annotations
 from math import isfinite
 from typing import TYPE_CHECKING
 
-from simulador_pddl.tipos_basicos import validar_numero
+from simulador_pddl.tipos_basicos import _validar_numero
 
 if TYPE_CHECKING:
     from simulador_pddl.objetos import Localizacion
 
 
-def validar_inicio_sim(inicio_sim: object) -> None:
+def _validar_inicio_sim(inicio_sim: object) -> None:
     """Lanza un error si ``inicio_sim`` no es un número finito, 0 o mayor.
 
     Raises:
         TypeError: Si ``inicio_sim`` no es un número.
         ValueError: Si ``inicio_sim`` es negativo, NaN o infinito.
     """
-    numero = validar_numero(inicio_sim, "inicio_sim")
+    numero = _validar_numero(inicio_sim, "inicio_sim")
     if not numero >= 0:
         msg_rango = f"'inicio_sim' debe ser 0 o mayor, se recibió {inicio_sim!r}"
         raise ValueError(msg_rango)
@@ -36,14 +36,14 @@ def validar_inicio_sim(inicio_sim: object) -> None:
         raise ValueError(msg_infinito)
 
 
-def validar_duracion_sim(duracion_sim: object) -> None:
+def _validar_duracion_sim(duracion_sim: object) -> None:
     """Lanza un error si ``duracion_sim`` no es un número finito mayor que 0.
 
     Raises:
         TypeError: Si ``duracion_sim`` no es un número.
         ValueError: Si ``duracion_sim`` es 0, negativo, NaN o infinito.
     """
-    numero = validar_numero(duracion_sim, "duracion_sim")
+    numero = _validar_numero(duracion_sim, "duracion_sim")
     if not numero > 0:
         msg_rango = f"'duracion_sim' debe ser mayor que 0, se recibió {duracion_sim!r}"
         raise ValueError(msg_rango)
@@ -53,7 +53,7 @@ def validar_duracion_sim(duracion_sim: object) -> None:
         raise ValueError(msg_infinito)
 
 
-def validar_localizaciones_distintas(
+def _validar_localizaciones_distintas(
     origen: Localizacion, destino: Localizacion
 ) -> None:
     """Lanza ``ValueError`` si ``origen`` y ``destino`` son la misma localización."""

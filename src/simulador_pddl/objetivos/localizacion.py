@@ -5,22 +5,22 @@ from typing import TYPE_CHECKING, override
 from simulador_pddl.objetivos.objetivo import Objetivo
 from simulador_pddl.objetos import Dron, Transportador
 from simulador_pddl.objetos.utilidades_objetos import (
-    con_articulo,
-    validar_objeto_dron,
-    validar_objeto_localizacion,
-    validar_objeto_transportador,
+    _con_articulo,
+    _validar_objeto_dron,
+    _validar_objeto_localizacion,
+    _validar_objeto_transportador,
 )
 
 if TYPE_CHECKING:
-    from simulador_pddl.objetivos.objetivo import ObjetoReferenciado
+    from simulador_pddl.objetivos.objetivo import _ObjetoReferenciado
     from simulador_pddl.objetos import Localizacion
 
 
-class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
+class EnLocalizacion[T: (Dron, Transportador)](Objetivo):
     """Clase base de los objetivos sobre la localización de un objeto.
 
     Se cumple cuando el objeto está en ``localizacion``. Una subclase debe
-    validar su objeto antes de llamar a ``_EnLocalizacion.__init__()``, que solo
+    validar su objeto antes de llamar a ``EnLocalizacion.__init__()``, que solo
     valida la localización, porque solo la subclase sabe qué tipo de objeto
     acepta. Además, debe implementar ``objetos``.
 
@@ -31,7 +31,7 @@ class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
     """
 
     def __init__(self, objeto_dominio: T, localizacion: Localizacion) -> None:
-        validar_objeto_localizacion(localizacion)
+        _validar_objeto_localizacion(localizacion)
 
         self._objeto_dominio: T = objeto_dominio
         self._localizacion = localizacion
@@ -52,16 +52,16 @@ class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
     @override
     def _describir(self) -> str:
         return (
-            f"{con_articulo(self._objeto_dominio)} está en "
-            f"{con_articulo(self._localizacion)}"
+            f"{_con_articulo(self._objeto_dominio)} está en "
+            f"{_con_articulo(self._localizacion)}"
         )
 
     @override
     def _explicar_fallo(self) -> str:
         return (
-            f"{con_articulo(self._objeto_dominio)} está en "
-            f"{con_articulo(self._objeto_dominio.localizacion)}, no en "
-            f"{con_articulo(self._localizacion)}"
+            f"{_con_articulo(self._objeto_dominio)} está en "
+            f"{_con_articulo(self._objeto_dominio.localizacion)}, no en "
+            f"{_con_articulo(self._localizacion)}"
         )
 
     # ------------------------------------------------------------------
@@ -74,7 +74,7 @@ class _EnLocalizacion[T: (Dron, Transportador)](Objetivo):
         return self._localizacion
 
 
-class DronEnLocalizacion(_EnLocalizacion[Dron]):
+class DronEnLocalizacion(EnLocalizacion[Dron]):
     """Objetivo dron en localización del dominio de logística con drones.
 
     Se cumple cuando el dron está en ``localizacion``. Un dron que vuela sigue en
@@ -88,7 +88,7 @@ class DronEnLocalizacion(_EnLocalizacion[Dron]):
     """
 
     def __init__(self, dron: Dron, localizacion: Localizacion) -> None:
-        validar_objeto_dron(dron)
+        _validar_objeto_dron(dron)
         super().__init__(dron, localizacion)
 
     @property
@@ -98,11 +98,11 @@ class DronEnLocalizacion(_EnLocalizacion[Dron]):
 
     @property
     @override
-    def objetos(self) -> dict[str, ObjetoReferenciado]:
+    def objetos(self) -> dict[str, _ObjetoReferenciado]:
         return {"dron": self._objeto_dominio, "localizacion": self._localizacion}
 
 
-class TransportadorEnLocalizacion(_EnLocalizacion[Transportador]):
+class TransportadorEnLocalizacion(EnLocalizacion[Transportador]):
     """Objetivo transportador en localización del dominio de logística con drones.
 
     Se cumple cuando el transportador está en ``localizacion``. Un transportador
@@ -119,7 +119,7 @@ class TransportadorEnLocalizacion(_EnLocalizacion[Transportador]):
     def __init__(
         self, transportador: Transportador, localizacion: Localizacion
     ) -> None:
-        validar_objeto_transportador(transportador)
+        _validar_objeto_transportador(transportador)
         super().__init__(transportador, localizacion)
 
     @property
@@ -129,7 +129,7 @@ class TransportadorEnLocalizacion(_EnLocalizacion[Transportador]):
 
     @property
     @override
-    def objetos(self) -> dict[str, ObjetoReferenciado]:
+    def objetos(self) -> dict[str, _ObjetoReferenciado]:
         return {
             "transportador": self._objeto_dominio,
             "localizacion": self._localizacion,

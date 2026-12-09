@@ -4,13 +4,13 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 from simulador_pddl.acciones.utilidades_acciones import (
-    validar_duracion_sim,
-    validar_inicio_sim,
+    _validar_duracion_sim,
+    _validar_inicio_sim,
 )
-from simulador_pddl.tipos_basicos import validar_cadena
+from simulador_pddl.tipos_basicos import _validar_cadena
 
 if TYPE_CHECKING:
-    from simulador_pddl.objetos import Dron, ObjetoDominio
+    from simulador_pddl.objetos import Dron, _ObjetoDominio
 
 
 class Accion(ABC):
@@ -54,10 +54,10 @@ class Accion(ABC):
     ) -> None:
         # Los argumentos comunes se validan aquí, para no repetirlo en cada
         # subclase, que solo valida los suyos.
-        validar_inicio_sim(inicio_sim)
-        validar_duracion_sim(duracion_sim)
+        _validar_inicio_sim(inicio_sim)
+        _validar_duracion_sim(duracion_sim)
         if desc is not None:
-            validar_cadena(desc, "desc")
+            _validar_cadena(desc, "desc")
 
         if desc is None:
             args = ", ".join(
@@ -184,7 +184,7 @@ class Accion(ABC):
 
     @property
     @abstractmethod
-    def objetos(self) -> dict[str, ObjetoDominio]:
+    def objetos(self) -> dict[str, _ObjetoDominio]:
         """Los objetos del dominio asociados a la acción, indexados por su rol.
 
         Cada rol se llama como el parámetro del constructor que recibe el objeto.

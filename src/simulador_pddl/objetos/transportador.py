@@ -3,11 +3,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from simulador_pddl.objetos.utilidades_objetos import (
-    con_articulo,
-    validar_capacidad,
-    validar_objeto_localizacion,
+    _con_articulo,
+    _validar_capacidad,
+    _validar_objeto_localizacion,
 )
-from simulador_pddl.tipos_basicos import validar_cadena
+from simulador_pddl.tipos_basicos import _validar_cadena
 
 if TYPE_CHECKING:
     from simulador_pddl.objetos.brazo import Brazo
@@ -36,9 +36,9 @@ class Transportador:
     """
 
     def __init__(self, nombre: str, localizacion: Localizacion, capacidad: int) -> None:
-        validar_cadena(nombre, "nombre")
-        validar_objeto_localizacion(localizacion)
-        validar_capacidad(capacidad)
+        _validar_cadena(nombre, "nombre")
+        _validar_objeto_localizacion(localizacion)
+        _validar_capacidad(capacidad)
 
         self._nombre = nombre
         self._localizacion = localizacion
@@ -139,8 +139,8 @@ class Transportador:
             return
 
         msg_transportador_sujeto = (
-            f"{intento}, lo sujeta {con_articulo(propietario)} "
-            f"con {con_articulo(brazo)}"
+            f"{intento}, lo sujeta {_con_articulo(propietario)} "
+            f"con {_con_articulo(brazo)}"
         )
         raise ValueError(msg_transportador_sujeto)
 
@@ -159,7 +159,7 @@ class Transportador:
         if self._brazo_actual is None:
             quien_lo_sujeta = "ningún brazo lo sujeta"
         else:
-            quien_lo_sujeta = f"está sujeto con {con_articulo(self._brazo_actual)}"
+            quien_lo_sujeta = f"está sujeto con {_con_articulo(self._brazo_actual)}"
         msg_brazo_transportador = f"{intento}, {quien_lo_sujeta}"
         raise ValueError(msg_brazo_transportador)
 
@@ -177,13 +177,13 @@ class Transportador:
         if self._cajas_entrantes:
             msg_transportador_cargando = (
                 f"{intento}, se está metiendo en él "
-                f"{con_articulo(self._cajas_entrantes[0])}"
+                f"{_con_articulo(self._cajas_entrantes[0])}"
             )
             raise ValueError(msg_transportador_cargando)
         if self._cajas_salientes:
             msg_transportador_descargando = (
                 f"{intento}, se está sacando de él "
-                f"{con_articulo(self._cajas_salientes[0])}"
+                f"{_con_articulo(self._cajas_salientes[0])}"
             )
             raise ValueError(msg_transportador_descargando)
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Literal, overload
 
 
-def validar_numero(valor: object, nombre: str) -> float:
+def _validar_numero(valor: object, nombre: str) -> float:
     """Devuelve ``valor`` si es un número (un int o un float).
 
     Args:
@@ -37,12 +37,12 @@ def validar_numero(valor: object, nombre: str) -> float:
 # resultado nunca es None, así que quien llama sin admite_none puede usarlo
 # sin comprobar antes si es None.
 @overload
-def validar_entero(valor: object, nombre: str) -> int: ...
+def _validar_entero(valor: object, nombre: str) -> int: ...
 @overload
-def validar_entero(
+def _validar_entero(
     valor: object, nombre: str, *, admite_none: Literal[True]
 ) -> int | None: ...
-def validar_entero(
+def _validar_entero(
     valor: object, nombre: str, *, admite_none: bool = False
 ) -> int | None:
     """Devuelve ``valor`` si es un entero, o si es ``None`` y se admite.
@@ -66,7 +66,7 @@ def validar_entero(
     return valor
 
 
-def validar_cadena(valor: object, nombre: str) -> str:
+def _validar_cadena(valor: object, nombre: str) -> str:
     """Devuelve ``valor`` si es una cadena.
 
     Args:

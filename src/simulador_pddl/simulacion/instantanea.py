@@ -6,9 +6,9 @@ if TYPE_CHECKING:
     from simulador_pddl.objetos import (
         Caja,
         Dron,
-        ObjetoDominio,
         Persona,
         Transportador,
+        _ObjetoDominio,
     )
 
 
@@ -52,7 +52,7 @@ class InstantaneaMundo:
             cambiar, indexado por el nombre del atributo.
     """
 
-    def __init__(self, registros: dict[ObjetoDominio, dict[str, object]]) -> None:
+    def __init__(self, registros: dict[_ObjetoDominio, dict[str, object]]) -> None:
         self._registros = registros
 
     def __repr__(self) -> str:
@@ -73,7 +73,7 @@ class InstantaneaMundo:
         antes de capturar. ``transportadores`` nunca es ``None``: en un problema
         sin transportadores, ``Simulacion`` pasa una lista vacía.
         """
-        registros: dict[ObjetoDominio, dict[str, object]] = {}
+        registros: dict[_ObjetoDominio, dict[str, object]] = {}
 
         # Solo se captura el estado que una simulación puede cambiar. Los
         # nombres, los contenidos de las cajas, las capacidades de los

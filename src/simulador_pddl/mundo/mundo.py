@@ -5,7 +5,11 @@ from typing import TYPE_CHECKING
 
 from simulador_pddl.simulacion.simulacion import Simulacion
 from simulador_pddl.simulacion.terminal import _ejecutar_en_terminal
-from simulador_pddl.tipos_basicos import validar_cadena, validar_entero, validar_numero
+from simulador_pddl.tipos_basicos import (
+    _validar_cadena,
+    _validar_entero,
+    _validar_numero,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -210,7 +214,7 @@ class Mundo:
                 ``reiniciar()``).
         """
         # La comparación es falsa con NaN, así que también lo rechaza.
-        if not validar_numero(instante, "instante") >= 0:
+        if not _validar_numero(instante, "instante") >= 0:
             msg_rango_instante = (
                 f"'instante' debe ser mayor o igual que 0, se recibió {instante!r}"
             )
@@ -311,10 +315,10 @@ class Mundo:
         """
         # Un tamaño menor que el mínimo no es un error: Renderizador lo sube al
         # mínimo.
-        validar_entero(ancho, "ancho", admite_none=True)
-        validar_entero(alto, "alto", admite_none=True)
-        validar_cadena(titulo, "titulo")
-        if validar_entero(fps, "fps") < 1:
+        _validar_entero(ancho, "ancho", admite_none=True)
+        _validar_entero(alto, "alto", admite_none=True)
+        _validar_cadena(titulo, "titulo")
+        if _validar_entero(fps, "fps") < 1:
             msg_rango_fps = f"'fps' debe ser mayor que 0, se recibió {fps!r}"
             raise ValueError(msg_rango_fps)
 

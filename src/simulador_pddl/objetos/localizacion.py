@@ -1,4 +1,4 @@
-from simulador_pddl.tipos_basicos import validar_cadena
+from simulador_pddl.tipos_basicos import _validar_cadena
 
 
 class Localizacion:
@@ -13,7 +13,7 @@ class Localizacion:
     """
 
     def __init__(self, nombre: str) -> None:
-        validar_cadena(nombre, "nombre")
+        _validar_cadena(nombre, "nombre")
 
         self._nombre = nombre
 
