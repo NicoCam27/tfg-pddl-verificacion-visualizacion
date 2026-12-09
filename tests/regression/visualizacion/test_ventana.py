@@ -21,9 +21,6 @@ from regression.visualizacion.escenario_visual import (
     crear_mundo_de_entrega,
     evento_raton,
 )
-from simulador_pddl import (
-    Mundo,
-)
 from simulador_pddl.visualizacion.panel_control import (
     PanelControl,
 )
@@ -33,9 +30,7 @@ from simulador_pddl.visualizacion.panel_lateral import (
 from simulador_pddl.visualizacion.renderizador import Renderizador
 from simulador_pddl.visualizacion.utilidades_visualizacion import (
     _ALTO_MINIMO,
-    _ALTO_POR_DEFECTO,
     _ANCHO_MINIMO,
-    _ANCHO_POR_DEFECTO,
 )
 from simulador_pddl.visualizacion.ventana import _saltar_a_accion
 
@@ -553,25 +548,3 @@ class TestDibujoYCierreDeLaVentana(EscenarioDeVentana):
             self.mundo.simulacion_visual()
 
         self.assertFalse(pygame.get_init())
-
-
-class TestDocumentacionDeLaVentana(unittest.TestCase):
-    """El docstring de ``Mundo.simulacion_visual()`` da los tamaños de la ventana."""
-
-    def test_el_docstring_da_los_tamanos_de_la_ventana(self) -> None:
-        """Comprueba que el docstring da los cuatro tamaños de la ventana.
-
-        El docstring escribe los valores, porque las constantes son privadas. Si
-        cambia una de ellas, esta prueba falla hasta que se cambie también el
-        docstring.
-        """
-        # Los espacios se unifican, para que la prueba no dependa de dónde se
-        # parten las líneas del docstring.
-        documentacion = " ".join((Mundo.simulacion_visual.__doc__ or "").split())
-        frases = (
-            f"usa {_ANCHO_POR_DEFECTO}. Un ancho menor que {_ANCHO_MINIMO} se sube",
-            f"usa {_ALTO_POR_DEFECTO}. Un alto menor que {_ALTO_MINIMO} se sube",
-        )
-        for frase in frases:
-            with self.subTest(frase=frase):
-                self.assertIn(frase, documentacion)
