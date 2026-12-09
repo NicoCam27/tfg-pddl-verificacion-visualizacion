@@ -12,7 +12,7 @@ estas fallan.
 
 No abren ninguna ventana: ``Mundo.simulacion_visual()`` se sustituye por una
 ejecución sin pantalla hasta el final del plan, que devuelve el mismo informe. La
-ventana ya la prueba ``test_simulacion_visual.py``. Aquí importa que el ejemplo
+ventana ya la prueba ``visualizacion/test_ventana.py``. Aquí importa que el ejemplo
 construye un plan válido y que llama a la biblioteca como permite su API. La
 sustitución conserva la firma del método, así que una llamada con argumentos que
 ya no existen sigue fallando.
@@ -34,7 +34,7 @@ from unittest import mock
 from simulador_pddl import InformeVerificacion, Mundo
 
 # La raíz del repositorio: este fichero está en tests/regression/.
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = Path(__file__).resolve().parents[3]
 README = RAIZ / "README.md"
 
 
@@ -154,7 +154,3 @@ class TestScriptsDeEjemplo(unittest.TestCase):
                 self.assertIn(
                     f"{plan} - {InformeVerificacion.VALIDO}: {cifras}\n", salida
                 )
-
-
-if __name__ == "__main__":
-    unittest.main()

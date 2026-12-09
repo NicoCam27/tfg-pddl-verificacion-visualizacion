@@ -181,7 +181,3 @@ class TestDuracionDelPaso(unittest.TestCase):
 
         # El mensaje no incluye tiempos, así que es el mismo en todos los casos.
         self.assertEqual(len(set(errores)), 1)
-
-
-if __name__ == "__main__":
-    unittest.main()

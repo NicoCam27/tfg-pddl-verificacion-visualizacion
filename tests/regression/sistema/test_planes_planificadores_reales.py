@@ -37,7 +37,7 @@ PLANES_PUBLICOS = Path(__file__).resolve().parent / "planes_reales"
 
 # Los planes de problemas que no se pueden publicar: el directorio no está en el
 # repositorio.
-PRUEBAS_REALES = Path(__file__).resolve().parent.parent / "tests_private" / "real_tests"
+PRUEBAS_REALES = Path(__file__).resolve().parents[2] / "tests_private" / "real_tests"
 
 
 class TestPlanesPlanificadoresReales(unittest.TestCase):
@@ -113,7 +113,3 @@ class TestPlanesPlanificadoresReales(unittest.TestCase):
             )
 
         self.comprobar_planes(PRUEBAS_REALES, crear_mundo)
-
-
-if __name__ == "__main__":
-    unittest.main()

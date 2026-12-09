@@ -668,7 +668,3 @@ class TestPlanesAleatorios(unittest.TestCase):
         self.assertEqual(informe.veredicto, esperado.veredicto)
         if esperado.ejecutable:
             self.assertEqual(datos_comparables(informe), datos_comparables(esperado))
-
-
-if __name__ == "__main__":
-    unittest.main()
