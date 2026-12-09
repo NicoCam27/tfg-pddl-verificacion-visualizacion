@@ -177,8 +177,8 @@ class Renderizador:
         """Crea las tres fuentes al tamaño que encaja con la ventana actual.
 
         Cada tamaño, en puntos, es el de la ventana por defecto multiplicado por
-        la escala, que va de ``_ESCALA_MINIMA`` a ``_ESCALA_MAXIMA``, y nunca baja
-        de ``_TAMANO_MINIMO_FUENTE`` (ver ``_tamano_fuente()``):
+        la escala de la ventana, y nunca baja de ``_TAMANO_MINIMO_FUENTE`` (ver
+        ``_tamano_fuente()``):
 
         * ``_fuente``, para los nombres de las localizaciones: 24 a escala 1.
         * ``_fuente_pequena``, para el resto de etiquetas y la ayuda emergente: 20

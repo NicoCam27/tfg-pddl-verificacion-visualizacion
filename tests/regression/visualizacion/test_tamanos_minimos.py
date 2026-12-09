@@ -9,6 +9,7 @@ import pygame
 from regression.visualizacion.escenario_visual import (
     EscenarioDeDibujo,
     EscenarioDePanelLateral,
+    evento_raton,
 )
 from simulador_pddl.visualizacion.panel_control import (
     PanelControl,
@@ -67,8 +68,10 @@ class TestLadoMinimoPulsable(EscenarioDePanelLateral):
         ancho, alto = _ANCHO_MINIMO, _ALTO_MINIMO
         control = PanelControl(ancho, alto)
         lateral = PanelLateral(ancho, alto, control._alto_panel)
-        lateral._gestionar_evento(self.clic_en(lateral))
-        lateral._dibujar(self.renderizador._pantalla, self.simulacion)
+        lateral._gestionar_evento(
+            evento_raton(pygame.MOUSEBUTTONDOWN, lateral._boton._rectangulo.center)
+        )
+        lateral._dibujar(pygame.Surface((ancho, alto)), self.mundo._simulacion)
 
         pulsables = {
             "botón del panel lateral": lateral._boton._rectangulo,

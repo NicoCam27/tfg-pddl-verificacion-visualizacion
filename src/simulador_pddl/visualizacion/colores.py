@@ -41,6 +41,6 @@ _COLOR_FALLO = (200, 30, 30)
 # ejecutable, que no tiene objetivos con los que juzgarlo, o una acción en
 # ejecución, que aún no ha terminado.
 _COLOR_NEUTRO = (50, 100, 200)
-# Algo que todavía no ha empezado o no se ha decidido: un objetivo pendiente o
-# una acción sin empezar.
+# Algo que todavía no ha empezado o no se ha decidido: un plan sin empezar, un
+# objetivo pendiente o una acción sin empezar.
 _COLOR_PENDIENTE = (150, 150, 155)

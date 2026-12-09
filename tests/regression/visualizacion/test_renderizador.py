@@ -2117,7 +2117,7 @@ class TestTamanoDeLaVentana(EscenarioDeDibujo):
     ) -> None:
         """Comprueba que tras un cambio de tamaño el mundo ocupa la ventana nueva.
 
-        La ventana pasa de 1000 por 700 píxeles a 1600 por 900. Lo reservado antes
+        La ventana pasa de su tamaño por defecto a 1600 por 900. Lo reservado antes
         para los dos paneles se sigue reservando después.
         """
         self.reservar_los_dos_paneles()

@@ -12,6 +12,7 @@ import pygame
 from regression.apoyo.contenidos_y_localizaciones import COMIDA, DEPOSITO
 from regression.visualizacion.escenario_visual import (
     TAMANO_VENTANA,
+    Lienzo,
     crear_mundo_con_dos_brazos,
     crear_mundo_de_entrega,
     evento_raton,
@@ -39,26 +40,6 @@ OTROS_BOTONES_DEL_RATON = (
     pygame.BUTTON_WHEELUP,
     pygame.BUTTON_WHEELDOWN,
 )
-
-
-class Lienzo(pygame.Surface):
-    """Una superficie que apunta cada imagen que se pega en ella, y dónde.
-
-    El panel prepara cada texto como una imagen y la pega en la pantalla: así se
-    sabe en qué sitio queda cada uno.
-    """
-
-    def __init__(self, tamano: tuple[int, int]) -> None:
-        super().__init__(tamano)
-        self.pegadas: list[tuple[pygame.Surface, pygame.Rect]] = []
-
-    def blit(self, source: Any, dest: Any, *args: Any, **kwargs: Any) -> pygame.Rect:
-        """Pega ``source`` en ``dest`` y lo apunta con el rectángulo que ocupa."""
-        # ``dest`` es una esquina superior izquierda o un rectángulo que empieza
-        # en ella.
-        esquina = dest.topleft if isinstance(dest, pygame.Rect) else dest
-        self.pegadas.append((source, source.get_rect(topleft=esquina)))
-        return super().blit(source, dest, *args, **kwargs)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -131,7 +112,7 @@ class EscenarioDePanelDeControl(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        """Crea el mundo y el panel, en una ventana de 1000 por 700 píxeles."""
+        """Crea el mundo y el panel, en la ventana por defecto."""
         pygame.init()
         self.addCleanup(pygame.quit)
         self.mundo = crear_mundo_de_entrega()
@@ -222,7 +203,7 @@ class EscenarioDePanelDeControl(unittest.TestCase):
 
         textos = [
             (texto, rectangulo)
-            for imagen, rectangulo in lienzo.pegadas
+            for imagen, rectangulo, _ in lienzo.pegadas
             for imagen_del_texto, texto in texto_de
             if imagen is imagen_del_texto
         ]
@@ -292,9 +273,7 @@ class TestBotonesDelPanelDeControl(EscenarioDePanelDeControl):
         for boton_raton in OTROS_BOTONES_DEL_RATON:
             with self.subTest(boton_raton=boton_raton):
                 self.control._gestionar_evento(
-                    pygame.event.Event(
-                        pygame.MOUSEBUTTONDOWN, pos=centro, button=boton_raton
-                    )
+                    evento_raton(pygame.MOUSEBUTTONDOWN, centro, boton_raton)
                 )
 
                 self.assertFalse(self.control._reproduciendo)
@@ -459,9 +438,7 @@ class TestDeslizadorDeVelocidad(EscenarioDePanelDeControl):
         for boton_raton in OTROS_BOTONES_DEL_RATON:
             with self.subTest(boton_raton=boton_raton):
                 self.control._gestionar_evento(
-                    pygame.event.Event(
-                        pygame.MOUSEBUTTONDOWN, pos=self.marcas[-1], button=boton_raton
-                    )
+                    evento_raton(pygame.MOUSEBUTTONDOWN, self.marcas[-1], boton_raton)
                 )
                 self.mover_raton_a(self.marcas[0])
 
@@ -527,9 +504,7 @@ class TestDeslizadorDeVelocidad(EscenarioDePanelDeControl):
         self.clic_en(self.marcas[2])
 
         self.control._gestionar_evento(
-            pygame.event.Event(
-                pygame.MOUSEBUTTONUP, pos=self.marcas[2], button=pygame.BUTTON_RIGHT
-            )
+            evento_raton(pygame.MOUSEBUTTONUP, self.marcas[2], pygame.BUTTON_RIGHT)
         )
         self.mover_raton_a(self.marcas[5])
 
@@ -863,7 +838,7 @@ class TestTamanoDelPanelDeControl(EscenarioDePanelDeControl):
         """Comprueba que un cambio de tamaño no pausa ni cambia la velocidad.
 
         La simulación se está reproduciendo a la velocidad más rápida cuando la
-        ventana pasa de 1000 por 700 píxeles a 1600 por 900.
+        ventana pasa de su tamaño por defecto a 1600 por 900.
         """
         self.clic_en_boton("reproducir")
         ultima_marca = self.dibujar_panel().marcas()[-1]

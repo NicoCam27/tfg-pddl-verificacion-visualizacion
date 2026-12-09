@@ -32,11 +32,10 @@ _LADO_MINIMO_PULSABLE = 24
 # texto se lea con la ventana al mínimo.
 _TAMANO_MINIMO_FUENTE = 18
 
-# Límites de la escala de la ventana (ver _escala_ventana()). Por debajo de la
-# mínima encogerían las medidas que no tienen un mínimo propio, y por encima de la
-# máxima todo crecería sin necesidad.
+# El límite inferior de la escala de la ventana (ver _escala_ventana()). Por debajo
+# encogerían las medidas que no tienen un mínimo propio. No hay límite superior:
+# en una ventana grande todo crece en la misma proporción.
 _ESCALA_MINIMA = 0.6
-_ESCALA_MAXIMA = 1.8
 
 # Los colores del botón. Los que comparte con otras partes de la ventana están en
 # colores.py.
@@ -62,15 +61,15 @@ def _escala_ventana(ancho_ventana: int, alto_ventana: int) -> float:
     """Devuelve cuánto escalar los tamaños de diseño para una ventana de ese tamaño.
 
     Es el menor de los dos cocientes respecto a la ventana por defecto, el del
-    ancho y el del alto, para que todo quepa en las dos direcciones, limitado
-    entre ``_ESCALA_MINIMA`` y ``_ESCALA_MAXIMA``. Vale para el mundo y para los
-    dos paneles: así los paneles ocupan la misma parte de la ventana a cualquier
-    tamaño, también en una ventana ancha y baja.
+    ancho y el del alto, para que todo quepa en las dos direcciones, y nunca
+    menos que ``_ESCALA_MINIMA``. Vale para el mundo y para los dos paneles: así
+    los paneles ocupan la misma parte de la ventana a cualquier tamaño, también
+    en una ventana ancha y baja.
     """
     escala_sin_limitar = min(
         ancho_ventana / _ANCHO_POR_DEFECTO, alto_ventana / _ALTO_POR_DEFECTO
     )
-    return max(_ESCALA_MINIMA, min(_ESCALA_MAXIMA, escala_sin_limitar))
+    return max(_ESCALA_MINIMA, escala_sin_limitar)
 
 
 def _tamano_fuente(tamano_diseno: int, escala: float) -> int:

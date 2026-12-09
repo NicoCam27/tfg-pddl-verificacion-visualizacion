@@ -57,12 +57,15 @@ _COLOR_PESTANA = (200, 200, 207)
 _COLOR_PESTANA_ELEGIDA = (245, 245, 248)
 _COLOR_FILA_BAJO_RATON = (240, 240, 245)
 
-# El estado del plan mientras no ha terminado ni ha fallado ninguna acción. No es
-# un veredicto: el de un plan sin terminar sería siempre "INCOMPLETO".
+# Los dos estados del plan mientras no ha terminado ni ha fallado ninguna acción.
+# No son veredictos: el de un plan sin terminar sería siempre "INCOMPLETO". Está sin
+# empezar en el instante 0, antes de que empiece ninguna acción, y después, en curso.
+_PLAN_SIN_EMPEZAR = "SIN EMPEZAR"
 _EN_CURSO = "EN CURSO"
 
 # El color de cada estado del plan.
 _COLORES_ESTADO: dict[str, _Color] = {
+    _PLAN_SIN_EMPEZAR: _COLOR_PENDIENTE,
     _EN_CURSO: (110, 110, 120),
     InformeVerificacion.VALIDO: _COLOR_EXITO,
     InformeVerificacion.NO_RESUELVE: _COLOR_AVISO,
@@ -71,7 +74,7 @@ _COLORES_ESTADO: dict[str, _Color] = {
 }
 
 # Cómo va cada objetivo, que se muestra con su color. Un objetivo que todavía no
-# se ha cumplido no cuenta como no logrado mientras el plan sigue en curso: está
+# se ha cumplido no cuenta como no logrado mientras el plan puede seguir: está
 # pendiente hasta que el plan termina o falla.
 _PENDIENTE = "pendiente"
 _CUMPLIDO = "cumplido"
@@ -122,15 +125,20 @@ _RADIO_ESQUINA_FILA = 4
 _RADIO_ESQUINA_CUADRADO_FILA = 3
 
 
-def _estado_del_plan(informe: InformeVerificacion) -> str:
+def _estado_del_plan(simulacion: Simulacion, informe: InformeVerificacion) -> str:
     """Devuelve el estado del plan que muestra el panel.
 
-    Es ``"EN CURSO"`` mientras el plan no ha terminado y no ha fallado ninguna
-    acción. En otro caso, es el veredicto del informe.
+    Si el plan ha terminado o ha fallado una acción, es el veredicto del informe.
+    Si no, es ``"SIN EMPEZAR"`` en el instante 0, mientras no ha empezado ninguna
+    acción (al abrir la ventana y al reiniciar), y ``"EN CURSO"`` después.
     """
-    if informe.ejecutable and not informe.completado:
-        return _EN_CURSO
-    return informe.veredicto
+    if not informe.ejecutable or informe.completado:
+        return informe.veredicto
+    if simulacion._tiempo_simulacion == 0 and not any(
+        accion.iniciada for accion in simulacion._acciones
+    ):
+        return _PLAN_SIN_EMPEZAR
+    return _EN_CURSO
 
 
 def _texto_tiempo(simulacion: Simulacion) -> str:
@@ -151,14 +159,14 @@ def _clase_objetivo(estado: EstadoObjetivo, informe: InformeVerificacion) -> str
 
     Un objetivo que se cumple está cumplido, y uno que se cumplió y después se
     deshizo está roto, aunque el plan haya terminado. Uno que nunca se ha cumplido
-    está pendiente mientras el plan sigue en curso, y no logrado cuando termina o
-    falla.
+    está pendiente mientras el plan no ha terminado ni ha fallado, y no logrado
+    después.
     """
     if estado.cumplido:
         return _CUMPLIDO
     if estado.roto_en is not None:
         return _ROTO
-    if _estado_del_plan(informe) == _EN_CURSO:
+    if informe.ejecutable and not informe.completado:
         return _PENDIENTE
     return _NO_LOGRADO
 
@@ -321,9 +329,6 @@ class PanelLateral:
         alto_panel_control: El alto del panel de control, en píxeles.
     """
 
-    # El panel mide esta parte del ancho de la ventana (ver _redimensionar()).
-    _PROPORCION_ANCHO = 0.3
-
     def __init__(
         self, ancho_ventana: int, alto_ventana: int, alto_panel_control: int
     ) -> None:
@@ -382,9 +387,9 @@ class PanelLateral:
         self._ancho_barra = int(10 * escala)
 
         # El ancho del panel es, como sus demás medidas, un valor de diseño escalado:
-        # 480 píxeles a escala 1, así que crece con su texto. Pero nunca ocupa más de
-        # una parte del ancho de la ventana, para que el resto quede para el mundo.
-        ancho_panel = int(min(480 * escala, ancho_ventana * self._PROPORCION_ANCHO))
+        # 420 píxeles a escala 1, 30 % del ancho por defecto de la ventana.
+        # Así crece con su texto.
+        ancho_panel = int(420 * escala)
         self._rectangulo = pygame.Rect(
             ancho_ventana - ancho_panel,
             0,
@@ -392,7 +397,7 @@ class PanelLateral:
             alto_ventana - alto_panel_control,
         )
 
-        ancho_boton = int(150 * escala)
+        ancho_boton = int(160 * escala)
         alto_boton = max(_LADO_MINIMO_PULSABLE, int(34 * escala))
         tamano_fuente_boton = _tamano_fuente(21, escala)
         tamano_fuente_texto = _tamano_fuente(21, escala)
@@ -562,7 +567,9 @@ class PanelLateral:
         # El tiempo simulado
         y = self._dibujar_linea(pantalla, _texto_tiempo(simulacion), x, y, ancho_texto)
         # El estado del plan
-        y = self._dibujar_estado(pantalla, _estado_del_plan(informe), x, y, ancho_texto)
+        y = self._dibujar_estado(
+            pantalla, _estado_del_plan(simulacion, informe), x, y, ancho_texto
+        )
         # Cuántos objetivos se cumplen
         y = self._dibujar_linea(pantalla, _texto_objetivos(informe), x, y, ancho_texto)
         # Las pestañas
