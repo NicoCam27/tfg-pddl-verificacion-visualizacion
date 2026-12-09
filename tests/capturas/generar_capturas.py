@@ -299,7 +299,8 @@ def _clic_en(rectangulo: pygame.Rect) -> pygame.event.Event:
 
 def main() -> None:
     """Guarda la captura de cada escenario en el directorio que se da al script."""
-    analizador_argumentos = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    descripcion = __doc__.splitlines()[0]  # pyright: ignore[reportOptionalMemberAccess]
+    analizador_argumentos = argparse.ArgumentParser(description=descripcion)
     analizador_argumentos.add_argument(
         "directorio", type=Path, help="el directorio en el que se guardan las capturas"
     )
