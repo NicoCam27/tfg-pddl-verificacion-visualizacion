@@ -152,7 +152,9 @@ def crear_mundo_que_no_resuelve() -> Mundo:
 
 # El instante 4 es la mitad del ``MoverTransportador`` del mundo completo, que va
 # de t=3 a t=5: el dron lleva el transportador con una caja dentro, y otra caja
-# en el otro brazo.
+# en el otro brazo. El instante 5.5 es la mitad del ``SacarCajaDeTransportador``,
+# que va de t=5 a t=6: la caja ya no está dentro del transportador, pero sigue
+# ocupando su hueco hasta que termina la descarga.
 ESCENARIOS = (
     Escenario("plan_valido", crear_mundo_completo),
     Escenario("accion_en_curso", crear_mundo_completo, instante=4),
@@ -170,6 +172,12 @@ ESCENARIOS = (
         instante=4,
         pestana="Objetos",
         raton_sobre_el_transportador=True,
+    ),
+    Escenario(
+        "descarga_en_curso",
+        crear_mundo_completo,
+        instante=5.5,
+        pestana="Objetos",
     ),
     Escenario("objetos_al_terminar", crear_mundo_completo, pestana="Objetos"),
     Escenario(
