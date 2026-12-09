@@ -294,6 +294,8 @@ El informe indica el veredicto en `informe.veredicto`:
 | `INCOMPLETO` | La simulación se detuvo antes de terminar el plan (por ejemplo, al cerrar la ventana o con `avanzar_hasta()`). |
 | `NO EJECUTABLE` | Una acción no se pudo aplicar: el plan no es ejecutable. |
 
+Cada veredicto es también una constante de `InformeVerificacion` (`VALIDO`, `NO_RESUELVE`, `EJECUTABLE`, `INCOMPLETO` y `NO_EJECUTABLE`), para compararlo sin escribir el texto a mano: `informe.veredicto == InformeVerificacion.NO_RESUELVE`.
+
 Además, el informe ofrece:
 
 - `informe.es_valido`: `True` solo si el veredicto es `VÁLIDO`.

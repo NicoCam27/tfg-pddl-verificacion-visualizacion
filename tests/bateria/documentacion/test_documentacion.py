@@ -16,6 +16,9 @@ ventana ya la prueba ``visualizacion/test_ventana.py``. Aquí importa que el eje
 construye un plan válido y que llama a la biblioteca como permite su API. La
 sustitución conserva la firma del método, así que una llamada con argumentos que
 ya no existen sigue fallando.
+
+Las dos últimas comprueban qué nombres exporta el paquete: son los que su
+docstring le dice al usuario que puede importar.
 """
 
 from __future__ import annotations
@@ -29,12 +32,45 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+import simulador_pddl
 from simulador_pddl import InformeVerificacion, Mundo
 
 # La raíz del repositorio: este fichero está en tests/bateria/documentacion/.
 RAIZ = Path(__file__).resolve().parents[3]
 README = RAIZ / "README.md"
 
+
+# Lo que el usuario recibe con ``from simulador_pddl import *``.
+NOMBRES_PUBLICOS = {
+    # Objetos
+    "Localizacion",
+    "Dron",
+    "Brazo",
+    "Caja",
+    "Contenido",
+    "Persona",
+    "Transportador",
+    # Acciones, con su clase base
+    "Accion",
+    "Mover",
+    "CogerCaja",
+    "EntregarCaja",
+    "Soltar",
+    "CogerTransportador",
+    "SoltarTransportador",
+    "MoverTransportador",
+    "PonerCajaEnTransportador",
+    "SacarCajaDeTransportador",
+    # Objetivos, con su clase base
+    "Objetivo",
+    "PersonaTieneContenido",
+    "DronEnLocalizacion",
+    "TransportadorEnLocalizacion",
+    # El mundo y su informe
+    "Mundo",
+    "InformeVerificacion",
+    "EstadoObjetivo",
+}
 
 # El veredicto esperado de cada script de un solo plan.
 VEREDICTOS = {
@@ -182,3 +218,23 @@ class TestScriptsDeEjemplo(unittest.TestCase):
         for comprobacion, veredicto in veredictos.items():
             with self.subTest(comprobacion=comprobacion):
                 self.assertIn(f"{comprobacion}\nVeredicto: {veredicto}\n", salida)
+
+
+class TestNombresPublicos(unittest.TestCase):
+    """Lo que el usuario importa desde ``simulador_pddl``."""
+
+    def test_el_paquete_exporta_solo_lo_que_usa_el_usuario(self) -> None:
+        """Comprueba que el paquete exporta ``NOMBRES_PUBLICOS`` y nada más.
+
+        Son los objetos, las acciones, los objetivos, ``Mundo`` y su informe. Una
+        clase que el usuario no maneja, como ``Simulacion``, no está: si se
+        exportara, o si dejara de exportarse alguna de las otras, la prueba falla.
+        """
+        self.assertEqual(set(simulador_pddl.__all__), NOMBRES_PUBLICOS)
+
+    def test_el_docstring_del_paquete_nombra_todo_lo_que_exporta(self) -> None:
+        """Comprueba que el docstring del paquete nombra cada nombre público."""
+        docstring = simulador_pddl.__doc__ or ""
+        for nombre in sorted(NOMBRES_PUBLICOS):
+            with self.subTest(nombre=nombre):
+                self.assertRegex(docstring, rf"\b{nombre}\b")
