@@ -225,7 +225,8 @@ def _detalles_transportador(transportador: Transportador) -> list[str]:
     """Devuelve las líneas que se muestran debajo de un transportador.
 
     Dicen dónde está, qué dron lo lleva y con qué brazo, y las cajas que tiene
-    dentro, junto a cuántas son y su capacidad.
+    dentro, junto a cuántas son y su capacidad. Mientras se mete o se saca una
+    caja, otra línea la nombra: ocupa un hueco sin estar dentro.
     """
     propietario = transportador.propietario_actual
     brazo = transportador.brazo_actual
@@ -237,11 +238,19 @@ def _detalles_transportador(transportador: Transportador) -> list[str]:
         llevado = f"Lo lleva {_con_articulo(propietario)} con {_con_articulo(brazo)}"
     cajas = transportador.cajas_dentro
     nombres_cajas = ", ".join(_describir_caja(caja) for caja in cajas)
-    return [
+    lineas = [
         f"En {transportador.localizacion.nombre}",
         llevado,
         f"Cajas ({len(cajas)}/{transportador.capacidad}): {nombres_cajas or 'ninguna'}",
     ]
+    for titulo, cajas_en_curso in (
+        ("Entrando", transportador.cajas_entrantes),
+        ("Saliendo", transportador.cajas_salientes),
+    ):
+        if cajas_en_curso:
+            nombres = ", ".join(_describir_caja(caja) for caja in cajas_en_curso)
+            lineas.append(f"{titulo}: {nombres}")
+    return lineas
 
 
 def _detalles_caja(caja: Caja) -> list[str]:

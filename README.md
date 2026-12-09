@@ -140,7 +140,7 @@ Este ejemplo y otros cuatro están en el directorio `tests/` (`ejemplo_basico.py
 | `Persona` | `Persona(nombre, localizacion, necesidades)` | Una persona, con lo que necesita: un contenido o una lista de contenidos distintos. Sin `necesidades`, no necesita nada. |
 | `Transportador` | `Transportador(nombre, localizacion, capacidad)` | Un transportador en el que caben `capacidad` cajas. Un problema puede no tener ninguno. |
 
-Cada objeto ofrece en propiedades de solo lectura los datos con los que se creó (por ejemplo `caja.contenido` o `transportador.capacidad`) y su estado actual, que cambia al ejecutar el plan: por ejemplo `dron.localizacion`, `brazo.caja`, `caja.estado`, `persona.necesidades` (lo que aún necesita), `persona.cajas_poseidas` o `transportador.cajas_dentro`.
+Cada objeto ofrece en propiedades de solo lectura los datos con los que se creó (por ejemplo `caja.contenido` o `transportador.capacidad`) y su estado actual, que cambia al ejecutar el plan: por ejemplo `dron.localizacion`, `brazo.caja`, `caja.estado`, `persona.necesidades` (lo que aún necesita), `persona.cajas_poseidas` o `transportador.cajas_dentro`. Mientras se mete o se saca una caja de un transportador, la caja ocupa un hueco sin estar dentro: está en `transportador.cajas_entrantes` o en `transportador.cajas_salientes`.
 
 ### Acciones
 

@@ -190,8 +190,8 @@ class TestFasesDeLasAcciones(unittest.TestCase):
     def test_poner_caja_en_transportador_mete_la_caja_al_terminar(self) -> None:
         """Comprueba las fases de ``PonerCajaEnTransportador``, de t=2 a t=4.
 
-        Al empezar se reserva un hueco del transportador, que no se ve en sus
-        propiedades. La caja pasa del brazo al transportador al final.
+        Al empezar se reserva un hueco del transportador: la caja está en
+        ``cajas_entrantes``. Pasa del brazo al transportador al final.
         """
         mundo = self.crear_mundo(
             [
@@ -202,13 +202,15 @@ class TestFasesDeLasAcciones(unittest.TestCase):
             ]
         )
 
-        # Antes de la acción y a mitad: nada cambia a la vista al empezar.
-        for instante in (1.5, 3):
+        # Antes de la acción y a mitad: el brazo sigue sujetando la caja, y a
+        # mitad el transportador ya le guarda un hueco.
+        for instante, entrantes in ((1.5, []), (3, [self.caja])):
             mundo.avanzar_hasta(instante)
             with self.subTest(instante=instante):
                 self.assertIs(self.brazo.caja, self.caja)
                 self.assertIs(self.caja.propietario_actual, self.dron)
                 self.assertEqual(self.transportador.cajas_dentro, [])
+                self.assertEqual(self.transportador.cajas_entrantes, entrantes)
 
         informe = mundo.avanzar_hasta(math.inf)
 
@@ -216,14 +218,16 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         self.assertIsNone(self.brazo.caja)
         self.assertIs(self.caja.propietario_actual, self.transportador)
         self.assertEqual(self.transportador.cajas_dentro, [self.caja])
+        self.assertEqual(self.transportador.cajas_entrantes, [])
 
     def test_sacar_caja_de_transportador_la_saca_al_empezar_y_la_sujeta_al_terminar(
         self,
     ) -> None:
         """Comprueba las fases de ``SacarCajaDeTransportador``, de t=3 a t=5.
 
-        Al empezar, la caja sale del transportador y pasa a ser del dron. El brazo
-        no la sujeta hasta el final.
+        Al empezar, la caja sale del transportador y pasa a ser del dron, pero
+        sigue ocupando su hueco: está en ``cajas_salientes``. El brazo no la
+        sujeta hasta el final.
         """
         mundo = self.crear_mundo(
             [
@@ -240,6 +244,7 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         mundo.avanzar_hasta(2.5)
 
         self.assertEqual(self.transportador.cajas_dentro, [self.caja])
+        self.assertEqual(self.transportador.cajas_salientes, [])
         self.assertIs(self.caja.propietario_actual, self.transportador)
         self.assertIsNone(self.brazo.caja)
         self.assertIsNone(self.brazo.transportador)
@@ -247,6 +252,7 @@ class TestFasesDeLasAcciones(unittest.TestCase):
         mundo.avanzar_hasta(4)
 
         self.assertEqual(self.transportador.cajas_dentro, [])
+        self.assertEqual(self.transportador.cajas_salientes, [self.caja])
         self.assertIs(self.caja.propietario_actual, self.dron)
         self.assertIsNone(self.brazo.caja)
         self.assertIsNone(self.brazo.transportador)
@@ -255,6 +261,7 @@ class TestFasesDeLasAcciones(unittest.TestCase):
 
         self.assertTrue(informe.ejecutable, informe.error)
         self.assertEqual(self.transportador.cajas_dentro, [])
+        self.assertEqual(self.transportador.cajas_salientes, [])
         self.assertIs(self.caja.propietario_actual, self.dron)
         self.assertIs(self.brazo.caja, self.caja)
         self.assertIsNone(self.brazo.transportador)

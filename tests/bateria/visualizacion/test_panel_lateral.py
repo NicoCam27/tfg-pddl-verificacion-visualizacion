@@ -1061,6 +1061,42 @@ class TestListaDeObjetos(EscenarioDePanelLateral):
             ],
         )
 
+    def test_un_transportador_nombra_la_caja_que_se_esta_metiendo(self) -> None:
+        """Comprueba la línea de la caja que tiene un hueco reservado.
+
+        En t=1.5 el dron está metiendo caja1: todavía no está dentro, pero ya
+        ocupa uno de los dos huecos.
+        """
+        self.mundo.avanzar_hasta(1.5)
+
+        self.assertEqual(
+            self.detalles_de("transportador1"),
+            [
+                "En deposito",
+                "No lo lleva ningún dron",
+                "Cajas (0/2): ninguna",
+                "Entrando: caja1 (comida)",
+            ],
+        )
+
+    def test_un_transportador_nombra_la_caja_que_se_esta_sacando(self) -> None:
+        """Comprueba la línea de la caja que sigue ocupando su hueco.
+
+        En t=5.5 el dron está sacando caja1: ya no está dentro, pero ocupa su
+        hueco hasta que termina la descarga.
+        """
+        self.mundo.avanzar_hasta(5.5)
+
+        self.assertEqual(
+            self.detalles_de("transportador1"),
+            [
+                "En localizacion1",
+                "No lo lleva ningún dron",
+                "Cajas (0/2): ninguna",
+                "Saliendo: caja1 (comida)",
+            ],
+        )
+
     def test_la_fila_de_una_caja_sin_coger_dice_que_esta_disponible(self) -> None:
         """Comprueba las líneas de una caja antes de empezar."""
         self.assertEqual(

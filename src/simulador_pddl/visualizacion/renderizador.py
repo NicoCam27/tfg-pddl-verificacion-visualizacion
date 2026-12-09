@@ -413,7 +413,7 @@ class Renderizador:
         la sujeta ``at end``: sin esto, la caja se dibujaría en la localización
         mientras dura la descarga, un sitio al que nunca va.
         """
-        return transportador.cajas_dentro + transportador._cajas_salientes
+        return transportador.cajas_dentro + transportador.cajas_salientes
 
     def _caja_en_transportador(
         self, caja: Caja, transportadores: list[Transportador]

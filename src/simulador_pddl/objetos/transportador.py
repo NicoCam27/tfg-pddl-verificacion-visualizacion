@@ -23,10 +23,11 @@ class Transportador:
     estar suelto en una localización o sujeto por el brazo de un dron
     (``propietario_actual`` es el dron y ``brazo_actual``, el brazo). Mientras un
     brazo lo sujeta, no se pueden meter cajas en él ni sacarlas. Mientras se mete
-    o se saca una caja, no se puede coger. Se mueve con el dron que lo lleva, así
-    que siempre tiene una localización. Se compara por identidad, así que las
-    acciones y los objetivos tienen que usar este mismo objeto, no otro creado
-    con el mismo nombre.
+    o se saca una caja, no se puede coger, y la caja ocupa un hueco sin estar
+    dentro (``cajas_entrantes`` y ``cajas_salientes``). Se mueve con el dron que
+    lo lleva, así que siempre tiene una localización. Se compara por identidad,
+    así que las acciones y los objetivos tienen que usar este mismo objeto, no
+    otro creado con el mismo nombre.
 
     Args:
         nombre: El nombre del transportador en el dominio.
@@ -260,6 +261,24 @@ class Transportador:
         su hueco hasta que termina la descarga.
         """
         return list(self._cajas_dentro)
+
+    @property
+    def cajas_entrantes(self) -> list[Caja]:
+        """Las cajas que se están metiendo, como copia de la lista interna.
+
+        Son las de un ``PonerCajaEnTransportador`` que ha empezado y no ha
+        terminado: siguen en el brazo, pero ya tienen un hueco reservado.
+        """
+        return list(self._cajas_entrantes)
+
+    @property
+    def cajas_salientes(self) -> list[Caja]:
+        """Las cajas que se están sacando, como copia de la lista interna.
+
+        Son las de un ``SacarCajaDeTransportador`` que ha empezado y no ha
+        terminado: ya no están dentro, pero ocupan su hueco hasta el final.
+        """
+        return list(self._cajas_salientes)
 
     @property
     def propietario_actual(self) -> Dron | None:

@@ -405,10 +405,11 @@ class TestObjetosDeSoloLectura(unittest.TestCase):
     def test_las_listas_que_devuelve_un_objeto_son_copias(self) -> None:
         """Comprueba que cada propiedad que devuelve una lista devuelve una copia.
 
-        ``brazos``, ``necesidades``, ``cajas_poseidas`` y ``cajas_dentro`` son
-        propiedades de solo lectura que devuelven una copia de la lista interna del
-        objeto, así que cambiar esa copia no cambia el objeto. Así, el estado de un
-        objeto solo lo cambia la biblioteca al ejecutar un plan.
+        ``brazos``, ``necesidades``, ``cajas_poseidas``, ``cajas_dentro``,
+        ``cajas_entrantes`` y ``cajas_salientes`` son propiedades de solo lectura
+        que devuelven una copia de la lista interna del objeto, así que cambiar esa
+        copia no cambia el objeto. Así, el estado de un objeto solo lo cambia la
+        biblioteca al ejecutar un plan.
         """
         izquierda = Brazo("izquierda")
         dron = Dron("dron1", DEPOSITO, [izquierda])
@@ -420,11 +421,15 @@ class TestObjetosDeSoloLectura(unittest.TestCase):
         persona.necesidades.append(MEDICINA)
         persona.cajas_poseidas.append(caja)
         transportador.cajas_dentro.append(caja)
+        transportador.cajas_entrantes.append(caja)
+        transportador.cajas_salientes.append(caja)
 
         self.assertEqual(dron.brazos, [izquierda])
         self.assertEqual(persona.necesidades, [COMIDA])
         self.assertEqual(persona.cajas_poseidas, [])
         self.assertEqual(transportador.cajas_dentro, [])
+        self.assertEqual(transportador.cajas_entrantes, [])
+        self.assertEqual(transportador.cajas_salientes, [])
 
 
 class TestStrObjetos(unittest.TestCase):
