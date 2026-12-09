@@ -354,10 +354,16 @@ Las pruebas necesitan, además de la biblioteca, las herramientas de desarrollo 
 pip install -e . --group dev
 ```
 
-El directorio `tests/bateria/` contiene la batería de pruebas de regresión, que conviene ejecutar después de cada cambio en la biblioteca:
+El directorio `tests/bateria/` contiene la batería de pruebas, que conviene ejecutar después de cada cambio en la biblioteca:
 
 ```bash
 python -m unittest discover -s tests/bateria -t tests -p "test_*.py"
+```
+
+Las pruebas están organizadas por capas, con un directorio por cada paquete de la biblioteca (`objetos/`, `acciones/`, `objetivos/`, `simulacion/`, `mundo/` y `visualizacion/`), más `sistema/`, con planes completos, y `documentacion/`, que comprueba los ejemplos de este README. Para ejecutar solo una capa:
+
+```bash
+python -m unittest discover -s tests/bateria/acciones -t tests -p "test_*.py"
 ```
 
 ## Tecnologías utilizadas
@@ -384,7 +390,7 @@ tfg-pddl-verificacion-visualizacion/
 │       ├── __init__.py
 │       └── tipos_basicos.py  Comprobaciones de los tipos básicos (int, float, str), comunes a todo el paquete
 ├── tests/
-│   ├── bateria/              Pruebas de regresión
+│   ├── bateria/              Batería de pruebas, por capas
 │   └── ...                   Ejemplos de uso
 ├── README.md
 ├── pyproject.toml

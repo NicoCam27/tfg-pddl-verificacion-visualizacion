@@ -1,22 +1,24 @@
-"""bateria: La batería de pruebas de regresión de ``simulador_pddl``.
+"""bateria: La batería de pruebas de ``simulador_pddl``.
 
 Se ejecuta desde la raíz del repositorio después de cada cambio en la
 biblioteca, para comprobar que todo sigue funcionando como se espera:
 
     python -m unittest discover -s tests/bateria -t tests -p "test_*.py"
 
-Las pruebas cubren:
+Las pruebas están repartidas por capas, con un directorio por cada paquete de la
+biblioteca y dos más:
 
-    - la construcción de objetos, acciones y objetivos, y los errores que se
-      lanzan con argumentos incorrectos;
-    - cada acción de principio a fin y la semántica ``at start`` / ``at end``,
-      con las reglas sobre acciones que se solapan en el tiempo;
-    - los planes clásicos y que el veredicto no dependa de la duración de los tics;
-    - los veredictos de ``InformeVerificacion`` y el seguimiento de los
-      objetivos;
-    - ``str()`` y ``repr()`` de los objetos, las acciones, los objetivos y los
-      informes, y la descripción automática de las acciones;
-    - la simulación visual con pygame, sin pantalla;
-    - los planes de planificadores reales, cuando existe el directorio privado
-      ``tests/tests_private/real_tests/``.
+    - ``objetos/``, ``acciones/`` y ``objetivos/``: la construcción de cada
+      clase, los errores con argumentos incorrectos y sus textos; en las
+      acciones, además, cada efecto en su fase ``at start`` o ``at end``;
+    - ``simulacion/``: lo que se rechaza al construir el problema, el avance
+      del tiempo, el orden de los sucesos, las acciones que se solapan, el
+      reinicio y el informe con su veredicto;
+    - ``mundo/``: lo que hace ``Mundo`` por sí mismo;
+    - ``visualizacion/``: la ventana de pygame, sin pantalla;
+    - ``sistema/``: planes completos por la API pública, entre ellos los de
+      planificadores reales y los generados al azar;
+    - ``documentacion/``: los ejemplos y los valores que se enseñan al usuario.
+
+``apoyo/`` no tiene pruebas: reúne lo que comparten varias capas.
 """
