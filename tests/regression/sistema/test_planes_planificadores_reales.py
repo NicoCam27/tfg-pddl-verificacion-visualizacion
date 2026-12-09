@@ -15,19 +15,19 @@ de pygame, no se ejecuta porque los scripts se cargan con otro ``run_name``.
 
 Se espera ``"VÁLIDO"``, salvo en el script que define ``veredicto_esperado``: el
 plan de un dominio mal planteado se traduce sin retocarlo, y la biblioteca debe
-detectar el error.
+detectar el error. Ese script define también ``error_esperado``, con la acción
+que no puede empezar y la que se lo impide, para comprobar que el plan se rechaza
+por lo que está mal en su dominio y no por otro motivo.
 """
 
 from __future__ import annotations
 
-import logging
 import runpy
 import unittest
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from simulador_pddl import Mundo
-from simulador_pddl.simulacion import InformeVerificacion
+from simulador_pddl import InformeVerificacion, Mundo
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,18 +37,11 @@ PLANES_PUBLICOS = Path(__file__).resolve().parent / "planes_reales"
 
 # Los planes de problemas que no se pueden publicar: el directorio no está en el
 # repositorio.
-PRUEBAS_REALES = Path(__file__).resolve().parents[2] / "tests_private" / "real_tests"
+PLANES_PRIVADOS = Path(__file__).resolve().parents[2] / "tests_private" / "real_tests"
 
 
 class TestPlanesPlanificadoresReales(unittest.TestCase):
     """Cada plan traducido de un planificador da el veredicto esperado."""
-
-    def setUp(self) -> None:
-        """Silencia la narración de los drones."""
-        # La narración de los drones (logging) ocuparía miles de líneas: aquí solo
-        # importa el veredicto.
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
 
     def comprobar_planes(
         self, directorio: Path, crear_mundo: Callable[[dict[str, Any]], Mundo]
@@ -56,7 +49,8 @@ class TestPlanesPlanificadoresReales(unittest.TestCase):
         """Comprueba que cada script de ``directorio`` da el veredicto esperado.
 
         El veredicto esperado es ``"VÁLIDO"``, salvo que el script defina
-        ``veredicto_esperado``.
+        ``veredicto_esperado``. Si define ``error_esperado``, el error del informe
+        tiene que contener cada uno de sus textos.
 
         Args:
             directorio: El directorio con los scripts, que se buscan también en sus
@@ -89,15 +83,17 @@ class TestPlanesPlanificadoresReales(unittest.TestCase):
                 informe = mundo.verificar()
 
                 self.assertEqual(informe.veredicto, esperado, informe.resumen())
+                for texto in variables.get("error_esperado", ()):
+                    self.assertIn(texto, informe.error or "")
 
     def test_los_planes_reales_publicos_dan_el_veredicto_esperado(self) -> None:
         """Comprueba que cada script de ``planes_reales/`` da el veredicto esperado."""
         self.comprobar_planes(PLANES_PUBLICOS, lambda plan: plan["mundo"])
 
-    def test_todos_los_planes_reales_dan_el_veredicto_esperado(self) -> None:
+    def test_los_planes_reales_privados_dan_el_veredicto_esperado(self) -> None:
         """Comprueba que cada script de ``real_tests/`` da el veredicto esperado."""
-        if not PRUEBAS_REALES.is_dir():
-            self.skipTest(f"el directorio {PRUEBAS_REALES} no existe")
+        if not PLANES_PRIVADOS.is_dir():
+            self.skipTest(f"el directorio {PLANES_PRIVADOS} no existe")
 
         def crear_mundo(plan: dict[str, Any]) -> Mundo:
             return Mundo(
@@ -112,4 +108,4 @@ class TestPlanesPlanificadoresReales(unittest.TestCase):
                 objetivos=plan["objetivos"],
             )
 
-        self.comprobar_planes(PRUEBAS_REALES, crear_mundo)
+        self.comprobar_planes(PLANES_PRIVADOS, crear_mundo)

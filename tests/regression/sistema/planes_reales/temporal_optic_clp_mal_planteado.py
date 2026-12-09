@@ -98,3 +98,8 @@ mundo = Mundo(
 
 # El dominio está mal planteado: la biblioteca debe rechazar el plan.
 veredicto_esperado = "NO EJECUTABLE"
+# La acción que no puede empezar y la que se lo impide.
+error_esperado = (
+    "Mover(dron=dron1, origen=deposito, destino=loc3,",
+    "CogerCaja(dron=dron1, brazo=derecho1, caja=caja3,",
+)
