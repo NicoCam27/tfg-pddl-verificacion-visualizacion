@@ -36,11 +36,11 @@ RAIZ = Path(__file__).resolve().parents[3]
 README = RAIZ / "README.md"
 
 
-# El veredicto que documenta cada script de un solo plan.
+# El veredicto esperado de cada script de un solo plan.
 VEREDICTOS = {
     "ejemplo_basico.py": InformeVerificacion.VALIDO,
     "ejemplo_transportador.py": InformeVerificacion.VALIDO,
-    "ejemplo_dos_drones_paralelos.py": InformeVerificacion.NO_RESUELVE,
+    "ejemplo_dos_drones_paralelos.py": InformeVerificacion.VALIDO,
 }
 
 
@@ -116,23 +116,28 @@ class TestScriptsDeEjemplo(unittest.TestCase):
     def test_todos_los_scripts_de_ejemplo_tienen_su_prueba(self) -> None:
         """Comprueba que no hay ningún script de ejemplo sin comprobar.
 
-        Las otras dos pruebas de la clase nombran los scripts que ejecutan: uno
+        Las otras tres pruebas de la clase nombran los scripts que ejecutan: uno
         nuevo quedaría fuera sin que nadie lo notara.
         """
         scripts = {script.name for script in (RAIZ / "tests").glob("ejemplo_*.py")}
 
-        self.assertEqual(scripts, {*VEREDICTOS, "ejemplo_varios_planificadores.py"})
+        self.assertEqual(
+            scripts,
+            {*VEREDICTOS, "ejemplo_varios_planificadores.py", "ejemplo_veredictos.py"},
+        )
 
     def test_cada_script_da_el_veredicto_que_dice_su_documentacion(self) -> None:
         """Comprueba que cada script de un solo plan da el veredicto que documenta.
 
-        ``ejemplo_dos_drones_paralelos.py`` suelta una caja en lugar de entregarla
-        a propósito, así que su veredicto es ``"NO RESUELVE"``.
+        El script tiene que dar el veredicto de ``VEREDICTOS``, y su docstring
+        tiene que nombrarlo entre comillas dobles, p. ej. ``"VÁLIDO"``. Las
+        comillas distinguen ``"EJECUTABLE"`` de ``"NO EJECUTABLE"``.
         """
         for nombre, veredicto in VEREDICTOS.items():
             with self.subTest(script=nombre):
                 variables, _ = ejecutar_sin_ventana(RAIZ / "tests" / nombre)
                 self.assertEqual(variables["informe"].veredicto, veredicto)
+                self.assertIn(f'"{veredicto}"', variables["__doc__"])
 
     def test_los_dos_planes_de_varios_planificadores_son_validos(self) -> None:
         """Comprueba que el script imprime ``"VÁLIDO"`` para cada uno de sus planes.
@@ -156,3 +161,24 @@ class TestScriptsDeEjemplo(unittest.TestCase):
                 self.assertIn(
                     f"{plan} - {InformeVerificacion.VALIDO}: {cifras}\n", salida
                 )
+
+    def test_cada_comprobacion_de_veredictos_da_el_suyo(self) -> None:
+        """Comprueba que ``ejemplo_veredictos.py`` da los cinco veredictos.
+
+        El script hace cinco comprobaciones sobre los mismos objetos. Cada vez
+        imprime una línea que dice qué plan ha comprobado y cómo, p. ej.
+        ``plan_valido, sin objetivos``, y debajo el resumen del informe, que
+        empieza por el veredicto. Se comprueban esas dos líneas las cinco veces.
+        """
+        _, salida = ejecutar_sin_ventana(RAIZ / "tests" / "ejemplo_veredictos.py")
+
+        veredictos = {
+            "plan_valido": InformeVerificacion.VALIDO,
+            "plan_que_no_resuelve": InformeVerificacion.NO_RESUELVE,
+            "plan_no_ejecutable": InformeVerificacion.NO_EJECUTABLE,
+            "plan_valido, sin objetivos": InformeVerificacion.EJECUTABLE,
+            "plan_valido, hasta t=2": InformeVerificacion.INCOMPLETO,
+        }
+        for comprobacion, veredicto in veredictos.items():
+            with self.subTest(comprobacion=comprobacion):
+                self.assertIn(f"{comprobacion}\nVeredicto: {veredicto}\n", salida)

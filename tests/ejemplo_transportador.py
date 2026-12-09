@@ -2,8 +2,8 @@
 
 El dron mete las dos cajas en un transportador en el depósito, lleva el
 transportador hasta cada persona, saca su caja y se la entrega, y vuelve al
-depósito. Muestra la simulación en una ventana de pygame e imprime su veredicto al
-cerrarla.
+depósito. Muestra la simulación en una ventana de pygame e imprime su veredicto,
+``"VÁLIDO"``, al cerrarla.
 """
 
 from simulador_pddl import *

@@ -1,10 +1,9 @@
 """Dos drones, diez personas y un transportador, en la ventana de pygame.
 
-``dron1`` entrega una caja a cada persona, de una en una, salvo a ``persona10``:
-su caja se suelta a su lado en lugar de entregarse, así que el plan se ejecuta
-sin errores pero no resuelve el problema (el veredicto es ``"NO RESUELVE"``).
-``dron2`` lleva una caja en el transportador y la suelta. Imprime el veredicto
-cuando se cierra la ventana.
+``dron1`` entrega una caja a cada persona, de una en una. Mientras tanto,
+``dron2`` lleva otra caja en el transportador a ``localizacion5``, deja allí la
+caja y el transportador, y vuelve al depósito. Al cerrar la ventana, imprime el
+informe con su veredicto, ``"VÁLIDO"``.
 """
 
 from simulador_pddl import *
@@ -80,7 +79,7 @@ acciones = [
     CogerCaja(dron2, izq2, caja11, 0, 1),
     Mover(dron1, deposito, localizacion4, 1, 1),
     PonerCajaEnTransportador(dron2, izq2, caja11, transportador1, 1, 1),
-    Soltar(dron1, der, caja2, 2, 1),
+    EntregarCaja(dron1, der, caja2, persona10, 2, 1),
     CogerTransportador(dron2, izq2, transportador1, 2, 1),
     Mover(dron1, localizacion4, deposito, 3, 1),
     Mover(dron2, deposito, localizacion5, 3, 1),

@@ -126,7 +126,7 @@ Objetivos: 3 de 3 cumplidos
   [OK] el dron dron1 está en la localización deposito  (cumplido desde t=7.00s)
 ```
 
-Este ejemplo y otros tres están en el directorio `tests/` (`ejemplo_basico.py`, `ejemplo_transportador.py`, `ejemplo_dos_drones_paralelos.py` y `ejemplo_varios_planificadores.py`).
+Este ejemplo y otros cuatro están en el directorio `tests/` (`ejemplo_basico.py`, `ejemplo_transportador.py`, `ejemplo_dos_drones_paralelos.py`, `ejemplo_varios_planificadores.py` y `ejemplo_veredictos.py`).
 
 ### Objetos
 
@@ -180,8 +180,8 @@ Si el problema tiene transportadores, se pasan en el argumento `transportadores`
 
 El dron mete las dos cajas en un transportador en el depósito, lleva el
 transportador hasta cada persona, saca su caja y se la entrega, y vuelve al
-depósito. Muestra la simulación en una ventana de pygame e imprime su veredicto al
-cerrarla.
+depósito. Muestra la simulación en una ventana de pygame e imprime su veredicto,
+``"VÁLIDO"``, al cerrarla.
 """
 
 from simulador_pddl import *
@@ -302,6 +302,8 @@ Además, el informe ofrece:
 - `informe.resumen()`: el texto completo del informe, con el estado de cada objetivo.
 
 `error`, `accion_fallida` y `fallo_en` son `None` si no falló ninguna acción. Para usar el estado de los objetivos desde el código (por ejemplo, para comparar planes o en pruebas), el informe lo ofrece como objetos `EstadoObjetivo`, uno por objetivo, en `informe.estados_objetivos`, `informe.objetivos_cumplidos` e `informe.objetivos_no_cumplidos`, con las propiedades `objetivo`, `cumplido`, `logrado_en`, `roto_en` y `explicacion_fallo`.
+
+Para ver un ejemplo de cada veredicto, con su informe, basta con ejecutar `tests/ejemplo_veredictos.py`.
 
 ### Varios planes para el mismo problema
 
