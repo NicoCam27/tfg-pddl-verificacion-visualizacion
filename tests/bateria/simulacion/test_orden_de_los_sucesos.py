@@ -381,6 +381,62 @@ class TestFinalesAntesQueInicios(unittest.TestCase):
         self.assertIs(brazo2.caja, caja)
         self.assertIs(caja.propietario_actual, dron2)
 
+    def test_un_final_calculado_con_decimales_no_impide_el_relevo(self) -> None:
+        """Comprueba que el error de una suma en coma flotante no rompe un relevo.
+
+        El dron coge la caja de t=0.1 a t=0.3 y empieza a soltarla en t=0.3. El
+        final de la primera acción es la suma 0.1 + 0.2, que en coma flotante
+        da 0.30000000000000004: sin tolerancia, la segunda empezaría antes de
+        que terminara la primera y el plan no sería ejecutable.
+        """
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron, brazo, caja, inicio_sim=0.1, duracion_sim=0.2),
+                Soltar(dron, brazo, caja, inicio_sim=0.3, duracion_sim=1),
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[dron],
+            cajas=[caja],
+            personas=[],
+            contenidos=[COMIDA],
+        )
+
+        informe = mundo.verificar()
+
+        self.assertTrue(informe.ejecutable, informe.error)
+        self.assertIsNone(brazo.caja)
+
+    def test_un_solapamiento_de_una_milesima_sigue_siendo_un_error(self) -> None:
+        """Comprueba que la tolerancia de los finales no esconde un solapamiento.
+
+        El dron coge la caja de t=0.1 a t=0.3 y empieza a soltarla en t=0.299,
+        una milésima antes, que es la precisión con que escribe los instantes un
+        planificador temporal. El plan no es ejecutable.
+        """
+        brazo = Brazo("brazo")
+        dron = Dron("dron1", DEPOSITO, [brazo])
+        caja = Caja("caja1", DEPOSITO, COMIDA)
+        soltar = Soltar(dron, brazo, caja, inicio_sim=0.299, duracion_sim=1)
+        mundo = Mundo(
+            acciones=[
+                CogerCaja(dron, brazo, caja, inicio_sim=0.1, duracion_sim=0.2),
+                soltar,
+            ],
+            localizaciones=[DEPOSITO],
+            drones=[dron],
+            cajas=[caja],
+            personas=[],
+            contenidos=[COMIDA],
+        )
+
+        informe = mundo.verificar()
+
+        self.assertFalse(informe.ejecutable)
+        self.assertIs(informe.accion_fallida, soltar)
+
     def test_la_carga_cabe_si_empieza_cuando_termina_la_descarga(self) -> None:
         """Comprueba que el hueco queda libre en el instante en que acaba la descarga.
 

@@ -120,6 +120,14 @@ class Simulacion:
     # (ver _error_de_solapamiento()).
     _TIPOS_ACCION_DRON_ENTERO = (Mover, MoverTransportador)
 
+    # El final de una acción es una suma en coma flotante, que puede superar en
+    # el último dígito al decimal que escribe el plan (0.1 + 0.2 da
+    # 0.30000000000000004, no 0.3). Un final que supera el instante de un suceso
+    # en menos que esta tolerancia se aplica en ese suceso (ver
+    # _aplicar_suceso()). Es un margen muy inferior a la precisión de un plan:
+    # planificadores como OPTIC escriben los instantes con milésimas.
+    _TOLERANCIA_DE_FINAL = 1e-9
+
     def __init__(
         self,
         *,
@@ -559,11 +567,16 @@ class Simulacion:
         necesite: solo comprueban condiciones o reservan algo. Si dos compiten por
         lo mismo, uno falla en cualquier orden, así que este empate no cambia el
         veredicto.
+
+        También termina la acción cuyo final supera ``tiempo_suceso`` en menos de
+        ``_TOLERANCIA_DE_FINAL``: su final es una suma en coma flotante, y sin
+        ese margen una acción que termina en 0.1 + 0.2 seguiría en curso cuando
+        la siguiente empieza en 0.3, y el relevo sería un falso solapamiento.
         """
         pendientes_de_terminar = [
             accion
             for accion in self._acciones_activas
-            if accion.tiempo_fin <= tiempo_suceso
+            if accion.tiempo_fin <= tiempo_suceso + self._TOLERANCIA_DE_FINAL
         ]
 
         for accion in pendientes_de_terminar:

@@ -162,6 +162,8 @@ Mientras un dron hace un `Mover` o un `MoverTransportador`, no puede hacer ningu
 
 **Planes clásicos.** Un planificador clásico (LAMA, Metric-FF...) devuelve una secuencia de pasos sin tiempos. Se escribe numerando sus pasos desde 0: la acción del paso `i` tiene `inicio_sim=i` y `duracion_sim=1`, el valor por defecto, así que basta con indicar el inicio (por ejemplo, `CogerCaja(dron, brazo, caja, 0)`). Como sus acciones no se solapan, aplicar los efectos en dos fases produce el mismo estado que aplicarlos a la vez, y el veredicto es el mismo que tendría el plan en PDDL clásico.
 
+**Planes temporales.** Un planificador temporal (p. ej. OPTIC) da a cada acción su instante de inicio y su duración, que pueden tener decimales. Una acción puede empezar en el instante en que termina otra, aunque ese final sea una suma con decimales, que el ordenador no calcula de forma exacta (0.1 + 0.2 da 0.30000000000000004, no 0.3): la biblioteca admite una diferencia de hasta 10⁻⁹.
+
 ### Objetivos
 
 | Objetivo | Se cumple cuando |
