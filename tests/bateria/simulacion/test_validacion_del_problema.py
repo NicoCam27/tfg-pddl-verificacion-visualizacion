@@ -630,3 +630,22 @@ class TestObjetivosInalcanzables(EscenarioDeConstruccion):
             personas=[persona_sin_necesidades],
             objetivos=[objetivo],
         )
+
+    def test_objetivo_para_una_persona_con_varias_necesidades(self) -> None:
+        """Comprueba que el mensaje enumera todas las necesidades de la persona.
+
+        Las separa con comas y une las dos últimas con ``"y"``.
+        """
+        ropa = Contenido("ropa")
+        persona_con_tres = Persona("persona2", DEPOSITO, [COMIDA, MEDICINA, AGUA])
+        objetivo = PersonaTieneContenido(persona_con_tres, ropa)
+
+        self.comprobar_rechazo(
+            'el objetivo "la persona persona2 posee una caja con el contenido '
+            "'ropa'\" no se puede lograr: la persona persona2 necesita 'comida', "
+            "'medicina' y 'agua', y solo se le pueden entregar cajas con algo que "
+            "necesita",
+            personas=[persona_con_tres],
+            contenidos=[COMIDA, MEDICINA, AGUA, ropa],
+            objetivos=[objetivo],
+        )
