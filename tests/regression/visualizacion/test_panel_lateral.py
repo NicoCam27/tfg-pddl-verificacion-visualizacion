@@ -12,6 +12,7 @@ from regression.apoyo.contenidos_y_localizaciones import (
     LOCALIZACION1,
 )
 from regression.visualizacion.escenario_visual import (
+    OTRO_TAMANO,
     TAMANO_VENTANA,
     EscenarioDePanelLateral,
     crear_mundo_completo,
@@ -1706,7 +1707,7 @@ class TestTamanoDelPanelLateral(EscenarioDePanelLateral):
         """
         self.pulsar_boton_del_panel()
         self.elegir_pestana("Objetos")
-        ancho, alto = 1000, 700
+        ancho, alto = OTRO_TAMANO
         alto_panel_control = 120
 
         self.lateral._redimensionar(ancho, alto, alto_panel_control)
@@ -1717,6 +1718,15 @@ class TestTamanoDelPanelLateral(EscenarioDePanelLateral):
         self.assertEqual(fondo.right, ancho)
         self.assertEqual(fondo.bottom, alto - alto_panel_control)
         self.assertEqual(dibujo.filas()[0].titulo, "dron1")
+
+    def test_al_cambiar_de_tamano_el_panel_cerrado_sigue_cerrado(self) -> None:
+        """Comprueba que un cambio de tamaño no abre el panel."""
+        ancho, alto = OTRO_TAMANO
+
+        self.lateral._redimensionar(ancho, alto, 120)
+
+        self.ancho, self.alto = ancho, alto
+        self.assertFalse(self.dibujar_panel().esta_abierto())
 
     def test_una_linea_de_la_cabecera_que_no_cabe_se_acorta(self) -> None:
         """Comprueba que un tiempo con muchas cifras no se sale del panel.

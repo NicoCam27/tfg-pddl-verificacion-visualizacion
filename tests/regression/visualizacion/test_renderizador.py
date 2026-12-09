@@ -20,6 +20,7 @@ from regression.apoyo.contenidos_y_localizaciones import (
     MEDICINA,
 )
 from regression.visualizacion.escenario_visual import (
+    OTRO_TAMANO,
     TAMANO_VENTANA,
     EscenarioDeDibujo,
     evento_raton,
@@ -2135,7 +2136,8 @@ class TestTamanoDeLaVentana(EscenarioDeDibujo):
         que recolocar los paneles.
         """
         clic = evento_raton(pygame.MOUSEBUTTONDOWN, (10, 10))
-        cambio = pygame.event.Event(pygame.VIDEORESIZE, w=1000, h=700)
+        ancho, alto = OTRO_TAMANO
+        cambio = pygame.event.Event(pygame.VIDEORESIZE, w=ancho, h=alto)
 
         self.assertFalse(self.renderizador._gestionar_evento(clic))
         self.assertTrue(self.renderizador._gestionar_evento(cambio))

@@ -61,6 +61,10 @@ if TYPE_CHECKING:
 # que es el que ve el usuario al abrirla. Su escala es 1.
 TAMANO_VENTANA = (_ANCHO_POR_DEFECTO, _ALTO_POR_DEFECTO)
 
+# Un tamaño distinto del anterior, para las pruebas que cambian el de la ventana
+# o la abren con otro. No tiene nada de particular: su escala no es 1.
+OTRO_TAMANO = (1000, 700)
+
 
 def crear_mundo_completo() -> Mundo:
     """Crea un mundo cuyo plan usa dos brazos, un transportador y dos personas.
