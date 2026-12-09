@@ -24,47 +24,40 @@ construir un mundo para cada una, y todas parten del mismo estado inicial.
 from __future__ import annotations
 
 import dataclasses
-import logging
-import math
 import unittest
 from typing import TYPE_CHECKING, Any
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from simulador_pddl.acciones import (
+from simulador_pddl import (
+    Brazo,
+    Caja,
     CogerCaja,
     CogerTransportador,
+    Contenido,
+    Dron,
+    DronEnLocalizacion,
     EntregarCaja,
+    InformeVerificacion,
+    Localizacion,
     Mover,
     MoverTransportador,
+    Mundo,
+    Persona,
+    PersonaTieneContenido,
     PonerCajaEnTransportador,
     SacarCajaDeTransportador,
     Soltar,
     SoltarTransportador,
-)
-from simulador_pddl.mundo import Mundo
-from simulador_pddl.objetivos import (
-    DronEnLocalizacion,
-    PersonaTieneContenido,
+    Transportador,
     TransportadorEnLocalizacion,
 )
-from simulador_pddl.objetos import (
-    Brazo,
-    Caja,
-    Contenido,
-    Dron,
-    Localizacion,
-    Persona,
-    Transportador,
-)
-from simulador_pddl.simulacion import InformeVerificacion
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from simulador_pddl.acciones import Accion
-    from simulador_pddl.objetivos import Objetivo
+    from simulador_pddl import Accion, Objetivo
 
 # Valores exactos en binario, para que las sumas de instantes no acumulen errores
 # de redondeo que dependan del orden en que se hacen.
@@ -572,11 +565,6 @@ def datos_comparables(informe: InformeVerificacion) -> tuple[object, ...]:
 class TestPlanesAleatorios(unittest.TestCase):
     """Las propiedades de la simulación se cumplen con planes generados al azar."""
 
-    def setUp(self) -> None:
-        """Silencia el registro."""
-        logging.disable(logging.CRITICAL)
-        self.addCleanup(logging.disable, logging.NOTSET)
-
     @AJUSTES
     @given(st.data())
     def test_los_planes_generados_son_validos(self, data: st.DataObject) -> None:
@@ -586,7 +574,7 @@ class TestPlanesAleatorios(unittest.TestCase):
         esta prueba compara la biblioteca con un modelo independiente.
         """
         problema = generar_problema(Elector(data))
-        informe = construir_mundo(problema).avanzar_hasta(math.inf)
+        informe = construir_mundo(problema).verificar()
 
         self.assertEqual(
             informe.veredicto, InformeVerificacion.VALIDO, informe.resumen()
@@ -598,20 +586,16 @@ class TestPlanesAleatorios(unittest.TestCase):
         """Comprueba que cada plan da el mismo informe con cualquier ``dt``."""
         elector = Elector(data)
         problema = alterar(generar_problema(elector), elector)
-        esperado = datos_comparables(construir_mundo(problema).avanzar_hasta(math.inf))
+        esperado = datos_comparables(construir_mundo(problema).verificar())
 
         # Avanza como la simulación visual, que en cada fotograma avanza el tiempo
-        # que ha pasado desde el anterior.
+        # que ha pasado desde el anterior, hasta que el plan termina o falla.
         for dt in VALORES_DT:
             mundo = construir_mundo(problema)
-            simulacion = mundo._simulacion
-            while not simulacion._terminada and not simulacion._tiene_error:
-                simulacion._avanzar_hasta(simulacion._tiempo_simulacion + dt)
-            self.assertEqual(
-                datos_comparables(mundo._simulacion._crear_informe()),
-                esperado,
-                f"dt {dt}",
-            )
+            informe = mundo.avanzar_hasta(0)
+            while informe.ejecutable and not informe.completado:
+                informe = mundo.avanzar_hasta(informe.instante + dt)
+            self.assertEqual(datos_comparables(informe), esperado, f"dt {dt}")
 
     @AJUSTES
     @given(st.data())
@@ -619,7 +603,7 @@ class TestPlanesAleatorios(unittest.TestCase):
         """Comprueba que avanzar a trozos al azar da el mismo informe."""
         elector = Elector(data)
         problema = alterar(generar_problema(elector), elector)
-        esperado = datos_comparables(construir_mundo(problema).avanzar_hasta(math.inf))
+        esperado = datos_comparables(construir_mundo(problema).verificar())
 
         mundo = construir_mundo(problema)
         instante = 0.0
@@ -627,7 +611,7 @@ class TestPlanesAleatorios(unittest.TestCase):
             instante += elector.elegir((0.25, 0.5, 1.0, 3.0))
             mundo.avanzar_hasta(instante)
 
-        self.assertEqual(datos_comparables(mundo.avanzar_hasta(math.inf)), esperado)
+        self.assertEqual(datos_comparables(mundo.verificar()), esperado)
 
     @AJUSTES
     @given(st.data())
@@ -636,13 +620,13 @@ class TestPlanesAleatorios(unittest.TestCase):
         elector = Elector(data)
         problema = alterar(generar_problema(elector), elector)
         mundo = construir_mundo(problema)
-        primero = mundo.avanzar_hasta(math.inf)
+        primero = mundo.verificar()
         esperado = datos_comparables(primero)
 
         mundo.reiniciar()
 
         self.assertEqual(datos_comparables(primero), esperado)
-        self.assertEqual(datos_comparables(mundo.avanzar_hasta(math.inf)), esperado)
+        self.assertEqual(datos_comparables(mundo.verificar()), esperado)
 
     @AJUSTES
     @given(st.data())
@@ -661,9 +645,9 @@ class TestPlanesAleatorios(unittest.TestCase):
         barajado = dataclasses.replace(
             problema, pasos=tuple(data.draw(st.permutations(problema.pasos)))
         )
-        esperado = construir_mundo(problema).avanzar_hasta(math.inf)
+        esperado = construir_mundo(problema).verificar()
 
-        informe = construir_mundo(barajado).avanzar_hasta(math.inf)
+        informe = construir_mundo(barajado).verificar()
 
         self.assertEqual(informe.veredicto, esperado.veredicto)
         if esperado.ejecutable:
